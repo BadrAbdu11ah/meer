@@ -505,7 +505,7 @@ class EndpointProduct extends _isc.EndpointRef {
     },
   );
 
-  /// 7. تعديل منتج
+  /// تعديل منتج
   _ida.Future<_i90cwas4.Product> updateProduct(_i90cwas4.Product input) =>
       caller.callServerEndpoint<_i90cwas4.Product>(
         'product',
@@ -513,7 +513,7 @@ class EndpointProduct extends _isc.EndpointRef {
         {'input': input},
       );
 
-  /// 8. حذف منتج
+  /// حذف منتج
   _ida.Future<bool> deleteProduct(int productId) =>
       caller.callServerEndpoint<bool>(
         'product',
@@ -535,6 +535,14 @@ class EndpointSeller extends _isc.EndpointRef {
         'seller',
         'getPublicSellerInfo',
         {'sellerId': sellerId},
+      );
+
+  /// التحقق من وجود بائع واحد على الأقل في المدينة.
+  _ida.Future<bool> hasSellersInCity(_ifagbua2.MeerCity city) =>
+      caller.callServerEndpoint<bool>(
+        'seller',
+        'hasSellersInCity',
+        {'city': city},
       );
 
   /// تفعيل البيع وحفظ بيانات المتجر للمستخدم الحالي.

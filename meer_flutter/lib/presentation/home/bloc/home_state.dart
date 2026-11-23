@@ -10,5 +10,7 @@ sealed class HomeState with _$HomeState {
     required List<ProductPresentation> products,
   }) = _HomeProductsLoaded;
 
+  const factory HomeState.noSellers() = _HomeNoSellers;
+
   const factory HomeState.error(String message) = _HomeError;
 }

@@ -97,6 +97,7 @@ Future<void> initGetIt() async {
       sl<ProductRepository>(),
       sl<CityLocalRepository>(),
       sl<LocationService>(),
+      sl<SellerRepository>(),
     ),
   );
 

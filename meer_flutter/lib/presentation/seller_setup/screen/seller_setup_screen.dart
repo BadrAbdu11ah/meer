@@ -9,10 +9,12 @@ class SellerSetupScreen extends StatefulWidget {
   const SellerSetupScreen({
     super.key,
     this.initialProfile,
+    this.initialCity,
   });
 
   /// عند تمريره تعمل الشاشة في وضع تعديل بيانات الأسرة الحالية.
   final MeerUserProfile? initialProfile;
+  final MeerCity? initialCity;
 
   bool get isEditing => initialProfile != null;
 
@@ -40,12 +42,13 @@ class _SellerSetupScreenState extends State<SellerSetupScreen> {
 
     final profile = widget.initialProfile;
 
+    _city = profile?.storeCity ?? widget.initialCity ?? MeerCity.madinah;
+
     if (profile != null) {
       _storeNameController.text = profile.storeName ?? '';
       _descriptionController.text = profile.storeDescription ?? '';
       _addressController.text = profile.storeAddress ?? '';
       _districtController.text = profile.storeDistrict ?? '';
-      _city = profile.storeCity ?? MeerCity.madinah;
       _latitudeController.text = profile.storeLatitude?.toString() ?? '';
       _longitudeController.text = profile.storeLongitude?.toString() ?? '';
       _offersDelivery = profile.offersDelivery;

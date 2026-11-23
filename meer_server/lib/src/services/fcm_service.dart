@@ -41,25 +41,38 @@ class FcmService {
   }
 
   Future<void> _initialize() async {
+    final serviceAccountJson = Platform
+        .environment['MEER_FCM_SERVICE_ACCOUNT_JSON']
+        ?.trim();
+
     final credentialsPath =
         Platform.environment['GOOGLE_APPLICATION_CREDENTIALS'];
 
-    if (credentialsPath == null || credentialsPath.trim().isEmpty) {
-      throw StateError(
-        'GOOGLE_APPLICATION_CREDENTIALS is not configured.',
+    late final dynamic decodedCredentials;
+
+    // Cloud: قراءة Service Account من Secret.
+    if (serviceAccountJson != null && serviceAccountJson.isNotEmpty) {
+      decodedCredentials = jsonDecode(serviceAccountJson);
+    } else {
+      // Local: قراءة Service Account من الملف.
+      if (credentialsPath == null || credentialsPath.trim().isEmpty) {
+        throw StateError(
+          'Firebase Service Account credentials are not configured.',
+        );
+      }
+
+      final credentialsFile = File(credentialsPath);
+
+      if (!await credentialsFile.exists()) {
+        throw StateError(
+          'Firebase Service Account file was not found.',
+        );
+      }
+
+      decodedCredentials = jsonDecode(
+        await credentialsFile.readAsString(),
       );
     }
-
-    final credentialsFile = File(credentialsPath);
-
-    if (!await credentialsFile.exists()) {
-      throw StateError(
-        'Firebase Service Account file was not found.',
-      );
-    }
-
-    final credentialsContent = await credentialsFile.readAsString();
-    final decodedCredentials = jsonDecode(credentialsContent);
 
     if (decodedCredentials is! Map) {
       throw FormatException('Invalid Service Account JSON.');

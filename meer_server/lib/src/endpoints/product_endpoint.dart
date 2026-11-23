@@ -43,7 +43,7 @@ class ProductEndpoint extends Endpoint {
   }
 
   // --------------------------------------------------
-  // 1. إضافة منتج جديد
+  // إضافة منتج جديد
   // --------------------------------------------------
 
   Future<Product> addProduct(
@@ -79,7 +79,7 @@ class ProductEndpoint extends Endpoint {
   }
 
   // --------------------------------------------------
-  // 2. جلب المنتجات المتاحة للمشترين في مدينة محددة
+  // جلب المنتجات المتاحة للمشترين في مدينة محددة
   // --------------------------------------------------
 
   /// معرّفات الأسر المنتجة المفعّلة في المدينة.
@@ -120,13 +120,19 @@ class ProductEndpoint extends Endpoint {
   }
 
   // --------------------------------------------------
-  // 3. جلب المنتجات المتاحة لأسرة معينة
+  // جلب المنتجات المتاحة لأسرة معينة
   // --------------------------------------------------
 
   Future<List<Product>> getProductsBySeller(
     Session session,
     int sellerId,
   ) async {
+    final currentSellerId = await _getCurrentSellerId(session);
+
+    if (currentSellerId == sellerId) {
+      return [];
+    }
+
     return await Product.db.find(
       session,
       where: (p) => p.sellerId.equals(sellerId) & p.isAvailable.equals(true),
@@ -134,8 +140,8 @@ class ProductEndpoint extends Endpoint {
   }
 
   // --------------------------------------------------
-  // 4. جلب جميع منتجات البائع الحالي
-  //    بما فيها المنتجات غير المتاحة
+  // جلب جميع منتجات البائع الحالي
+  // بما فيها المنتجات غير المتاحة
   // --------------------------------------------------
 
   Future<List<Product>> getMyProducts(
@@ -150,8 +156,8 @@ class ProductEndpoint extends Endpoint {
   }
 
   // --------------------------------------------------
-  // 5. تغيير حالة توفر منتج
-  //    لا يستطيع البائع تعديل منتج بائع آخر
+  // تغيير حالة توفر منتج
+  // لا يستطيع البائع تعديل منتج بائع آخر
   // --------------------------------------------------
 
   Future<bool> toggleProductAvailability(
@@ -187,7 +193,7 @@ class ProductEndpoint extends Endpoint {
   }
 
   // --------------------------------------------------
-  // 6. البحث في أسماء المنتجات وأوصافها.
+  // البحث في أسماء المنتجات وأوصافها.
   // --------------------------------------------------
 
   /// البحث في أسماء المنتجات وأوصافها.
@@ -225,7 +231,7 @@ class ProductEndpoint extends Endpoint {
   }
 
   // --------------------------------------------------
-  /// 7. تعديل منتج
+  /// تعديل منتج
   // --------------------------------------------------
   Future<Product> updateProduct(
     Session session,
@@ -278,7 +284,7 @@ class ProductEndpoint extends Endpoint {
   }
 
   // --------------------------------------------------
-  /// 8. حذف منتج
+  /// حذف منتج
   // --------------------------------------------------
   Future<bool> deleteProduct(
     Session session,
@@ -313,5 +319,23 @@ class ProductEndpoint extends Endpoint {
     await Product.db.deleteRow(session, product);
 
     return true;
+  }
+
+  /// معرّف الأسرة الحالية إذا كان المستخدم بائعًا.
+  Future<int?> _getCurrentSellerId(Session session) async {
+    final authUserId = session.authenticated?.authUserId;
+
+    if (authUserId == null) return null;
+
+    final profile = await MeerUserProfile.db.findFirstRow(
+      session,
+      where: (user) => user.authUserId.equals(authUserId),
+    );
+
+    if (profile == null || profile.id == null || !profile.isSeller) {
+      return null;
+    }
+
+    return profile.id!;
   }
 }

@@ -13,6 +13,7 @@ dependencies:
   googleapis_auth: 2.3.7
   http: ^1.6.0
   serverpod: 4.0.4
+  serverpod_client: 4.0.4
   serverpod_auth_idp_server: 4.0.4
   serverpod_auth_server: ^4.0.4
   serverpod_cloud_storage: 4.0.4

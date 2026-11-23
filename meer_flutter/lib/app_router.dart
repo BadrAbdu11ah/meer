@@ -102,13 +102,19 @@ class AppRouter {
         );
       case AppRoute.sellerSetupScreen:
         final argument = settings.arguments;
+
         final profileToEdit = argument is MeerUserProfile ? argument : null;
+
+        final initialCity = argument is MeerCity ? argument : null;
 
         return MaterialPageRoute<bool?>(
           settings: settings,
           builder: (_) => BlocProvider(
             create: (_) => sl<SellerSetupBloc>(),
-            child: SellerSetupScreen(initialProfile: profileToEdit),
+            child: SellerSetupScreen(
+              initialProfile: profileToEdit,
+              initialCity: initialCity,
+            ),
           ),
         );
       case AppRoute.productFormScreen:

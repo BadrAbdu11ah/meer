@@ -212,7 +212,7 @@ return messageCleared();case _:
 
 class OrderDetailsLoadRequested implements OrderDetailsEvent {
   const OrderDetailsLoadRequested({required this.orderId, required this.isSellerView});
-
+  
 
  final  int orderId;
  final  bool isSellerView;
@@ -280,7 +280,7 @@ as bool,
 
 class OrderDetailsRefreshRequested implements OrderDetailsEvent {
   const OrderDetailsRefreshRequested();
-
+  
 
 
 
@@ -312,7 +312,7 @@ String toString() {
 
 class OrderDetailsCancelRequested implements OrderDetailsEvent {
   const OrderDetailsCancelRequested();
-
+  
 
 
 
@@ -344,7 +344,7 @@ String toString() {
 
 class OrderDetailsAcceptRequested implements OrderDetailsEvent {
   const OrderDetailsAcceptRequested();
-
+  
 
 
 
@@ -376,7 +376,7 @@ String toString() {
 
 class OrderDetailsRejectRequested implements OrderDetailsEvent {
   const OrderDetailsRejectRequested();
-
+  
 
 
 
@@ -408,7 +408,7 @@ String toString() {
 
 class OrderDetailsMarkReadyRequested implements OrderDetailsEvent {
   const OrderDetailsMarkReadyRequested();
-
+  
 
 
 
@@ -440,7 +440,7 @@ String toString() {
 
 class OrderDetailsMarkCompletedRequested implements OrderDetailsEvent {
   const OrderDetailsMarkCompletedRequested();
-
+  
 
 
 
@@ -472,7 +472,7 @@ String toString() {
 
 class OrderDetailsMessageCleared implements OrderDetailsEvent {
   const OrderDetailsMessageCleared();
-
+  
 
 
 
@@ -676,7 +676,7 @@ return error(_that.message);case _:
 
 class OrderDetailsInitial implements OrderDetailsState {
   const OrderDetailsInitial();
-
+  
 
 
 
@@ -708,7 +708,7 @@ String toString() {
 
 class OrderDetailsLoading implements OrderDetailsState {
   const OrderDetailsLoading();
-
+  
 
 
 
@@ -740,7 +740,7 @@ String toString() {
 
 class OrderDetailsLoaded implements OrderDetailsState {
   const OrderDetailsLoaded({required this.presentation, this.isUpdating = false, this.message});
-
+  
 
  final  OrderPresentation presentation;
 @JsonKey() final  bool isUpdating;
@@ -810,7 +810,7 @@ as String?,
 
 class OrderDetailsError implements OrderDetailsState {
   const OrderDetailsError(this.message);
-
+  
 
  final  String message;
 

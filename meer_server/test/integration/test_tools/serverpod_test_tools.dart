@@ -1699,6 +1699,37 @@ class _SellerEndpoint {
     });
   }
 
+  _ida.Future<bool> hasSellersInCity(
+    _ist.TestSessionBuilder sessionBuilder,
+    _ibpct1hm.MeerCity city,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'seller',
+            method: 'hasSellersInCity',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'seller',
+          methodName: 'hasSellersInCity',
+          parameters: _ist.testObjectToJson({'city': city}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<bool>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Future<_iy43oh7i.MeerUserProfile> activateSeller(
     _ist.TestSessionBuilder sessionBuilder,
     String storeName,

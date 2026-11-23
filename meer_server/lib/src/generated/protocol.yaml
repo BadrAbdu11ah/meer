@@ -50,6 +50,7 @@ product:
   - deleteProduct:
 seller:
   - getPublicSellerInfo:
+  - hasSellersInCity:
   - activateSeller:
   - getMyProfile:
   - updateMyDeliveryLocation:

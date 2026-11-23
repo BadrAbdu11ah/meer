@@ -4,6 +4,7 @@ import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/core/services/location_service.dart';
 import 'package:meer_flutter/repository/local/city_local_repository.dart';
 import 'package:meer_flutter/repository/product_repository.dart';
+import 'package:meer_flutter/repository/seller_repository.dart';
 
 part 'home_state.dart';
 part 'home_event.dart';
@@ -12,12 +13,14 @@ part 'home_bloc.freezed.dart';
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final ProductRepository _productRepository;
   final CityLocalRepository _cityRepository;
+  final SellerRepository _sellerRepository;
   final LocationService _locationService;
 
   HomeBloc(
     this._productRepository,
     this._cityRepository,
     this._locationService,
+    this._sellerRepository,
   ) : super(const HomeState.initial()) {
     on<HomeStarted>(_onStarted);
     on<HomeProductsRequested>(_onProductsRequested);
@@ -66,20 +69,34 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     await _loadProducts(emit);
   }
 
-  /// تحميل منتجات المدينة المختارة من الخادم.
+  /// التحقق من وجود بائعين، ثم تحميل منتجات المدينة.
   Future<void> _loadProducts(Emitter<HomeState> emit) async {
     try {
-      final result = await _productRepository.getAllAvailableProducts(
-        _cityRepository.current,
+      final sellerResult = await _sellerRepository.hasSellersInCity(
+        city: _cityRepository.current,
       );
 
-      result.fold(
-        (failure) {
+      await sellerResult.fold<Future<void>>(
+        (failure) async {
           emit(HomeState.error(failure.message));
         },
-        (products) {
-          emit(
-            HomeState.productsLoaded(products: products),
+        (hasSellers) async {
+          if (!hasSellers) {
+            emit(const HomeState.noSellers());
+            return;
+          }
+
+          final result = await _productRepository.getAllAvailableProducts(
+            _cityRepository.current,
+          );
+
+          result.fold(
+            (failure) {
+              emit(HomeState.error(failure.message));
+            },
+            (products) {
+              emit(HomeState.productsLoaded(products: products));
+            },
           );
         },
       );

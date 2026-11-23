@@ -55,13 +55,14 @@ extension HomeStatePatterns on HomeState {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( _HomeInitial value)?  initial,TResult Function( _HomeLoading value)?  loading,TResult Function( _HomeProductsLoaded value)?  productsLoaded,TResult Function( _HomeError value)?  error,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( _HomeInitial value)?  initial,TResult Function( _HomeLoading value)?  loading,TResult Function( _HomeProductsLoaded value)?  productsLoaded,TResult Function( _HomeNoSellers value)?  noSellers,TResult Function( _HomeError value)?  error,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case _HomeInitial() when initial != null:
 return initial(_that);case _HomeLoading() when loading != null:
 return loading(_that);case _HomeProductsLoaded() when productsLoaded != null:
-return productsLoaded(_that);case _HomeError() when error != null:
+return productsLoaded(_that);case _HomeNoSellers() when noSellers != null:
+return noSellers(_that);case _HomeError() when error != null:
 return error(_that);case _:
   return orElse();
 
@@ -80,13 +81,14 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( _HomeInitial value)  initial,required TResult Function( _HomeLoading value)  loading,required TResult Function( _HomeProductsLoaded value)  productsLoaded,required TResult Function( _HomeError value)  error,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( _HomeInitial value)  initial,required TResult Function( _HomeLoading value)  loading,required TResult Function( _HomeProductsLoaded value)  productsLoaded,required TResult Function( _HomeNoSellers value)  noSellers,required TResult Function( _HomeError value)  error,}){
 final _that = this;
 switch (_that) {
 case _HomeInitial():
 return initial(_that);case _HomeLoading():
 return loading(_that);case _HomeProductsLoaded():
-return productsLoaded(_that);case _HomeError():
+return productsLoaded(_that);case _HomeNoSellers():
+return noSellers(_that);case _HomeError():
 return error(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -101,13 +103,14 @@ return error(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( _HomeInitial value)?  initial,TResult? Function( _HomeLoading value)?  loading,TResult? Function( _HomeProductsLoaded value)?  productsLoaded,TResult? Function( _HomeError value)?  error,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( _HomeInitial value)?  initial,TResult? Function( _HomeLoading value)?  loading,TResult? Function( _HomeProductsLoaded value)?  productsLoaded,TResult? Function( _HomeNoSellers value)?  noSellers,TResult? Function( _HomeError value)?  error,}){
 final _that = this;
 switch (_that) {
 case _HomeInitial() when initial != null:
 return initial(_that);case _HomeLoading() when loading != null:
 return loading(_that);case _HomeProductsLoaded() when productsLoaded != null:
-return productsLoaded(_that);case _HomeError() when error != null:
+return productsLoaded(_that);case _HomeNoSellers() when noSellers != null:
+return noSellers(_that);case _HomeError() when error != null:
 return error(_that);case _:
   return null;
 
@@ -125,12 +128,13 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<ProductPresentation> products)?  productsLoaded,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<ProductPresentation> products)?  productsLoaded,TResult Function()?  noSellers,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _HomeInitial() when initial != null:
 return initial();case _HomeLoading() when loading != null:
 return loading();case _HomeProductsLoaded() when productsLoaded != null:
-return productsLoaded(_that.products);case _HomeError() when error != null:
+return productsLoaded(_that.products);case _HomeNoSellers() when noSellers != null:
+return noSellers();case _HomeError() when error != null:
 return error(_that.message);case _:
   return orElse();
 
@@ -149,12 +153,13 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<ProductPresentation> products)  productsLoaded,required TResult Function( String message)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<ProductPresentation> products)  productsLoaded,required TResult Function()  noSellers,required TResult Function( String message)  error,}) {final _that = this;
 switch (_that) {
 case _HomeInitial():
 return initial();case _HomeLoading():
 return loading();case _HomeProductsLoaded():
-return productsLoaded(_that.products);case _HomeError():
+return productsLoaded(_that.products);case _HomeNoSellers():
+return noSellers();case _HomeError():
 return error(_that.message);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -169,12 +174,13 @@ return error(_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<ProductPresentation> products)?  productsLoaded,TResult? Function( String message)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<ProductPresentation> products)?  productsLoaded,TResult? Function()?  noSellers,TResult? Function( String message)?  error,}) {final _that = this;
 switch (_that) {
 case _HomeInitial() when initial != null:
 return initial();case _HomeLoading() when loading != null:
 return loading();case _HomeProductsLoaded() when productsLoaded != null:
-return productsLoaded(_that.products);case _HomeError() when error != null:
+return productsLoaded(_that.products);case _HomeNoSellers() when noSellers != null:
+return noSellers();case _HomeError() when error != null:
 return error(_that.message);case _:
   return null;
 
@@ -318,6 +324,38 @@ as List<ProductPresentation>,
 
 
 }
+
+/// @nodoc
+
+
+class _HomeNoSellers implements HomeState {
+  const _HomeNoSellers();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeNoSellers);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'HomeState.noSellers()';
+}
+
+
+}
+
+
+
 
 /// @nodoc
 

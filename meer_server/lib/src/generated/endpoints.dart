@@ -946,6 +946,25 @@ class Endpoints extends _is.EndpointDispatch {
                     params['sellerId'],
                   ),
         ),
+        'hasSellersInCity': _is.MethodConnector(
+          name: 'hasSellersInCity',
+          params: {
+            'city': _is.ParameterDescription(
+              name: 'city',
+              type: _is.getType<_ibpct1hm.MeerCity>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['seller'] as _ifhnucmp.SellerEndpoint)
+                  .hasSellersInCity(
+                    session,
+                    params['city'],
+                  ),
+        ),
         'activateSeller': _is.MethodConnector(
           name: 'activateSeller',
           params: {

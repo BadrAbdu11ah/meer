@@ -24,6 +24,34 @@ class SellerRepository {
     }
   }
 
+  /// التحقق من وجود بائعين في المدينة المحددة.
+  Future<Either<Failure, bool>> hasSellersInCity({
+    required MeerCity city,
+  }) async {
+    try {
+      bool hasSellers;
+
+      try {
+        hasSellers = await client.seller.hasSellersInCity(city);
+      } on ServerpodClientNetworkException {
+        // إعادة محاولة واحدة عند فشل الاتصال بالشبكة.
+        await Future<void>.delayed(
+          const Duration(seconds: 1),
+        );
+
+        hasSellers = await client.seller.hasSellersInCity(city);
+      }
+
+      return Right(hasSellers);
+    } catch (error) {
+      return Left(
+        ServerFailure(
+          'تعذر التحقق من البائعين في المدينة: ${error.toString()}',
+        ),
+      );
+    }
+  }
+
   /// تفعيل حساب البائع
   Future<Either<Failure, MeerUserProfile>> activateSeller({
     required String storeName,

@@ -119,6 +119,13 @@ class CartEndpoint extends Endpoint {
           throw Exception('المنتج غير متاح للبيع حاليًا.');
         }
 
+        // لا يسمح للبائع بإضافة منتجات متجره إلى سلته.
+        if (product.sellerId == profile.id) {
+          throw FormatException(
+            'لا يمكنك إضافة منتجات متجرك إلى السلة.',
+          );
+        }
+
         // جلب عناصر السلة للتحقق من الأسرة المالكة للمنتجات.
         final cartItems = await CartItemRecord.db.find(
           session,

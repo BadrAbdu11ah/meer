@@ -9,7 +9,6 @@ class SellerEndpoint extends Endpoint {
   @override
   bool get requireLogin => true;
 
-  // 1.
   /// جلب المعلومات العامة لأسرة منتجة.
   Future<SellerPublicInfo> getPublicSellerInfo(
     Session session,
@@ -43,7 +42,19 @@ class SellerEndpoint extends Endpoint {
     );
   }
 
-  // 2.
+  /// التحقق من وجود بائع واحد على الأقل في المدينة.
+  Future<bool> hasSellersInCity(
+    Session session,
+    MeerCity city,
+  ) async {
+    final seller = await MeerUserProfile.db.findFirstRow(
+      session,
+      where: (user) => user.isSeller.equals(true) & user.storeCity.equals(city),
+    );
+
+    return seller != null;
+  }
+
   /// تفعيل البيع وحفظ بيانات المتجر للمستخدم الحالي.
   Future<MeerUserProfile> activateSeller(
     Session session,
@@ -133,7 +144,6 @@ class SellerEndpoint extends Endpoint {
     );
   }
 
-  // 3.
   /// جلب ملف المستخدم الحالي.
   Future<MeerUserProfile> getMyProfile(
     Session session,
@@ -158,7 +168,6 @@ class SellerEndpoint extends Endpoint {
     return profile;
   }
 
-  // 4.
   /// حفظ موقع التوصيل في ملف المستخدم الحالي لاستخدامه في الطلبات القادمة.
   Future<MeerUserProfile> updateMyDeliveryLocation(
     Session session,
