@@ -15,6 +15,7 @@ import 'package:meer_flutter/presentation/favorites/bloc/favorites_bloc.dart';
 import 'package:meer_flutter/presentation/home/bloc/home_bloc.dart';
 import 'package:meer_flutter/presentation/main/bloc/main_bloc.dart';
 import 'package:meer_flutter/presentation/order_details/bloc/order_details_bloc.dart';
+import 'package:meer_flutter/presentation/product_details/bloc/product_details_bloc.dart';
 import 'package:meer_flutter/presentation/product_form/bloc/product_form_bloc.dart';
 import 'package:meer_flutter/presentation/search/bloc/search_bloc.dart';
 import 'package:meer_flutter/presentation/seller_details/bloc/seller_details_bloc.dart';
@@ -84,14 +85,14 @@ Future<void> initGetIt() async {
 
   // 3. Blocs
 
-  // // 1. Auth Blocs
+  // // Auth Blocs
   sl.registerFactory(() => LoginBloc(sl<AuthRepository>()));
   sl.registerFactory(() => VerifyOtpBloc(sl<AuthRepository>()));
 
-  // // 2. Main BloC
+  // // Main BloC
   sl.registerFactory(() => MainBloc());
 
-  // // 3. Home BLoC
+  // // Home BLoC
   sl.registerFactory(
     () => HomeBloc(
       sl<ProductRepository>(),
@@ -101,17 +102,17 @@ Future<void> initGetIt() async {
     ),
   );
 
-  // // 4. Search BloC
+  // // Search BloC
   sl.registerFactory(
     () => SearchBloc(sl<SearchRepository>()),
   );
 
-  // // 5. Seller Products BloC
+  // // Seller Products BloC
   sl.registerFactory(
     () => SellerProductsBloc(sl<ProductRepository>()),
   );
 
-  // // 6. Seller Setup BloC
+  // // Seller Setup BloC
   sl.registerFactory(
     () => SellerSetupBloc(
       sl<SellerRepository>(),
@@ -119,7 +120,14 @@ Future<void> initGetIt() async {
     ),
   );
 
-  // // 7. Product Form BloC
+  // // Product Details Bloc
+  sl.registerFactory(
+    () => ProductDetailsBloc(
+      sl<SellerRepository>(),
+    ),
+  );
+
+  // // Product Form BloC
   sl.registerFactory<ProductFormBloc>(
     () => ProductFormBloc(
       sl<ProductRepository>(),
@@ -127,7 +135,7 @@ Future<void> initGetIt() async {
     ),
   );
 
-  // // 8. Seller Details BloC
+  // // Seller Details BloC
   sl.registerFactory(
     () => SellerDetailsBloc(
       sl<SellerRepository>(),
@@ -135,14 +143,14 @@ Future<void> initGetIt() async {
     ),
   );
 
-  // 9. Cart Bloc
+  // // Cart Bloc
   sl.registerLazySingleton<CartBloc>(
     () => CartBloc(
       sl<CartRepository>(),
     ),
   );
 
-  // // 10. Checkout BloC
+  // // Checkout BloC
   sl.registerFactory(
     () => CheckoutBloc(
       sl<OrderRepository>(),
@@ -152,14 +160,14 @@ Future<void> initGetIt() async {
     ),
   );
 
-  // // 11. Customer Orders BloC
+  // // Customer Orders BloC
   sl.registerFactory(
     () => CustomerOrdersBloc(
       sl<OrderRepository>(),
     ),
   );
 
-  // // 12. Seller Orders BloC
+  // // Seller Orders BloC
   sl.registerFactory(
     () => SellerOrdersBloc(
       sl<OrderRepository>(),
@@ -173,14 +181,14 @@ Future<void> initGetIt() async {
     ),
   );
 
-  // // 13. Account BloC
+  // // Account BloC
   sl.registerFactory(
     () => AccountBloc(
       sl<SellerRepository>(),
     ),
   );
 
-  // // 14. Favorites Bloc
+  // // Favorites Bloc
   sl.registerLazySingleton<FavoritesBloc>(
     () => FavoritesBloc(
       sl<FavoritesRepository>(),

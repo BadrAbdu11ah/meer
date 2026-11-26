@@ -41,20 +41,9 @@ class SellerDetailsScreen extends StatelessWidget {
             loading: () => const Center(
               child: CircularProgressIndicator(),
             ),
-            loaded: (seller, products) => Column(
-              children: [
-                AppPageHeader(
-                  title: "معلومات ومنتجات الأسرة",
-                  showBackButton: Navigator.of(context).canPop(),
-                  onBack: () => Navigator.of(context).maybePop(),
-                ),
-                Expanded(
-                  child: SellerDetailsView(
-                    seller: seller,
-                    products: products,
-                  ),
-                ),
-              ],
+            loaded: (seller, products) => SellerDetailsView(
+              seller: seller,
+              products: products,
             ),
             error: (message) => Center(
               child: Padding(

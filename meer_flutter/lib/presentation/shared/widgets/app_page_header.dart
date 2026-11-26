@@ -22,11 +22,11 @@ class AppPageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final foregroundColor = colors.onPrimaryFixed;
+    final foregroundColor = colors.onPrimary;
 
     return Container(
       decoration: BoxDecoration(
-        color: backgroundColor ?? colors.primaryFixedDim,
+        color: backgroundColor ?? colors.primary,
         borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(20),
           bottomRight: Radius.circular(20),

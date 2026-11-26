@@ -46,20 +46,7 @@ class LoginView extends StatelessWidget {
                   title: 'سوق الأسر المنتجة والمناديب',
                 ),
                 const SizedBox(height: 40),
-                // // زر تسجيل الدخول المخصص بجوجل
-                CustomGoogleButton(
-                  colors: colors,
-                  title: 'المتابعة باستخدام حساب جوجل',
-                  onGoogle: () => context.read<LoginBloc>().add(
-                    const GoogleSignInRequested(),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                // // فاصل (أو) لترتيب الواجهة
-                CustomDivider(
-                  colors: colors,
-                ),
-                const SizedBox(height: 24),
+
                 // // حقل الهاتف مع تمرير الـ FocusNode والمتحكم
                 PhoneField(
                   controller: phoneController,
@@ -79,6 +66,21 @@ class LoginView extends StatelessWidget {
                     }
                   },
                   title: "تأكيد رقم الجوال",
+                ),
+                const SizedBox(height: 30),
+                // // فاصل (أو) لترتيب الواجهة
+                CustomDivider(
+                  colors: colors,
+                ),
+                const SizedBox(height: 30),
+
+                // // زر تسجيل الدخول المخصص بجوجل
+                CustomGoogleButton(
+                  colors: colors,
+                  title: 'المتابعة باستخدام حساب جوجل',
+                  onGoogle: () => context.read<LoginBloc>().add(
+                    const GoogleSignInRequested(),
+                  ),
                 ),
               ],
             ),

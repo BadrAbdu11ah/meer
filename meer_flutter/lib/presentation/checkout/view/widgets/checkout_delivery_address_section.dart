@@ -62,7 +62,7 @@ class CheckoutDeliveryAddressSection extends StatelessWidget {
                   ? Icons.check_circle_outline
                   : Icons.location_searching,
               size: 20,
-              color: hasLocation ? colors.primary : colors.onSurfaceVariant,
+              color: hasLocation ? Colors.green : colors.onSurfaceVariant,
             ),
             const SizedBox(width: 8),
             Expanded(

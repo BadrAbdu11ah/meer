@@ -12,6 +12,7 @@ class HomeView extends StatelessWidget {
   final Future<void> Function() refreshProducts;
   final ThemeData theme;
   final ColorScheme colors;
+  final int? currentSellerId;
   final List<ProductPresentation> products;
 
   const HomeView({
@@ -19,6 +20,7 @@ class HomeView extends StatelessWidget {
     required this.refreshProducts,
     required this.theme,
     required this.colors,
+    this.currentSellerId,
     required this.products,
   });
 
@@ -46,21 +48,6 @@ class HomeView extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
-            'اكتشف الأطعمة المنزلية',
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'تصفح المنتجات المتاحة من الأسر المنتجة.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 20),
-
           // حقل للقراءة فقط يفتح شاشة البحث.
           TextFormField(
             readOnly: true,
@@ -136,7 +123,9 @@ class HomeView extends StatelessWidget {
                       product: product,
                       sellerName: presentation.sellerName,
                       isFavorite: favoritesState.containsProduct(product.id),
-
+                      isOwnProduct:
+                          currentSellerId != null &&
+                          product.sellerId == currentSellerId,
                       onFavoriteTap: () {
                         context.read<FavoritesBloc>().add(
                           FavoritesEvent.productToggled(

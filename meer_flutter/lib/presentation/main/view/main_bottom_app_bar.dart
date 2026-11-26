@@ -15,49 +15,58 @@ class MainBottomAppBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return BottomAppBar(
-      color: colors.secondaryContainer,
-      surfaceTintColor: Colors.transparent,
-      elevation: 3,
-      shape: const CircularNotchedRectangle(),
-      notchMargin: 8,
-      child: SizedBox(
-        height: 64,
-        child: Row(
-          children: [
-            NavigationItem(
-              label: 'الرئيسية',
-              icon: Icons.home_outlined,
-              activeIcon: Icons.home_rounded,
-              selected: currentPage == 0,
-              onTap: () => onTap(0),
-            ),
-            NavigationItem(
-              label: 'المفضلة',
-              icon: Icons.favorite_border,
-              activeIcon: Icons.favorite,
-              selected: currentPage == 1,
-              onTap: () => onTap(1),
-            ),
+    return Container(
+      foregroundDecoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(
+            color: Colors.black.withValues(alpha: 0.2),
+            width: 1,
+          ),
+        ),
+      ),
+      child: BottomAppBar(
+        color: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 3,
+        shape: const CircularNotchedRectangle(),
+        notchMargin: 8,
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: [
+              NavigationItem(
+                label: 'الرئيسية',
+                icon: Icons.home_outlined,
+                activeIcon: Icons.home_rounded,
+                selected: currentPage == 0,
+                onTap: () => onTap(0),
+              ),
+              NavigationItem(
+                label: 'المفضلة',
+                icon: Icons.favorite_border,
+                activeIcon: Icons.favorite,
+                selected: currentPage == 1,
+                onTap: () => onTap(1),
+              ),
 
-            // مساحة مخصصة للزر العائم في المنتصف.
-            const Spacer(),
+              const Spacer(),
 
-            NavigationItem(
-              label: 'طلباتي',
-              icon: Icons.receipt_long_outlined,
-              activeIcon: Icons.receipt_long,
-              selected: currentPage == 2,
-              onTap: () => onTap(2),
-            ),
-            NavigationItem(
-              label: 'حسابي',
-              icon: Icons.person_outline,
-              activeIcon: Icons.person,
-              selected: currentPage == 3,
-              onTap: () => onTap(3),
-            ),
-          ],
+              NavigationItem(
+                label: 'طلباتي',
+                icon: Icons.receipt_long_outlined,
+                activeIcon: Icons.receipt_long,
+                selected: currentPage == 2,
+                onTap: () => onTap(2),
+              ),
+              NavigationItem(
+                label: 'حسابي',
+                icon: Icons.person_outline,
+                activeIcon: Icons.person,
+                selected: currentPage == 3,
+                onTap: () => onTap(3),
+              ),
+            ],
+          ),
         ),
       ),
     );

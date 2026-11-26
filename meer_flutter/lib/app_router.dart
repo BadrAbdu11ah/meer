@@ -18,6 +18,7 @@ import 'package:meer_flutter/presentation/main/bloc/main_bloc.dart';
 import 'package:meer_flutter/presentation/main/screen/main_screen.dart';
 import 'package:meer_flutter/presentation/order_details/bloc/order_details_bloc.dart';
 import 'package:meer_flutter/presentation/order_details/screen/order_details_screen.dart';
+import 'package:meer_flutter/presentation/product_details/bloc/product_details_bloc.dart';
 import 'package:meer_flutter/presentation/product_details/screen/product_details_screen.dart';
 import 'package:meer_flutter/presentation/product_form/bloc/product_form_bloc.dart';
 import 'package:meer_flutter/presentation/product_form/screen/product_form_screen.dart';
@@ -161,9 +162,17 @@ class AppRouter {
 
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) => ProductDetailsScreen(
-            product: argument.product,
-            sellerName: argument.sellerName,
+          builder: (_) => BlocProvider(
+            create: (_) => sl<ProductDetailsBloc>()
+              ..add(
+                ProductDetailsEvent.ownershipCheckRequested(
+                  sellerId: argument.product.sellerId,
+                ),
+              ),
+            child: ProductDetailsScreen(
+              product: argument.product,
+              sellerName: argument.sellerName,
+            ),
           ),
         );
 

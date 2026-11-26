@@ -27,6 +27,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<HomeCityChanged>(_onCityChanged);
   }
 
+  int? _currentProfileId;
+
+  int? get currentProfileId => _currentProfileId;
+
   /// المدينة المختارة حاليًا.
   MeerCity get city => _cityRepository.current;
 
@@ -46,6 +50,17 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         await _cityRepository.save(detected);
       }
     }
+
+    final profileResult = await _sellerRepository.getMyProfile();
+
+    profileResult.fold(
+      (failure) {
+        _currentProfileId = null;
+      },
+      (profile) {
+        _currentProfileId = profile.id;
+      },
+    );
 
     await _loadProducts(emit);
   }

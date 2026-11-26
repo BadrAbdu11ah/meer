@@ -243,6 +243,22 @@ class NotificationService {
     await _messaging.register();
   }
 
+  /// التحقق مما إذا كان المستخدم قد منح إذن الإشعارات مسبقًا.
+  Future<bool> hasNotificationPermission() async {
+    if (!_initialized) {
+      throw StateError(
+        'NotificationService must be initialized first.',
+      );
+    }
+
+    if (!_isSupportedPlatform) return false;
+
+    final settings = await _messaging.getNotificationSettings();
+
+    return settings.authorizationStatus == AuthorizationStatus.authorized ||
+        settings.authorizationStatus == AuthorizationStatus.provisional;
+  }
+
   /// معالجة رسالة تصل والتطبيق مفتوح.
   Future<void> _handleForegroundMessage(RemoteMessage message) async {
     if (!_isAndroid) return;

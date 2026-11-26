@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:meer_flutter/core/constant/app_route.dart';
 
 import 'package:meer_flutter/core/id/injection.dart';
+import 'package:meer_flutter/core/services/notification_registration_service.dart';
 import 'package:meer_flutter/presentation/account/bloc/account_bloc.dart';
 import 'package:meer_flutter/presentation/account/screen/account_screen.dart';
 import 'package:meer_flutter/presentation/cart/bloc/cart_bloc.dart';
@@ -36,6 +41,8 @@ class _MainScreenState extends State<MainScreen> {
 
   CustomerOrdersBloc? _customerOrdersBloc;
 
+  DateTime? _lastBackPressedAt;
+
   @override
   void initState() {
     super.initState();
@@ -55,6 +62,38 @@ class _MainScreenState extends State<MainScreen> {
 
     context.read<FavoritesBloc>().add(
       const FavoritesEvent.loadRequested(),
+    );
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      unawaited(
+        sl<NotificationRegistrationService>().handleAfterLogin(),
+      );
+    });
+  }
+
+  void _handleBackPressed(bool didPop) {
+    if (didPop) return;
+
+    final now = DateTime.now();
+
+    final shouldExit =
+        _lastBackPressedAt != null &&
+        now.difference(_lastBackPressedAt!) <= const Duration(seconds: 2);
+
+    if (shouldExit) {
+      SystemNavigator.pop();
+      return;
+    }
+
+    _lastBackPressedAt = now;
+
+    Fluttertoast.showToast(
+      msg: 'إذا تريد الخروج اضغط زر الرجوع مرة أخرى',
+      toastLength: Toast.LENGTH_SHORT,
+      gravity: ToastGravity.BOTTOM,
+      timeInSecForIosWeb: 2,
     );
   }
 
@@ -135,87 +174,94 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return BlocBuilder<MainBloc, MainState>(
       builder: (context, state) {
-        return Scaffold(
-          floatingActionButton: BlocBuilder<CartBloc, CartState>(
-            builder: (context, cartState) {
-              return FloatingActionButton(
-                tooltip: 'السلة',
-                onPressed: () {
-                  Navigator.of(context).pushNamed(
-                    AppRoute.cartScreen,
-                  );
-                },
-                shape: const CircleBorder(),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.center,
-                  children: [
-                    const Icon(Icons.shopping_cart_outlined),
+        return PopScope<Object?>(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            _handleBackPressed(didPop);
+          },
+          child: Scaffold(
+            floatingActionButton: BlocBuilder<CartBloc, CartState>(
+              builder: (context, cartState) {
+                return FloatingActionButton(
+                  tooltip: 'السلة',
+                  backgroundColor: Colors.white,
+                  foregroundColor: colors.primary,
+                  onPressed: () {
+                    Navigator.of(context).pushNamed(AppRoute.cartScreen);
+                  },
+                  shape: const CircleBorder(),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      const Icon(Icons.shopping_cart_outlined),
 
-                    if (cartState.totalItems > 0)
-                      Positioned(
-                        top: -10,
-                        right: -12,
-                        child: Container(
-                          constraints: const BoxConstraints(
-                            minWidth: 21,
-                            minHeight: 21,
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.error,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            cartState.totalItems > 99
-                                ? '99+'
-                                : '${cartState.totalItems}',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.onError,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                      if (cartState.totalItems > 0)
+                        Positioned(
+                          top: -10,
+                          right: -12,
+                          child: Container(
+                            constraints: const BoxConstraints(
+                              minWidth: 21,
+                              minHeight: 21,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.primary,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              cartState.totalItems > 99
+                                  ? '99+'
+                                  : '${cartState.totalItems}',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-              );
-            },
-          ),
-          floatingActionButtonLocation:
-              FloatingActionButtonLocation.centerDocked,
-          bottomNavigationBar: MainBottomAppBar(
-            currentPage: state.currentPage,
-            onTap: (index) {
-              final mainBloc = context.read<MainBloc>();
-
-              if (index == 0 && mainBloc.state.currentPage != 0) {
-                _homeBloc?.add(
-                  const HomeProductsRequested(),
+                    ],
+                  ),
                 );
-              }
+              },
+            ),
+            floatingActionButtonLocation:
+                FloatingActionButtonLocation.centerDocked,
+            bottomNavigationBar: MainBottomAppBar(
+              currentPage: state.currentPage,
+              onTap: (index) {
+                final mainBloc = context.read<MainBloc>();
 
-              if (index == 2 && mainBloc.state.currentPage != 2) {
-                _customerOrdersBloc?.add(
-                  const CustomerOrdersEvent.refreshRequested(),
+                if (index == 0 && mainBloc.state.currentPage != 0) {
+                  _homeBloc?.add(
+                    const HomeProductsRequested(),
+                  );
+                }
+
+                if (index == 2 && mainBloc.state.currentPage != 2) {
+                  _customerOrdersBloc?.add(
+                    const CustomerOrdersEvent.refreshRequested(),
+                  );
+                }
+
+                mainBloc.add(
+                  MainEvent.pageChanged(index),
                 );
-              }
-
-              mainBloc.add(
-                MainEvent.pageChanged(index),
-              );
-            },
-          ),
-          body: IndexedStack(
-            index: state.currentPage,
-            children: _buildPages(state.visitedPages),
+              },
+            ),
+            body: IndexedStack(
+              index: state.currentPage,
+              children: _buildPages(state.visitedPages),
+            ),
           ),
         );
       },

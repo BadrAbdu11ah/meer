@@ -18,6 +18,11 @@ class NotificationRegistrationService {
   final NotificationRepository _notificationRepository;
   final SharedPreferences _preferences;
 
+  static const _permissionPromptHandledKey =
+      'notification_permission_prompt_handled';
+
+  bool _automaticActivationInProgress = false;
+
   static const _enabledKey = 'notifications_enabled';
 
   static const _registeredInstallationIdKey =
@@ -55,6 +60,62 @@ class NotificationRegistrationService {
 
     // مزامنة الجهاز عند استعادة جلسة المستخدم.
     await _refreshForCurrentSession();
+  }
+
+  /// معالجة تفعيل الإشعارات بعد دخول المستخدم إلى التطبيق.
+  Future<void> handleAfterLogin() async {
+    if (!_initialized) {
+      throw StateError(
+        'NotificationRegistrationService must be initialized first.',
+      );
+    }
+
+    if (_disposed ||
+        _signingOut ||
+        !client.auth.isAuthenticated ||
+        _notificationService.supportedPlatform == null ||
+        _automaticActivationInProgress) {
+      return;
+    }
+
+    _automaticActivationInProgress = true;
+
+    try {
+      // 1. إذا كان الإذن ممنوحًا مسبقًا، نسجل الجهاز مباشرة.
+      final permissionGranted = await _notificationService
+          .hasNotificationPermission();
+
+      if (permissionGranted) {
+        await _preferences.setBool(_enabledKey, true);
+
+        await _refreshForCurrentSession();
+        return;
+      }
+
+      // احترام حالة المستخدم إذا سبق أن فعّل الإشعارات ثم عطّلها
+      // من إعدادات نظام التشغيل.
+      if (_notificationsEnabled) return;
+
+      // 2. عدم تكرار طلب الإذن في كل تسجيل دخول.
+      final promptHandled =
+          _preferences.getBool(_permissionPromptHandledKey) ?? false;
+
+      if (promptHandled) return;
+
+      // نحفظ الحالة قبل فتح مربع إذن النظام.
+      await _preferences.setBool(
+        _permissionPromptHandledKey,
+        true,
+      );
+
+      // 3. طلب الإذن وتسجيل الجهاز.
+      await enableNotifications();
+    } catch (error, stackTrace) {
+      debugPrint('Automatic notification activation failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    } finally {
+      _automaticActivationInProgress = false;
+    }
   }
 
   void _handleInstallationRegistered(String installationId) {
@@ -168,6 +229,11 @@ class NotificationRegistrationService {
         'NotificationRegistrationService must be initialized first.',
       );
     }
+
+    await _preferences.setBool(
+      _permissionPromptHandledKey,
+      true,
+    );
 
     final platform = _notificationService.supportedPlatform;
 

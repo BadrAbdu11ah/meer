@@ -18,7 +18,13 @@ class AccountUserInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       elevation: 0,
-      color: colors.primaryContainer,
+      color: colors.surfaceContainerHighest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: colors.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Row(
@@ -41,17 +47,16 @@ class AccountUserInfo extends StatelessWidget {
                     name,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: colors.onPrimaryContainer,
+                      color: colors.onSurface,
                     ),
                   ),
                   const SizedBox(height: 6),
-
                   Row(
                     children: [
                       Icon(
                         Icons.phone_outlined,
                         size: 16,
-                        color: colors.onPrimaryContainer,
+                        color: colors.primary,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -60,7 +65,7 @@ class AccountUserInfo extends StatelessWidget {
                               ? 'لا يوجد رقم هاتف مرتبط'
                               : phone,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.onPrimaryContainer,
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -69,8 +74,8 @@ class AccountUserInfo extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     'إدارة حسابك ونشاطك في التطبيق',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onPrimaryContainer,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                 ],

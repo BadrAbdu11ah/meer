@@ -51,21 +51,63 @@ void main() async {
 }
 
 ThemeData _buildTheme(Brightness brightness) {
-  final colorScheme = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF286B55),
-    brightness: brightness,
-  );
+  const brandRed = Color(0xFFD32F2F);
+
+  final isDark = brightness == Brightness.dark;
+
+  final colorScheme =
+      ColorScheme.fromSeed(
+        seedColor: brandRed,
+        brightness: brightness,
+      ).copyWith(
+        // اللون الأساسي
+        primary: brandRed,
+        onPrimary: Colors.white,
+
+        // الحاويات والأزرار الثانوية
+        primaryContainer: const Color(0xFFB71C1C),
+        onPrimaryContainer: Colors.white,
+
+        secondary: brandRed,
+        onSecondary: Colors.white,
+        secondaryContainer: const Color(0xFFB71C1C),
+        onSecondaryContainer: Colors.white,
+
+        tertiary: brandRed,
+        onTertiary: Colors.white,
+        tertiaryContainer: const Color(0xFFB71C1C),
+        onTertiaryContainer: Colors.white,
+
+        // خلفيات محايدة بدل الدرجات الوردية
+        surface: isDark ? const Color(0xFF121212) : const Color(0xFFFAFAFA),
+
+        surfaceContainerLowest: isDark ? const Color(0xFF0A0A0A) : Colors.white,
+
+        surfaceContainerLow: isDark
+            ? const Color(0xFF1A1A1A)
+            : const Color(0xFFF8F8F8),
+
+        surfaceContainer: isDark
+            ? const Color(0xFF222222)
+            : const Color(0xFFF3F3F3),
+
+        surfaceContainerHigh: isDark
+            ? const Color(0xFF2A2A2A)
+            : const Color(0xFFEEEEEE),
+
+        surfaceContainerHighest: isDark
+            ? const Color(0xFF333333)
+            : const Color(0xFFE8E8E8),
+
+        surfaceTint: Colors.transparent,
+      );
 
   return ThemeData(
     useMaterial3: true,
     colorScheme: colorScheme,
 
-    // خلفية التطبيق
-    scaffoldBackgroundColor: brightness == Brightness.light
-        ? const Color(0xFFF7F9F6)
-        : colorScheme.surface,
+    scaffoldBackgroundColor: colorScheme.surface,
 
-    // الشريط العلوي
     appBarTheme: AppBarTheme(
       backgroundColor: colorScheme.primary,
       foregroundColor: colorScheme.onPrimary,
