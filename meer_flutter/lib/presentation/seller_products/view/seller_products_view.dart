@@ -38,6 +38,7 @@ class SellerProductsView extends StatelessWidget {
             product.id != null && updatingProductIds.contains(product.id);
 
         return SellerProductCard(
+          key: ValueKey(product.id),
           product: product,
           theme: theme,
           colors: colors,

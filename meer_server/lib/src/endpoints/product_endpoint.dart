@@ -152,6 +152,7 @@ class ProductEndpoint extends Endpoint {
     return await Product.db.find(
       session,
       where: (p) => p.sellerId.equals(sellerProfile.id!),
+      orderBy: (p) => p.id,
     );
   }
 
@@ -177,9 +178,7 @@ class ProductEndpoint extends Endpoint {
     }
 
     if (product.sellerId != sellerProfile.id) {
-      throw Exception(
-        'لا يمكنك تعديل منتج لا تملكه.',
-      );
+      throw Exception('لا يمكنك تعديل منتج لا تملكه.');
     }
 
     product.isAvailable = isAvailable;
