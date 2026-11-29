@@ -84,6 +84,7 @@ class NotificationEndpoint extends Endpoint {
   }
 
   /// إرسال إشعار تجريبي إلى أجهزة المستخدم الحالي فقط.
+  /// يحذف تسجيلات الأجهزة التي ألغت Firebase تسجيلها ويتابع بقية الأجهزة.
   Future<int> sendTestNotificationToMyDevices(
     Session session,
   ) async {
@@ -93,7 +94,6 @@ class NotificationEndpoint extends Endpoint {
       throw Exception('يجب تسجيل الدخول أولًا.');
     }
 
-    // جلب الأجهزة المرتبطة بالمستخدم الحالي.
     final installations = await UserDeviceInstallation.db.find(
       session,
       where: (t) => t.authUserId.equals(authUserId),
@@ -111,17 +111,34 @@ class NotificationEndpoint extends Endpoint {
       var sentCount = 0;
 
       for (final installation in installations) {
-        await fcmService.sendToInstallation(
-          installationId: installation.installationId,
-          title: 'مِيْر',
-          body: 'هذا إشعار تجريبي. نظام الإشعارات يعمل بنجاح!',
-          data: {
-            'type': 'test',
-            'event': 'test_notification',
-          },
-        );
+        try {
+          await fcmService.sendToInstallation(
+            installationId: installation.installationId,
+            title: 'مِيْر',
+            body: 'هذا إشعار تجريبي. نظام الإشعارات يعمل بنجاح!',
+            data: {
+              'type': 'test',
+              'event': 'test_notification',
+            },
+          );
 
-        sentCount++;
+          sentCount++;
+        } on FcmSendException catch (error) {
+          // حذف الجهاز فقط إذا أكد Firebase أن تسجيله لم يعد صالحًا.
+          if (!error.isUnregistered) {
+            rethrow;
+          }
+
+          await UserDeviceInstallation.db.deleteWhere(
+            session,
+            where: (t) =>
+                t.authUserId.equals(authUserId) &
+                t.installationId.equals(installation.installationId),
+          );
+
+          // متابعة إرسال الإشعارات إلى بقية الأجهزة.
+          continue;
+        }
       }
 
       return sentCount;

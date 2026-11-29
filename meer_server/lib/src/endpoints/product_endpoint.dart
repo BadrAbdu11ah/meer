@@ -127,12 +127,6 @@ class ProductEndpoint extends Endpoint {
     Session session,
     int sellerId,
   ) async {
-    final currentSellerId = await _getCurrentSellerId(session);
-
-    if (currentSellerId == sellerId) {
-      return [];
-    }
-
     return await Product.db.find(
       session,
       where: (p) => p.sellerId.equals(sellerId) & p.isAvailable.equals(true),
@@ -318,23 +312,5 @@ class ProductEndpoint extends Endpoint {
     await Product.db.deleteRow(session, product);
 
     return true;
-  }
-
-  /// معرّف الأسرة الحالية إذا كان المستخدم بائعًا.
-  Future<int?> _getCurrentSellerId(Session session) async {
-    final authUserId = session.authenticated?.authUserId;
-
-    if (authUserId == null) return null;
-
-    final profile = await MeerUserProfile.db.findFirstRow(
-      session,
-      where: (user) => user.authUserId.equals(authUserId),
-    );
-
-    if (profile == null || profile.id == null || !profile.isSeller) {
-      return null;
-    }
-
-    return profile.id!;
   }
 }
