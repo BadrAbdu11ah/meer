@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/presentation/shared/widgets/currency_amount.dart';
 
 class SellerOrderCard extends StatelessWidget {
   const SellerOrderCard({
@@ -138,12 +139,13 @@ class SellerOrderCard extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  Text(
-                    '${order.totalAmount.toStringAsFixed(2)} ر.س',
+                  CurrencyAmount(
+                    amount: order.totalAmount.toStringAsFixed(2),
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: colors.primary,
                       fontWeight: FontWeight.bold,
                     ),
+                    iconHeight: 18,
                   ),
                 ],
               ),

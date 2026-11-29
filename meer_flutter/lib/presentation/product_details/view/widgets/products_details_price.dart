@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:meer_flutter/core/constant/app_svg_asset.dart';
 
 class ProductsDetailsPrice extends StatelessWidget {
   final String price;
@@ -36,12 +38,26 @@ class ProductsDetailsPrice extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          Text(
-            '$price ر.س',
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: colors.primary,
-              fontWeight: FontWeight.bold,
-            ),
+          Row(
+            children: [
+              Text(
+                '$price ',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              SvgPicture.asset(
+                AppSvgAsset.riyal,
+                height: 20,
+                colorFilter: ColorFilter.mode(
+                  colors.primary,
+                  BlendMode.srcIn,
+                ),
+                errorBuilder: (context, error, stackTrace) =>
+                    const Icon(Icons.broken_image),
+              ),
+            ],
           ),
         ],
       ),

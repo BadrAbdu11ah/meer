@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meer_flutter/presentation/cart/models/cart_item.dart';
+import 'package:meer_flutter/presentation/shared/widgets/currency_amount.dart';
 
 class CheckoutProductsSection extends StatelessWidget {
   final List<CartItem> items;
@@ -34,16 +35,24 @@ class CheckoutProductsSection extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              subtitle: Text(
-                '${item.product.price.toStringAsFixed(2)} ر.س × '
-                '${item.quantity}',
+              subtitle: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CurrencyAmount(
+                    amount: item.product.price.toStringAsFixed(2),
+                  ),
+                  Text(' × ${item.quantity}'),
+                ],
               ),
-              trailing: Text(
-                '${(item.product.price * item.quantity).toStringAsFixed(2)} ر.س',
+              trailing: CurrencyAmount(
+                amount: (item.product.price * item.quantity).toStringAsFixed(
+                  2,
+                ),
                 style: TextStyle(
                   color: colors.primary,
                   fontWeight: FontWeight.bold,
                 ),
+                iconHeight: 17,
               ),
             ),
           ),

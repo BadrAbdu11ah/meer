@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:meer_flutter/core/constant/app_svg_asset.dart';
+import 'package:flutter_svg/svg.dart';
 
 class CustomGoogleButton extends StatelessWidget {
   final String title;
@@ -28,21 +30,15 @@ class CustomGoogleButton extends StatelessWidget {
           ),
         ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center, // محاذاة النص في المنتصف
           children: [
-            Icon(
-              Icons.g_mobiledata_rounded,
-              size: 32,
-              color: colors.primary,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: colors.onSurface,
-              ),
+            Text(title), // النص
+            SvgPicture.asset(
+              AppSvgAsset.google, // أيقونة جوجل
+              height: 20, // ارتفاع الأيقونة
+              errorBuilder: (context, error, stackTrace) => const Icon(
+                Icons.broken_image,
+              ), // البديل عند خطأ التحميل
             ),
           ],
         ),

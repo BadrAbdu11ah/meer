@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meer_flutter/presentation/shared/widgets/currency_amount.dart';
 
 class CheckoutSummarySection extends StatelessWidget {
   final int totalQuantity;
@@ -38,8 +39,8 @@ class CheckoutSummarySection extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text('قيمة المنتجات'),
-                Text(
-                  '${productsSubtotal.toStringAsFixed(2)} ر.س',
+                CurrencyAmount(
+                  amount: productsSubtotal.toStringAsFixed(2),
                 ),
               ],
             ),
@@ -48,13 +49,13 @@ class CheckoutSummarySection extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text('رسوم التوصيل'),
-                Text(
-                  isDelivery
-                      ? deliveryFee == 0
+                isDelivery && deliveryFee != 0
+                    ? CurrencyAmount(amount: deliveryFee.toStringAsFixed(2))
+                    : Text(
+                        isDelivery
                             ? 'مجاني'
-                            : '${deliveryFee.toStringAsFixed(2)} ر.س'
-                      : 'لا توجد (استلام من الأسرة)',
-                ),
+                            : 'لا توجد (استلام من الأسرة)',
+                      ),
               ],
             ),
             const SizedBox(height: 12),
@@ -68,12 +69,13 @@ class CheckoutSummarySection extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                Text(
-                  '${totalAmount.toStringAsFixed(2)} ر.س',
+                CurrencyAmount(
+                  amount: totalAmount.toStringAsFixed(2),
                   style: theme.textTheme.titleLarge?.copyWith(
                     color: colors.primary,
                     fontWeight: FontWeight.bold,
                   ),
+                  iconHeight: 20,
                 ),
               ],
             ),

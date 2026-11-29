@@ -77,7 +77,7 @@ class LoginView extends StatelessWidget {
                 // // زر تسجيل الدخول المخصص بجوجل
                 CustomGoogleButton(
                   colors: colors,
-                  title: 'المتابعة باستخدام حساب جوجل',
+                  title: 'المتابعة باستخدام حساب ',
                   onGoogle: () => context.read<LoginBloc>().add(
                     const GoogleSignInRequested(),
                   ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/core/constant/app_svg_asset.dart';
 import 'package:meer_flutter/presentation/shared/widgets/app_page_header.dart';
 
 class CheckoutSuccessView extends StatelessWidget {
@@ -54,9 +56,19 @@ class CheckoutSuccessView extends StatelessWidget {
                     const SizedBox(height: 20),
                     Text('رقم الطلب: ${order.id}'),
                     const SizedBox(height: 8),
-                    Text(
-                      'الإجمالي: ${order.totalAmount.toStringAsFixed(2)} ر.س',
-                      style: theme.textTheme.titleMedium,
+                    Row(
+                      children: [
+                        Text(
+                          'الإجمالي: ${order.totalAmount.toStringAsFixed(2)} ',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        SvgPicture.asset(
+                          AppSvgAsset.riyal,
+                          height: 20,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Icon(Icons.broken_image),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 28),
                     SizedBox(

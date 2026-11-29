@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:meer_flutter/core/constant/app_svg_asset.dart';
 
 class CartSummary extends StatelessWidget {
   const CartSummary({
@@ -50,12 +52,26 @@ class CartSummary extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                Text(
-                  '${totalAmount.toStringAsFixed(2)} ر.س',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+                Row(
+                  children: [
+                    Text(
+                      '${totalAmount.toStringAsFixed(2)} ',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SvgPicture.asset(
+                      AppSvgAsset.riyal,
+                      height: 20,
+                      colorFilter: ColorFilter.mode(
+                        colors.primary,
+                        BlendMode.srcIn,
+                      ),
+                      errorBuilder: (context, error, stackTrace) =>
+                          const Icon(Icons.broken_image),
+                    ),
+                  ],
                 ),
               ],
             ),

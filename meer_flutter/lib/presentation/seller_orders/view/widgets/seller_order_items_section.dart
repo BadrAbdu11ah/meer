@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/presentation/shared/widgets/currency_amount.dart';
 
 class SellerOrderItemsSection extends StatelessWidget {
   const SellerOrderItemsSection({
@@ -42,10 +43,19 @@ class SellerOrderItemsSection extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      '${item.quantity} × '
-                      '${item.price.toStringAsFixed(2)} ر.س',
-                      style: theme.textTheme.bodySmall,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${item.quantity} × ',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        CurrencyAmount(
+                          amount: item.price.toStringAsFixed(2),
+                          style: theme.textTheme.bodySmall,
+                          iconHeight: 14,
+                        ),
+                      ],
                     ),
                   ],
                 ),

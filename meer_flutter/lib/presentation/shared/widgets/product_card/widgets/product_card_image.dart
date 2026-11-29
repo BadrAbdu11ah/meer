@@ -1,0 +1,59 @@
+import 'package:flutter/material.dart';
+import 'package:meer_flutter/presentation/shared/widgets/product_card/widgets/product_card_favorite_button.dart';
+
+class ProductCardImage extends StatelessWidget {
+  const ProductCardImage({
+    super.key,
+    required this.imageUrl,
+    required this.isFavorite,
+    required this.onFavoriteTap,
+  });
+
+  final String? imageUrl;
+  final bool isFavorite;
+  final VoidCallback? onFavoriteTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = imageUrl?.trim();
+
+    return SizedBox(
+      width: double.infinity,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (url == null || url.isEmpty)
+            _imagePlaceholder()
+          else
+            Image.network(
+              url,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _imagePlaceholder(),
+            ),
+          if (onFavoriteTap != null)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: ProductCardFavoriteButton(
+                isFavorite: isFavorite,
+                onPressed: onFavoriteTap!,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _imagePlaceholder() {
+    return ColoredBox(
+      color: Colors.grey.shade200,
+      child: const Center(
+        child: Icon(
+          Icons.restaurant,
+          size: 42,
+          color: Colors.grey,
+        ),
+      ),
+    );
+  }
+}

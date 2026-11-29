@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:meer_flutter/core/constant/app_svg_asset.dart';
 
 class CheckoutFulfillmentSection extends StatelessWidget {
   final String fulfillmentMethod;
@@ -77,12 +79,26 @@ class CheckoutFulfillmentSection extends StatelessWidget {
                         'التوصيل إلى موقعي',
                         style: TextStyle(fontWeight: FontWeight.w600),
                       ),
-                      subtitle: Text(
-                        sellerDeliveryFee == 0
-                            ? 'التوصيل مجاني.'
-                            : 'رسوم التوصيل: '
-                                  '${sellerDeliveryFee.toStringAsFixed(2)} ر.س',
-                      ),
+                      subtitle: sellerDeliveryFee == 0
+                          ? Text('التوصيل مجاني.')
+                          : Row(
+                              children: [
+                                Text(
+                                  'رسوم التوصيل: '
+                                  '${sellerDeliveryFee.toStringAsFixed(2)} ',
+                                ),
+                                SvgPicture.asset(
+                                  AppSvgAsset.riyal,
+                                  height: 17,
+                                  colorFilter: ColorFilter.mode(
+                                    colors.onSurface,
+                                    BlendMode.srcIn,
+                                  ),
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(Icons.broken_image),
+                                ),
+                              ],
+                            ),
                       secondary: const Icon(
                         Icons.delivery_dining_outlined,
                       ),

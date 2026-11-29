@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/core/constant/app_route.dart';
+import 'package:meer_flutter/presentation/shared/widgets/currency_amount.dart';
 import 'package:meer_flutter/presentation/seller_products/view/widgets/confirm_delete_product_dialog.dart';
 import 'package:meer_flutter/presentation/seller_products/view/widgets/seller_product_image.dart';
 
@@ -62,12 +63,13 @@ class SellerProductCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    '${product.price.toStringAsFixed(2)} ر.س',
+                  CurrencyAmount(
+                    amount: product.price.toStringAsFixed(2),
                     style: theme.textTheme.titleSmall?.copyWith(
                       color: colors.primary,
                       fontWeight: FontWeight.bold,
                     ),
+                    iconHeight: 16,
                   ),
                   const SizedBox(height: 4),
                   Row(

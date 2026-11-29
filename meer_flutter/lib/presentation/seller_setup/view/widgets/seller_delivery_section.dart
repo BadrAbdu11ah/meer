@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:meer_flutter/core/constant/app_svg_asset.dart';
 
 import 'seller_setup_section.dart';
 
@@ -59,10 +61,19 @@ class SellerDeliverySection extends StatelessWidget {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'رسوم التوصيل للعميل',
                         hintText: 'مثال: 15',
-                        suffixText: 'ر.س',
+                        suffix: SvgPicture.asset(
+                          AppSvgAsset.riyal,
+                          height: 17,
+                          colorFilter: ColorFilter.mode(
+                            Theme.of(context).colorScheme.onSurface,
+                            BlendMode.srcIn,
+                          ),
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Icon(Icons.broken_image),
+                        ),
                         prefixIcon: Icon(Icons.delivery_dining_outlined),
                         border: OutlineInputBorder(),
                       ),

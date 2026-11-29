@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:meer_flutter/core/constant/app_svg_asset.dart';
 import 'package:meer_flutter/presentation/cart/models/cart_item.dart';
 
 class CartItemCard extends StatelessWidget {
@@ -52,19 +54,47 @@ class CartItemCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    'سعر الوحدة: ${product.price.toStringAsFixed(2)} ر.س',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
+                  Row(
+                    children: [
+                      Text(
+                        'سعر الوحدة: ${product.price.toStringAsFixed(2)} ',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      SvgPicture.asset(
+                        AppSvgAsset.riyal,
+                        height: 20,
+                        colorFilter: ColorFilter.mode(
+                          colors.onSurfaceVariant,
+                          BlendMode.srcIn,
+                        ),
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Icon(Icons.broken_image),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    'الإجمالي: ${(product.price * item.quantity).toStringAsFixed(2)} ر.س',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  Row(
+                    children: [
+                      Text(
+                        'الإجمالي: ${(product.price * item.quantity).toStringAsFixed(2)} ',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SvgPicture.asset(
+                        AppSvgAsset.riyal,
+                        height: 20,
+                        colorFilter: ColorFilter.mode(
+                          colors.primary,
+                          BlendMode.srcIn,
+                        ),
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Icon(Icons.broken_image),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 10),
                   Row(

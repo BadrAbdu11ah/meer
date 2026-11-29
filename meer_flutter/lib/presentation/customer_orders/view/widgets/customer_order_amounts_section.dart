@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/presentation/shared/widgets/currency_amount.dart';
 
 class CustomerOrderAmountsSection extends StatelessWidget {
   final OrderInfo order;
@@ -19,12 +20,12 @@ class CustomerOrderAmountsSection extends StatelessWidget {
 
     final isDelivery = order.fulfillmentMethod == 'delivery';
 
-    Widget buildRow(String title, String value) {
+    Widget buildRow(String title, Widget value) {
       return Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(title),
-          Text(value),
+          value,
         ],
       );
     }
@@ -33,15 +34,15 @@ class CustomerOrderAmountsSection extends StatelessWidget {
       children: [
         buildRow(
           'قيمة المنتجات',
-          '${productsSubtotal.toStringAsFixed(2)} ر.س',
+          CurrencyAmount(amount: productsSubtotal.toStringAsFixed(2)),
         ),
         if (isDelivery) ...[
           const SizedBox(height: 10),
           buildRow(
             'رسوم التوصيل',
             order.deliveryFee == 0
-                ? 'مجاني'
-                : '${order.deliveryFee.toStringAsFixed(2)} ر.س',
+                ? const Text('مجاني')
+                : CurrencyAmount(amount: order.deliveryFee.toStringAsFixed(2)),
           ),
         ],
         const SizedBox(height: 12),
@@ -55,12 +56,13 @@ class CustomerOrderAmountsSection extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            Text(
-              '${order.totalAmount.toStringAsFixed(2)} ر.س',
+            CurrencyAmount(
+              amount: order.totalAmount.toStringAsFixed(2),
               style: theme.textTheme.titleMedium?.copyWith(
                 color: colors.primary,
                 fontWeight: FontWeight.bold,
               ),
+              iconHeight: 18,
             ),
           ],
         ),
