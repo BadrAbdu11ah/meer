@@ -52,12 +52,11 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAn2Dq3noT8YKgx0OHStUmvCH-5KMYHde0',
-    appId: '1:482216965117:android:bf0efa52d769d45dbd1f94',
+    appId: '1:482216965117:android:1511c94db12730ebbd1f94',
     messagingSenderId: '482216965117',
     projectId: 'meer-b9762',
     storageBucket: 'meer-b9762.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyAOYJgC_CBGMgGBinodwTBMd4zzadIkpAk',
     appId: '1:482216965117:ios:acce022c9472da20bd1f94',
@@ -66,7 +65,6 @@ class DefaultFirebaseOptions {
     storageBucket: 'meer-b9762.firebasestorage.app',
     iosBundleId: 'com.example.meerFlutter',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyAOYJgC_CBGMgGBinodwTBMd4zzadIkpAk',
     appId: '1:482216965117:ios:acce022c9472da20bd1f94',
