@@ -79,7 +79,7 @@ ThemeData _buildTheme(Brightness brightness) {
         onTertiaryContainer: Colors.white,
 
         // خلفيات محايدة بدل الدرجات الوردية
-        surface: isDark ? const Color(0xFF121212) : const Color(0xFFFAFAFA),
+        surface: isDark ? const Color(0xFF121212) : const Color(0xFFF3F4F6),
 
         surfaceContainerLowest: isDark ? const Color(0xFF0A0A0A) : Colors.white,
 

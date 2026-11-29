@@ -25,6 +25,7 @@ class ProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final normalizedSellerName = sellerName?.trim();
 
     final sellerButtonLabel = isOwnProduct
@@ -35,7 +36,20 @@ class ProductCard extends StatelessWidget {
 
     return Card(
       clipBehavior: Clip.antiAlias,
-      elevation: 1,
+
+      color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+
+      surfaceTintColor: Colors.transparent,
+
+      elevation: isDark ? 0 : 1,
+
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: isDark ? const Color(0xFF3A3A3A) : const Color(0xFFE5E7EB),
+          width: 1,
+        ),
+      ),
       child: InkWell(
         onTap: onTap,
         child: Column(

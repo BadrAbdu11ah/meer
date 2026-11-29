@@ -29,11 +29,17 @@ class AccountView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottomPadding = 80.0 + MediaQuery.viewPaddingOf(context).bottom;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        bottomPadding + 16,
+      ),
       children: [
         AccountUserInfo(
           colors: colors,

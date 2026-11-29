@@ -183,6 +183,7 @@ class _MainScreenState extends State<MainScreen> {
             _handleBackPressed(didPop);
           },
           child: Scaffold(
+            extendBody: true,
             floatingActionButton: BlocBuilder<CartBloc, CartState>(
               builder: (context, cartState) {
                 return FloatingActionButton(
