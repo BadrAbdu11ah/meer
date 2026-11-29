@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
-import 'package:meer_flutter/presentation/product_details/view/widgets/products_details_Availability.dart';
+import 'package:meer_flutter/presentation/product_details/view/widgets/products_details_availability.dart';
 import 'package:meer_flutter/presentation/product_details/view/widgets/products_details_description.dart';
 import 'package:meer_flutter/presentation/product_details/view/widgets/products_details_image.dart';
 import 'package:meer_flutter/presentation/product_details/view/widgets/products_details_price.dart';
