@@ -25,6 +25,7 @@ import '../auth/google_idp_endpoint.dart' as _i71axiz0;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
 import '../endpoints/app_auth_endpoint.dart' as _ifrhcmrx;
 import '../endpoints/cart_endpoint.dart' as _i4pgg4av;
+import '../endpoints/chat_endpoint.dart' as _ihc7hrsa;
 import '../endpoints/favorite_endpoint.dart' as _i5chwg2z;
 import '../endpoints/image_endpoint.dart' as _iu0td00j;
 import '../endpoints/notification_endpoint.dart' as _ihb11yhk;
@@ -60,6 +61,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'cart',
+          null,
+        ),
+      'chat': _ihc7hrsa.ChatEndpoint()
+        ..initialize(
+          server,
+          'chat',
           null,
         ),
       'favorite': _i5chwg2z.FavoriteEndpoint()
@@ -399,6 +406,131 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, dynamic> params,
               ) async => (endpoints['cart'] as _i4pgg4av.CartEndpoint)
                   .clearCart(session),
+        ),
+      },
+    );
+    connectors['chat'] = _is.EndpointConnector(
+      name: 'chat',
+      endpoint: endpoints['chat']!,
+      methodConnectors: {
+        'getMyConversations': _is.MethodConnector(
+          name: 'getMyConversations',
+          params: {
+            'limit': _is.ParameterDescription(
+              name: 'limit',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'offset': _is.ParameterDescription(
+              name: 'offset',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['chat'] as _ihc7hrsa.ChatEndpoint)
+                  .getMyConversations(
+                    session,
+                    limit: params['limit'],
+                    offset: params['offset'],
+                  ),
+        ),
+        'getMyConversation': _is.MethodConnector(
+          name: 'getMyConversation',
+          params: {
+            'orderId': _is.ParameterDescription(
+              name: 'orderId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['chat'] as _ihc7hrsa.ChatEndpoint)
+                  .getMyConversation(
+                    session,
+                    params['orderId'],
+                  ),
+        ),
+        'getMessages': _is.MethodConnector(
+          name: 'getMessages',
+          params: {
+            'orderId': _is.ParameterDescription(
+              name: 'orderId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'limit': _is.ParameterDescription(
+              name: 'limit',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'offset': _is.ParameterDescription(
+              name: 'offset',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['chat'] as _ihc7hrsa.ChatEndpoint).getMessages(
+                    session,
+                    params['orderId'],
+                    limit: params['limit'],
+                    offset: params['offset'],
+                  ),
+        ),
+        'sendMessage': _is.MethodConnector(
+          name: 'sendMessage',
+          params: {
+            'orderId': _is.ParameterDescription(
+              name: 'orderId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'message': _is.ParameterDescription(
+              name: 'message',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['chat'] as _ihc7hrsa.ChatEndpoint).sendMessage(
+                    session,
+                    params['orderId'],
+                    params['message'],
+                  ),
+        ),
+        'markMessagesAsRead': _is.MethodConnector(
+          name: 'markMessagesAsRead',
+          params: {
+            'orderId': _is.ParameterDescription(
+              name: 'orderId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['chat'] as _ihc7hrsa.ChatEndpoint)
+                  .markMessagesAsRead(
+                    session,
+                    params['orderId'],
+                  ),
         ),
       },
     );

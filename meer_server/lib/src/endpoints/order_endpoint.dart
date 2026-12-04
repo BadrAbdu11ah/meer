@@ -1,6 +1,7 @@
 import 'package:meer_server/src/generated/protocol.dart';
+import 'package:meer_server/src/generated/serverpod.dart';
+import 'package:meer_server/src/future_calls/conversation_closure_future_call.dart';
 import 'package:meer_server/src/services/order_notification_service.dart';
-import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 
 class OrderEndpoint extends Endpoint {
@@ -368,6 +369,16 @@ class OrderEndpoint extends Endpoint {
           );
         }
 
+        await OrderConversation.db.insertRow(
+          session,
+          OrderConversation(
+            orderId: createdOrder.id!,
+            status: 'open',
+            createdAt: DateTime.now().toUtc(),
+          ),
+          transaction: transaction,
+        );
+
         // سجل إشعار البائع يُحفظ مع الطلب في نفس الـ Transaction.
         await OrderNotificationService().enqueueNewOrderForSeller(
           session,
@@ -453,6 +464,12 @@ class OrderEndpoint extends Endpoint {
         await OrderInfo.db.updateRow(
           session,
           order,
+          transaction: transaction,
+        );
+
+        await _closeConversationImmediately(
+          session,
+          order.id!,
           transaction: transaction,
         );
 
@@ -660,8 +677,14 @@ class OrderEndpoint extends Endpoint {
           throw Exception('هذا الطلب لا يخص متجرك.');
         }
 
-        // التحقق من الحالة بعد الحصول على القفل.
+        // A retry after the completion transaction committed must still repair
+        // a missing FutureCall without changing the saved deadline.
         if (order.status != expectedStatus) {
+          if (expectedStatus == 'ready' &&
+              newStatus == 'completed' &&
+              order.status == 'completed') {
+            return order;
+          }
           return null;
         }
 
@@ -695,6 +718,20 @@ class OrderEndpoint extends Endpoint {
           transaction: transaction,
         );
 
+        if (newStatus == 'cancelled') {
+          await _closeConversationImmediately(
+            session,
+            order.id!,
+            transaction: transaction,
+          );
+        } else if (newStatus == 'completed') {
+          await _scheduleCompletionGracePeriod(
+            session,
+            order.id!,
+            transaction: transaction,
+          );
+        }
+
         // سجل إشعار العميل يُحفظ مع تغيير الحالة في نفس الـ Transaction.
         await _enqueueStatusNotification(
           session,
@@ -710,7 +747,105 @@ class OrderEndpoint extends Endpoint {
       ),
     );
 
+    if (updatedOrder != null && newStatus == 'completed') {
+      await _ensureConversationClosureScheduled(session, updatedOrder.id!);
+    }
+
     return updatedOrder != null;
+  }
+
+  Future<void> _closeConversationImmediately(
+    Session session,
+    int orderId, {
+    required Transaction transaction,
+  }) async {
+    final conversation = await OrderConversation.db.findFirstRow(
+      session,
+      where: (c) => c.orderId.equals(orderId),
+      lockMode: LockMode.forUpdate,
+      transaction: transaction,
+    );
+
+    if (conversation == null || conversation.status == 'closed') {
+      return;
+    }
+
+    final now = DateTime.now().toUtc();
+    conversation.status = 'closed';
+    conversation.closedAt = now;
+    conversation.closeAt ??= now;
+    await OrderConversation.db.updateRow(
+      session,
+      conversation,
+      transaction: transaction,
+    );
+  }
+
+  Future<void> _scheduleCompletionGracePeriod(
+    Session session,
+    int orderId, {
+    required Transaction transaction,
+  }) async {
+    final conversation = await OrderConversation.db.findFirstRow(
+      session,
+      where: (c) => c.orderId.equals(orderId),
+      lockMode: LockMode.forUpdate,
+      transaction: transaction,
+    );
+
+    if (conversation == null || conversation.status == 'closed') {
+      return;
+    }
+
+    if (conversation.closeAt == null) {
+      final now = DateTime.now().toUtc();
+      conversation.closeAt = now.add(const Duration(hours: 24));
+      await OrderConversation.db.updateRow(
+        session,
+        conversation,
+        transaction: transaction,
+      );
+    }
+  }
+
+  Future<void> _ensureConversationClosureScheduled(
+    Session session,
+    int orderId,
+  ) async {
+    await session.db.transaction((transaction) async {
+      final conversation = await OrderConversation.db.findFirstRow(
+        session,
+        where: (c) => c.orderId.equals(orderId),
+        lockMode: LockMode.forUpdate,
+        transaction: transaction,
+      );
+
+      if (conversation == null ||
+          conversation.status != 'open' ||
+          conversation.closeAt == null) {
+        return;
+      }
+
+      final identifier =
+          ConversationClosureFutureCall.identifierForConversation(
+            conversation.id!,
+          );
+      final scheduledCalls = await session.db.unsafeQuery(
+        'SELECT id FROM "serverpod_future_call" '
+        'WHERE "identifier" = @identifier LIMIT 1',
+        parameters: QueryParameters.named({'identifier': identifier}),
+        transaction: transaction,
+      );
+      if (scheduledCalls.isNotEmpty) return;
+
+      await session.serverpod.futureCalls
+          .callAtTime(
+            conversation.closeAt!,
+            identifier: identifier,
+          )
+          .conversationClosure
+          .closeConversation(conversation.id!);
+    });
   }
 
   /// الحالة `completed` لا يصاحبها إشعار.

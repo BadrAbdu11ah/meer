@@ -6,6 +6,7 @@ import 'package:serverpod_auth_idp_server/providers/google.dart';
 import 'package:serverpod_cloud_storage/serverpod_cloud_storage.dart';
 
 import 'src/cache_busting.dart';
+import 'src/future_calls/conversation_closure_future_call.dart';
 import 'src/future_calls/notification_outbox_future_call.dart';
 import 'src/generated/serverpod.dart';
 import 'src/web/routes/app_config_route.dart';
@@ -103,6 +104,7 @@ void run(List<String> args) async {
   await pod.start();
 
   await _scheduleNotificationOutboxDispatch(pod);
+  await _scheduleConversationClosureSweep(pod);
 }
 
 /// Schedules the recurring call that delivers the notification outbox.
@@ -139,6 +141,34 @@ Future<void> _scheduleNotificationOutboxDispatch(Serverpod pod) async {
           .every(NotificationOutboxFutureCall.interval)
           .notificationOutbox
           .dispatch();
+    });
+  } finally {
+    await session.close();
+  }
+}
+
+Future<void> _scheduleConversationClosureSweep(Serverpod pod) async {
+  if (!pod.config.futureCall.enabled) return;
+
+  final session = await pod.createSession();
+  try {
+    await session.db.transaction((transaction) async {
+      await session.db.unsafeExecute(
+        "SELECT pg_advisory_xact_lock(hashtext('"
+        "${ConversationClosureFutureCall.sweepIdentifier}'))",
+        transaction: transaction,
+      );
+
+      await pod.futureCalls.cancel(
+        ConversationClosureFutureCall.sweepIdentifier,
+      );
+      await pod.futureCalls
+          .callRecurring(
+            identifier: ConversationClosureFutureCall.sweepIdentifier,
+          )
+          .every(ConversationClosureFutureCall.sweepInterval)
+          .conversationClosure
+          .sweepDueConversations();
     });
   } finally {
     await session.close();

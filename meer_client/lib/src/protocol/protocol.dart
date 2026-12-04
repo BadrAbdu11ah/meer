@@ -13,6 +13,9 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:meer_client/src/protocol/model/cart_item_presentation.dart'
     as _illo3ltv;
+import 'package:meer_client/src/protocol/model/chat_message.dart' as _iblaphoj;
+import 'package:meer_client/src/protocol/model/conversation_presentation.dart'
+    as _in1w08gq;
 import 'package:meer_client/src/protocol/model/order_item_request.dart'
     as _ix7syfm6;
 import 'package:meer_client/src/protocol/model/order_presentation.dart'
@@ -29,11 +32,14 @@ import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import 'greetings/greeting.dart' as _izw8z7ou;
 import 'model/cart_item_presentation.dart' as _iodaj5xe;
 import 'model/cart_item_record.dart' as _ivirwujx;
+import 'model/chat_message.dart' as _im0hjx7i;
+import 'model/conversation_presentation.dart' as _i33a6to5;
 import 'model/favorite_product.dart' as _i8l2y79r;
 import 'model/image_upload_description.dart' as _ir1pddjn;
 import 'model/meer_city.dart' as _idc5ggrx;
 import 'model/meer_exception.dart' as _ixmkl8ss;
 import 'model/MeerUserProfile.dart' as _ii0ycxhg;
+import 'model/order_conversation.dart' as _i4jr03bl;
 import 'model/order_info.dart' as _ig93noqx;
 import 'model/order_item.dart' as _iae72vfi;
 import 'model/order_item_request.dart' as _i52izl0k;
@@ -47,10 +53,13 @@ export 'greetings/greeting.dart';
 export 'model/MeerUserProfile.dart';
 export 'model/cart_item_presentation.dart';
 export 'model/cart_item_record.dart';
+export 'model/chat_message.dart';
+export 'model/conversation_presentation.dart';
 export 'model/favorite_product.dart';
 export 'model/image_upload_description.dart';
 export 'model/meer_city.dart';
 export 'model/meer_exception.dart';
+export 'model/order_conversation.dart';
 export 'model/order_info.dart';
 export 'model/order_item.dart';
 export 'model/order_item_request.dart';
@@ -108,6 +117,12 @@ class Protocol extends _isc.SerializationManager {
     if (t == _ivirwujx.CartItemRecord) {
       return _ivirwujx.CartItemRecord.fromJson(data) as T;
     }
+    if (t == _im0hjx7i.ChatMessage) {
+      return _im0hjx7i.ChatMessage.fromJson(data) as T;
+    }
+    if (t == _i33a6to5.ConversationPresentation) {
+      return _i33a6to5.ConversationPresentation.fromJson(data) as T;
+    }
     if (t == _i8l2y79r.FavoriteProduct) {
       return _i8l2y79r.FavoriteProduct.fromJson(data) as T;
     }
@@ -119,6 +134,9 @@ class Protocol extends _isc.SerializationManager {
     }
     if (t == _ixmkl8ss.MeerException) {
       return _ixmkl8ss.MeerException.fromJson(data) as T;
+    }
+    if (t == _i4jr03bl.OrderConversation) {
+      return _i4jr03bl.OrderConversation.fromJson(data) as T;
     }
     if (t == _ig93noqx.OrderInfo) {
       return _ig93noqx.OrderInfo.fromJson(data) as T;
@@ -164,6 +182,15 @@ class Protocol extends _isc.SerializationManager {
       return (data != null ? _ivirwujx.CartItemRecord.fromJson(data) : null)
           as T;
     }
+    if (t == _isc.getType<_im0hjx7i.ChatMessage?>()) {
+      return (data != null ? _im0hjx7i.ChatMessage.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_i33a6to5.ConversationPresentation?>()) {
+      return (data != null
+              ? _i33a6to5.ConversationPresentation.fromJson(data)
+              : null)
+          as T;
+    }
     if (t == _isc.getType<_i8l2y79r.FavoriteProduct?>()) {
       return (data != null ? _i8l2y79r.FavoriteProduct.fromJson(data) : null)
           as T;
@@ -179,6 +206,10 @@ class Protocol extends _isc.SerializationManager {
     }
     if (t == _isc.getType<_ixmkl8ss.MeerException?>()) {
       return (data != null ? _ixmkl8ss.MeerException.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_i4jr03bl.OrderConversation?>()) {
+      return (data != null ? _i4jr03bl.OrderConversation.fromJson(data) : null)
           as T;
     }
     if (t == _isc.getType<_ig93noqx.OrderInfo?>()) {
@@ -238,6 +269,18 @@ class Protocol extends _isc.SerializationManager {
               .toList()
           as T;
     }
+    if (t == List<_in1w08gq.ConversationPresentation>) {
+      return (data as List)
+              .map((e) => deserialize<_in1w08gq.ConversationPresentation>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_iblaphoj.ChatMessage>) {
+      return (data as List)
+              .map((e) => deserialize<_iblaphoj.ChatMessage>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_ietsoqkp.ProductPresentation>) {
       return (data as List)
               .map((e) => deserialize<_ietsoqkp.ProductPresentation>(e))
@@ -280,10 +323,13 @@ class Protocol extends _isc.SerializationManager {
       _ii0ycxhg.MeerUserProfile => 'MeerUserProfile',
       _iodaj5xe.CartItemPresentation => 'CartItemPresentation',
       _ivirwujx.CartItemRecord => 'CartItemRecord',
+      _im0hjx7i.ChatMessage => 'ChatMessage',
+      _i33a6to5.ConversationPresentation => 'ConversationPresentation',
       _i8l2y79r.FavoriteProduct => 'FavoriteProduct',
       _ir1pddjn.ImageUploadDescription => 'ImageUploadDescription',
       _idc5ggrx.MeerCity => 'MeerCity',
       _ixmkl8ss.MeerException => 'MeerException',
+      _i4jr03bl.OrderConversation => 'OrderConversation',
       _ig93noqx.OrderInfo => 'OrderInfo',
       _iae72vfi.OrderItem => 'OrderItem',
       _i52izl0k.OrderItemRequest => 'OrderItemRequest',
@@ -315,6 +361,10 @@ class Protocol extends _isc.SerializationManager {
         return 'CartItemPresentation';
       case _ivirwujx.CartItemRecord():
         return 'CartItemRecord';
+      case _im0hjx7i.ChatMessage():
+        return 'ChatMessage';
+      case _i33a6to5.ConversationPresentation():
+        return 'ConversationPresentation';
       case _i8l2y79r.FavoriteProduct():
         return 'FavoriteProduct';
       case _ir1pddjn.ImageUploadDescription():
@@ -323,6 +373,8 @@ class Protocol extends _isc.SerializationManager {
         return 'MeerCity';
       case _ixmkl8ss.MeerException():
         return 'MeerException';
+      case _i4jr03bl.OrderConversation():
+        return 'OrderConversation';
       case _ig93noqx.OrderInfo():
         return 'OrderInfo';
       case _iae72vfi.OrderItem():
@@ -379,6 +431,12 @@ class Protocol extends _isc.SerializationManager {
     if (dataClassName == 'CartItemRecord') {
       return deserialize<_ivirwujx.CartItemRecord>(data['data']);
     }
+    if (dataClassName == 'ChatMessage') {
+      return deserialize<_im0hjx7i.ChatMessage>(data['data']);
+    }
+    if (dataClassName == 'ConversationPresentation') {
+      return deserialize<_i33a6to5.ConversationPresentation>(data['data']);
+    }
     if (dataClassName == 'FavoriteProduct') {
       return deserialize<_i8l2y79r.FavoriteProduct>(data['data']);
     }
@@ -390,6 +448,9 @@ class Protocol extends _isc.SerializationManager {
     }
     if (dataClassName == 'MeerException') {
       return deserialize<_ixmkl8ss.MeerException>(data['data']);
+    }
+    if (dataClassName == 'OrderConversation') {
+      return deserialize<_i4jr03bl.OrderConversation>(data['data']);
     }
     if (dataClassName == 'OrderInfo') {
       return deserialize<_ig93noqx.OrderInfo>(data['data']);

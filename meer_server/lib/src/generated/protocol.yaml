@@ -17,6 +17,12 @@ cart:
   - updateQuantity:
   - removeItem:
   - clearCart:
+chat:
+  - getMyConversations:
+  - getMyConversation:
+  - getMessages:
+  - sendMessage:
+  - markMessagesAsRead:
 favorite:
   - getMyFavorites:
   - addFavorite:

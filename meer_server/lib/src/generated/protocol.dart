@@ -13,6 +13,9 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:meer_server/src/generated/model/cart_item_presentation.dart'
     as _iud6fth6;
+import 'package:meer_server/src/generated/model/chat_message.dart' as _ifpe7sex;
+import 'package:meer_server/src/generated/model/conversation_presentation.dart'
+    as _ilkgfc37;
 import 'package:meer_server/src/generated/model/order_item_request.dart'
     as _i4g4bzck;
 import 'package:meer_server/src/generated/model/order_presentation.dart'
@@ -27,15 +30,20 @@ import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
 import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
 import 'package:serverpod_auth_server/serverpod_auth_server.dart' as _i1n3uhu0;
+import 'future_calls_generated_models/conversation_closure_future_call_close_conversation_model.dart'
+    as _irr9fep1;
 import 'greetings/greeting.dart' as _izw8z7ou;
 import 'model/cart_item_presentation.dart' as _iodaj5xe;
 import 'model/cart_item_record.dart' as _ivirwujx;
+import 'model/chat_message.dart' as _im0hjx7i;
+import 'model/conversation_presentation.dart' as _i33a6to5;
 import 'model/favorite_product.dart' as _i8l2y79r;
 import 'model/image_upload_description.dart' as _ir1pddjn;
 import 'model/meer_city.dart' as _idc5ggrx;
 import 'model/meer_exception.dart' as _ixmkl8ss;
 import 'model/MeerUserProfile.dart' as _ii0ycxhg;
 import 'model/notification_outbox.dart' as _icptlhmq;
+import 'model/order_conversation.dart' as _i4jr03bl;
 import 'model/order_info.dart' as _ig93noqx;
 import 'model/order_item.dart' as _iae72vfi;
 import 'model/order_item_request.dart' as _i52izl0k;
@@ -51,11 +59,14 @@ export 'greetings/greeting.dart';
 export 'model/MeerUserProfile.dart';
 export 'model/cart_item_presentation.dart';
 export 'model/cart_item_record.dart';
+export 'model/chat_message.dart';
+export 'model/conversation_presentation.dart';
 export 'model/favorite_product.dart';
 export 'model/image_upload_description.dart';
 export 'model/meer_city.dart';
 export 'model/meer_exception.dart';
 export 'model/notification_outbox.dart';
+export 'model/order_conversation.dart';
 export 'model/order_info.dart';
 export 'model/order_item.dart';
 export 'model/order_item_request.dart';
@@ -158,6 +169,115 @@ class Protocol extends _is.DatabaseSerializationManager {
           ],
           type: 'btree',
           isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'chat_message',
+      dartName: 'ChatMessage',
+      schema: 'public',
+      module: 'meer',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'conversationId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'senderId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'message',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+          columnDefault: 'now',
+        ),
+        _isp.ColumnDefinition(
+          name: 'readAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'chat_message_fk_0',
+          columns: ['conversationId'],
+          referenceTable: 'order_conversation',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.noAction,
+          matchType: null,
+        ),
+        _isp.ForeignKeyDefinition(
+          constraintName: 'chat_message_fk_1',
+          columns: ['senderId'],
+          referenceTable: 'user',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.noAction,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'chat_message_conversation_created_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'conversationId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'createdAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'chat_message_conversation_sender_read_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'conversationId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'senderId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'readAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
           isPrimary: false,
         ),
       ],
@@ -372,6 +492,104 @@ class Protocol extends _is.DatabaseSerializationManager {
             _isp.IndexElementDefinition(
               type: _isp.IndexElementDefinitionType.column,
               definition: 'nextAttemptAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'order_conversation',
+      dartName: 'OrderConversation',
+      schema: 'public',
+      module: 'meer',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'orderId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'status',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+          columnDefault: '\'open\'',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+          columnDefault: 'now',
+        ),
+        _isp.ColumnDefinition(
+          name: 'closeAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'closedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'lastMessageAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'order_conversation_fk_0',
+          columns: ['orderId'],
+          referenceTable: 'order_info',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.noAction,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'order_conversation_order_id_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'orderId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'order_conversation_status_close_at_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'status',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'closeAt',
             ),
           ],
           type: 'btree',
@@ -1133,6 +1351,13 @@ class Protocol extends _is.DatabaseSerializationManager {
       }
     }
 
+    if (t == _irr9fep1.ConversationClosureFutureCallCloseConversationModel) {
+      return _irr9fep1
+              .ConversationClosureFutureCallCloseConversationModel.fromJson(
+            data,
+          )
+          as T;
+    }
     if (t == _izw8z7ou.Greeting) {
       return _izw8z7ou.Greeting.fromJson(data) as T;
     }
@@ -1144,6 +1369,12 @@ class Protocol extends _is.DatabaseSerializationManager {
     }
     if (t == _ivirwujx.CartItemRecord) {
       return _ivirwujx.CartItemRecord.fromJson(data) as T;
+    }
+    if (t == _im0hjx7i.ChatMessage) {
+      return _im0hjx7i.ChatMessage.fromJson(data) as T;
+    }
+    if (t == _i33a6to5.ConversationPresentation) {
+      return _i33a6to5.ConversationPresentation.fromJson(data) as T;
     }
     if (t == _i8l2y79r.FavoriteProduct) {
       return _i8l2y79r.FavoriteProduct.fromJson(data) as T;
@@ -1159,6 +1390,9 @@ class Protocol extends _is.DatabaseSerializationManager {
     }
     if (t == _icptlhmq.NotificationOutbox) {
       return _icptlhmq.NotificationOutbox.fromJson(data) as T;
+    }
+    if (t == _i4jr03bl.OrderConversation) {
+      return _i4jr03bl.OrderConversation.fromJson(data) as T;
     }
     if (t == _ig93noqx.OrderInfo) {
       return _ig93noqx.OrderInfo.fromJson(data) as T;
@@ -1193,6 +1427,19 @@ class Protocol extends _is.DatabaseSerializationManager {
     if (t == _iavwcg9k.UserDeviceInstallation) {
       return _iavwcg9k.UserDeviceInstallation.fromJson(data) as T;
     }
+    if (t ==
+        _is
+            .getType<
+              _irr9fep1.ConversationClosureFutureCallCloseConversationModel?
+            >()) {
+      return (data != null
+              ? _irr9fep1
+                    .ConversationClosureFutureCallCloseConversationModel.fromJson(
+                  data,
+                )
+              : null)
+          as T;
+    }
     if (t == _is.getType<_izw8z7ou.Greeting?>()) {
       return (data != null ? _izw8z7ou.Greeting.fromJson(data) : null) as T;
     }
@@ -1208,6 +1455,15 @@ class Protocol extends _is.DatabaseSerializationManager {
     }
     if (t == _is.getType<_ivirwujx.CartItemRecord?>()) {
       return (data != null ? _ivirwujx.CartItemRecord.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_im0hjx7i.ChatMessage?>()) {
+      return (data != null ? _im0hjx7i.ChatMessage.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_i33a6to5.ConversationPresentation?>()) {
+      return (data != null
+              ? _i33a6to5.ConversationPresentation.fromJson(data)
+              : null)
           as T;
     }
     if (t == _is.getType<_i8l2y79r.FavoriteProduct?>()) {
@@ -1229,6 +1485,10 @@ class Protocol extends _is.DatabaseSerializationManager {
     }
     if (t == _is.getType<_icptlhmq.NotificationOutbox?>()) {
       return (data != null ? _icptlhmq.NotificationOutbox.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_i4jr03bl.OrderConversation?>()) {
+      return (data != null ? _i4jr03bl.OrderConversation.fromJson(data) : null)
           as T;
     }
     if (t == _is.getType<_ig93noqx.OrderInfo?>()) {
@@ -1301,6 +1561,18 @@ class Protocol extends _is.DatabaseSerializationManager {
               .toList()
           as T;
     }
+    if (t == List<_ilkgfc37.ConversationPresentation>) {
+      return (data as List)
+              .map((e) => deserialize<_ilkgfc37.ConversationPresentation>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_ifpe7sex.ChatMessage>) {
+      return (data as List)
+              .map((e) => deserialize<_ifpe7sex.ChatMessage>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_ik2srkvq.ProductPresentation>) {
       return (data as List)
               .map((e) => deserialize<_ik2srkvq.ProductPresentation>(e))
@@ -1342,15 +1614,20 @@ class Protocol extends _is.DatabaseSerializationManager {
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
+      _irr9fep1.ConversationClosureFutureCallCloseConversationModel =>
+        'ConversationClosureFutureCallCloseConversationModel',
       _izw8z7ou.Greeting => 'Greeting',
       _ii0ycxhg.MeerUserProfile => 'MeerUserProfile',
       _iodaj5xe.CartItemPresentation => 'CartItemPresentation',
       _ivirwujx.CartItemRecord => 'CartItemRecord',
+      _im0hjx7i.ChatMessage => 'ChatMessage',
+      _i33a6to5.ConversationPresentation => 'ConversationPresentation',
       _i8l2y79r.FavoriteProduct => 'FavoriteProduct',
       _ir1pddjn.ImageUploadDescription => 'ImageUploadDescription',
       _idc5ggrx.MeerCity => 'MeerCity',
       _ixmkl8ss.MeerException => 'MeerException',
       _icptlhmq.NotificationOutbox => 'NotificationOutbox',
+      _i4jr03bl.OrderConversation => 'OrderConversation',
       _ig93noqx.OrderInfo => 'OrderInfo',
       _iae72vfi.OrderItem => 'OrderItem',
       _i52izl0k.OrderItemRequest => 'OrderItemRequest',
@@ -1376,6 +1653,8 @@ class Protocol extends _is.DatabaseSerializationManager {
     }
 
     switch (data) {
+      case _irr9fep1.ConversationClosureFutureCallCloseConversationModel():
+        return 'ConversationClosureFutureCallCloseConversationModel';
       case _izw8z7ou.Greeting():
         return 'Greeting';
       case _ii0ycxhg.MeerUserProfile():
@@ -1384,6 +1663,10 @@ class Protocol extends _is.DatabaseSerializationManager {
         return 'CartItemPresentation';
       case _ivirwujx.CartItemRecord():
         return 'CartItemRecord';
+      case _im0hjx7i.ChatMessage():
+        return 'ChatMessage';
+      case _i33a6to5.ConversationPresentation():
+        return 'ConversationPresentation';
       case _i8l2y79r.FavoriteProduct():
         return 'FavoriteProduct';
       case _ir1pddjn.ImageUploadDescription():
@@ -1394,6 +1677,8 @@ class Protocol extends _is.DatabaseSerializationManager {
         return 'MeerException';
       case _icptlhmq.NotificationOutbox():
         return 'NotificationOutbox';
+      case _i4jr03bl.OrderConversation():
+        return 'OrderConversation';
       case _ig93noqx.OrderInfo():
         return 'OrderInfo';
       case _iae72vfi.OrderItem():
@@ -1446,6 +1731,12 @@ class Protocol extends _is.DatabaseSerializationManager {
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
     }
+    if (dataClassName ==
+        'ConversationClosureFutureCallCloseConversationModel') {
+      return deserialize<
+        _irr9fep1.ConversationClosureFutureCallCloseConversationModel
+      >(data['data']);
+    }
     if (dataClassName == 'Greeting') {
       return deserialize<_izw8z7ou.Greeting>(data['data']);
     }
@@ -1457,6 +1748,12 @@ class Protocol extends _is.DatabaseSerializationManager {
     }
     if (dataClassName == 'CartItemRecord') {
       return deserialize<_ivirwujx.CartItemRecord>(data['data']);
+    }
+    if (dataClassName == 'ChatMessage') {
+      return deserialize<_im0hjx7i.ChatMessage>(data['data']);
+    }
+    if (dataClassName == 'ConversationPresentation') {
+      return deserialize<_i33a6to5.ConversationPresentation>(data['data']);
     }
     if (dataClassName == 'FavoriteProduct') {
       return deserialize<_i8l2y79r.FavoriteProduct>(data['data']);
@@ -1472,6 +1769,9 @@ class Protocol extends _is.DatabaseSerializationManager {
     }
     if (dataClassName == 'NotificationOutbox') {
       return deserialize<_icptlhmq.NotificationOutbox>(data['data']);
+    }
+    if (dataClassName == 'OrderConversation') {
+      return deserialize<_i4jr03bl.OrderConversation>(data['data']);
     }
     if (dataClassName == 'OrderInfo') {
       return deserialize<_ig93noqx.OrderInfo>(data['data']);
@@ -1562,10 +1862,14 @@ class Protocol extends _is.DatabaseSerializationManager {
         return _ii0ycxhg.MeerUserProfile.t;
       case _ivirwujx.CartItemRecord:
         return _ivirwujx.CartItemRecord.t;
+      case _im0hjx7i.ChatMessage:
+        return _im0hjx7i.ChatMessage.t;
       case _i8l2y79r.FavoriteProduct:
         return _i8l2y79r.FavoriteProduct.t;
       case _icptlhmq.NotificationOutbox:
         return _icptlhmq.NotificationOutbox.t;
+      case _i4jr03bl.OrderConversation:
+        return _i4jr03bl.OrderConversation.t;
       case _ig93noqx.OrderInfo:
         return _ig93noqx.OrderInfo.t;
       case _iae72vfi.OrderItem:

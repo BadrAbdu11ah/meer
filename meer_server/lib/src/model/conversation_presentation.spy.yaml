@@ -1,0 +1,7 @@
+class: ConversationPresentation
+fields:
+  conversation: OrderConversation
+  order: OrderInfo
+  otherParticipantName: String
+  latestMessage: ChatMessage?
+  unreadCount: int

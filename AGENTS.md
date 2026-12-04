@@ -47,4 +47,10 @@ If the user asks you to test the app:
 
 The app is launched from `meer_flutter/lib/driver.dart`, which starts the Flutter driver extension with text entry emulation turned off so the app stays usable by hand. To let the driver type, set `enableTextEntryEmulation: true` there and `hot_restart` the app.
 
-IMPORTANT: After building the first version of the app, update this AGENTS.md file with information about the app we're building. KEEP the info about the MCP server and the checklist. Remove this paragraph.
+## Meer chat architecture
+
+Chat is order-based: each `OrderInfo` has exactly one `OrderConversation`, and messages are stored in `ChatMessage`.
+
+The server creates an open conversation in the same transaction as the order and its items. Completed orders receive a 24-hour `closeAt` deadline and a dedicated `ConversationClosureFutureCall`; cancellation and rejection close the conversation immediately in the order-status transaction.
+
+`ChatEndpoint` requires authentication and authorizes access against the order's customer and seller. It provides conversation listing, single-conversation lookup, paginated messages, sending, and marking unread messages as read. The first phase does not include Flutter chat UI or real-time Streams.

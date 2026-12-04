@@ -1,0 +1,14 @@
+class: ChatMessage
+table: chat_message
+fields:
+  conversationId: int, relation(parent=order_conversation)
+  senderId: int, relation(parent=user)
+  message: String
+  createdAt: DateTime, default=now
+  readAt: DateTime?
+
+indexes:
+  chat_message_conversation_created_idx:
+    fields: conversationId, createdAt
+  chat_message_conversation_sender_read_idx:
+    fields: conversationId, senderId, readAt

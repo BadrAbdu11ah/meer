@@ -1,0 +1,16 @@
+class: OrderConversation
+table: order_conversation
+fields:
+  orderId: int, relation(parent=order_info)
+  status: String, default='open'
+  createdAt: DateTime, default=now
+  closeAt: DateTime?
+  closedAt: DateTime?
+  lastMessageAt: DateTime?
+
+indexes:
+  order_conversation_order_id_idx:
+    fields: orderId
+    unique: true
+  order_conversation_status_close_at_idx:
+    fields: status, closeAt

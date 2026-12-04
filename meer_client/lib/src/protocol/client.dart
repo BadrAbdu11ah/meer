@@ -17,11 +17,16 @@ import 'package:meer_client/src/protocol/model/cart_item_presentation.dart'
     as _illo3ltv;
 import 'package:meer_client/src/protocol/model/cart_item_record.dart'
     as _iivmvpvv;
+import 'package:meer_client/src/protocol/model/chat_message.dart' as _iblaphoj;
+import 'package:meer_client/src/protocol/model/conversation_presentation.dart'
+    as _in1w08gq;
 import 'package:meer_client/src/protocol/model/image_upload_description.dart'
     as _i9nqlixc;
 import 'package:meer_client/src/protocol/model/meer_city.dart' as _ifagbua2;
 import 'package:meer_client/src/protocol/model/MeerUserProfile.dart'
     as _ihcobg5g;
+import 'package:meer_client/src/protocol/model/order_conversation.dart'
+    as _i1v3vov1;
 import 'package:meer_client/src/protocol/model/order_info.dart' as _iiv379dz;
 import 'package:meer_client/src/protocol/model/order_item_request.dart'
     as _ix7syfm6;
@@ -250,6 +255,66 @@ class EndpointCart extends _isc.EndpointRef {
 }
 
 /// {@category Endpoint}
+class EndpointChat extends _isc.EndpointRef {
+  EndpointChat(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'chat';
+
+  _ida.Future<List<_in1w08gq.ConversationPresentation>> getMyConversations({
+    required int limit,
+    required int offset,
+  }) => caller.callServerEndpoint<List<_in1w08gq.ConversationPresentation>>(
+    'chat',
+    'getMyConversations',
+    {
+      'limit': limit,
+      'offset': offset,
+    },
+  );
+
+  _ida.Future<_i1v3vov1.OrderConversation> getMyConversation(int orderId) =>
+      caller.callServerEndpoint<_i1v3vov1.OrderConversation>(
+        'chat',
+        'getMyConversation',
+        {'orderId': orderId},
+      );
+
+  _ida.Future<List<_iblaphoj.ChatMessage>> getMessages(
+    int orderId, {
+    required int limit,
+    required int offset,
+  }) => caller.callServerEndpoint<List<_iblaphoj.ChatMessage>>(
+    'chat',
+    'getMessages',
+    {
+      'orderId': orderId,
+      'limit': limit,
+      'offset': offset,
+    },
+  );
+
+  _ida.Future<_iblaphoj.ChatMessage> sendMessage(
+    int orderId,
+    String message,
+  ) => caller.callServerEndpoint<_iblaphoj.ChatMessage>(
+    'chat',
+    'sendMessage',
+    {
+      'orderId': orderId,
+      'message': message,
+    },
+  );
+
+  _ida.Future<int> markMessagesAsRead(int orderId) =>
+      caller.callServerEndpoint<int>(
+        'chat',
+        'markMessagesAsRead',
+        {'orderId': orderId},
+      );
+}
+
+/// {@category Endpoint}
 class EndpointFavorite extends _isc.EndpointRef {
   EndpointFavorite(_isc.EndpointCaller caller) : super(caller);
 
@@ -347,6 +412,7 @@ class EndpointNotification extends _isc.EndpointRef {
       );
 
   /// إرسال إشعار تجريبي إلى أجهزة المستخدم الحالي فقط.
+  /// يحذف تسجيلات الأجهزة التي ألغت Firebase تسجيلها ويتابع بقية الأجهزة.
   _ida.Future<int> sendTestNotificationToMyDevices() =>
       caller.callServerEndpoint<int>(
         'notification',
@@ -659,6 +725,7 @@ class Client extends _isc.ServerpodClientShared {
     jwtRefresh = EndpointJwtRefresh(this);
     appAuth = EndpointAppAuth(this);
     cart = EndpointCart(this);
+    chat = EndpointChat(this);
     favorite = EndpointFavorite(this);
     image = EndpointImage(this);
     notification = EndpointNotification(this);
@@ -676,6 +743,8 @@ class Client extends _isc.ServerpodClientShared {
   late final EndpointAppAuth appAuth;
 
   late final EndpointCart cart;
+
+  late final EndpointChat chat;
 
   late final EndpointFavorite favorite;
 
@@ -699,6 +768,7 @@ class Client extends _isc.ServerpodClientShared {
     'jwtRefresh': jwtRefresh,
     'appAuth': appAuth,
     'cart': cart,
+    'chat': chat,
     'favorite': favorite,
     'image': image,
     'notification': notification,

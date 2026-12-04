@@ -14,7 +14,10 @@
 import 'dart:async' as _ida;
 import 'package:clock/clock.dart' as _io0w16m8;
 import 'package:serverpod/serverpod.dart' as _is;
+import '../future_calls/conversation_closure_future_call.dart' as _it9drfbk;
 import '../future_calls/notification_outbox_future_call.dart' as _ipiy26ff;
+import 'future_calls_generated_models/conversation_closure_future_call_close_conversation_model.dart'
+    as _irr9fep1;
 
 /// Invokes a future call.
 typedef _InvokeFutureCall =
@@ -58,6 +61,10 @@ class FutureCalls extends _is.FutureCallDispatch<_FutureCallRef> {
     String serverId,
   ) {
     var registeredFutureCalls = <String, _is.InvokableFutureCall>{
+      'ConversationClosureCloseConversationFutureCall':
+          ConversationClosureCloseConversationFutureCall(),
+      'ConversationClosureSweepDueConversationsFutureCall':
+          ConversationClosureSweepDueConversationsFutureCall(),
       'NotificationOutboxDispatchFutureCall':
           NotificationOutboxDispatchFutureCall(),
     };
@@ -180,9 +187,36 @@ class _FutureCallRef {
 
   final _InvokeFutureCall _invokeFutureCall;
 
+  late final conversationClosure = _ConversationClosureFutureCallDispatcher(
+    _invokeFutureCall,
+  );
+
   late final notificationOutbox = _NotificationOutboxFutureCallDispatcher(
     _invokeFutureCall,
   );
+}
+
+class _ConversationClosureFutureCallDispatcher {
+  _ConversationClosureFutureCallDispatcher(this._invokeFutureCall);
+
+  final _InvokeFutureCall _invokeFutureCall;
+
+  Future<void> closeConversation(int conversationId) {
+    var object = _irr9fep1.ConversationClosureFutureCallCloseConversationModel(
+      conversationId: conversationId,
+    );
+    return _invokeFutureCall(
+      'ConversationClosureCloseConversationFutureCall',
+      object,
+    );
+  }
+
+  Future<void> sweepDueConversations() {
+    return _invokeFutureCall(
+      'ConversationClosureSweepDueConversationsFutureCall',
+      null,
+    );
+  }
 }
 
 class _NotificationOutboxFutureCallDispatcher {
@@ -194,6 +228,42 @@ class _NotificationOutboxFutureCallDispatcher {
     return _invokeFutureCall(
       'NotificationOutboxDispatchFutureCall',
       null,
+    );
+  }
+}
+
+class ConversationClosureCloseConversationFutureCall
+    extends
+        _is.FutureCall<
+          _irr9fep1.ConversationClosureFutureCallCloseConversationModel
+        >
+    implements
+        _is.InvokableFutureCall<
+          _irr9fep1.ConversationClosureFutureCallCloseConversationModel
+        > {
+  @override
+  _ida.Future<void> invoke(
+    _is.Session session,
+    _irr9fep1.ConversationClosureFutureCallCloseConversationModel? object,
+  ) async {
+    if (object != null) {
+      await _it9drfbk.ConversationClosureFutureCall().closeConversation(
+        session,
+        object.conversationId,
+      );
+    }
+  }
+}
+
+class ConversationClosureSweepDueConversationsFutureCall extends _is.FutureCall
+    implements _is.InvokableFutureCall {
+  @override
+  _ida.Future<void> invoke(
+    _is.Session session,
+    _is.SerializableModel? object,
+  ) async {
+    await _it9drfbk.ConversationClosureFutureCall().sweepDueConversations(
+      session,
     );
   }
 }

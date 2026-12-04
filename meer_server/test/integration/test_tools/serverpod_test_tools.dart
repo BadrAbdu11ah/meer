@@ -14,16 +14,23 @@
 import 'dart:async' as _ida;
 import 'dart:io' as _idi;
 import 'package:meer_server/src/generated/future_calls.dart' as _iw1qqaq2;
+import 'package:meer_server/src/generated/future_calls_generated_models/conversation_closure_future_call_close_conversation_model.dart'
+    as _i1qqq2yn;
 import 'package:meer_server/src/generated/greetings/greeting.dart' as _ih6ywnp4;
 import 'package:meer_server/src/generated/model/cart_item_presentation.dart'
     as _iud6fth6;
 import 'package:meer_server/src/generated/model/cart_item_record.dart'
     as _igx9tmzj;
+import 'package:meer_server/src/generated/model/chat_message.dart' as _ifpe7sex;
+import 'package:meer_server/src/generated/model/conversation_presentation.dart'
+    as _ilkgfc37;
 import 'package:meer_server/src/generated/model/image_upload_description.dart'
     as _ipzrgtmi;
 import 'package:meer_server/src/generated/model/meer_city.dart' as _ibpct1hm;
 import 'package:meer_server/src/generated/model/MeerUserProfile.dart'
     as _iy43oh7i;
+import 'package:meer_server/src/generated/model/order_conversation.dart'
+    as _iqqhox2t;
 import 'package:meer_server/src/generated/model/order_info.dart' as _i8hwzj5x;
 import 'package:meer_server/src/generated/model/order_item_request.dart'
     as _i4g4bzck;
@@ -181,6 +188,8 @@ class TestEndpoints {
 
   late final _CartEndpoint cart;
 
+  late final _ChatEndpoint chat;
+
   late final _FavoriteEndpoint favorite;
 
   late final _ImageEndpoint image;
@@ -219,6 +228,10 @@ class _InternalTestEndpoints extends TestEndpoints
       endpoints,
       serializationManager,
     );
+    chat = _ChatEndpoint(
+      endpoints,
+      serializationManager,
+    );
     favorite = _FavoriteEndpoint(
       endpoints,
       serializationManager,
@@ -251,6 +264,8 @@ class _InternalTestEndpoints extends TestEndpoints
 }
 
 class _FutureCalls {
+  late final conversationClosure = _ConversationClosureFutureCall();
+
   late final notificationOutbox = _NotificationOutboxFutureCall();
 }
 
@@ -769,6 +784,186 @@ class _CartEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<void>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+}
+
+class _ChatEndpoint {
+  _ChatEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<List<_ilkgfc37.ConversationPresentation>> getMyConversations(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required int limit,
+    required int offset,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'chat',
+            method: 'getMyConversations',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'chat',
+          methodName: 'getMyConversations',
+          parameters: _ist.testObjectToJson({
+            'limit': limit,
+            'offset': offset,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_ilkgfc37.ConversationPresentation>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iqqhox2t.OrderConversation> getMyConversation(
+    _ist.TestSessionBuilder sessionBuilder,
+    int orderId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'chat',
+            method: 'getMyConversation',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'chat',
+          methodName: 'getMyConversation',
+          parameters: _ist.testObjectToJson({'orderId': orderId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iqqhox2t.OrderConversation>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_ifpe7sex.ChatMessage>> getMessages(
+    _ist.TestSessionBuilder sessionBuilder,
+    int orderId, {
+    required int limit,
+    required int offset,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'chat',
+            method: 'getMessages',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'chat',
+          methodName: 'getMessages',
+          parameters: _ist.testObjectToJson({
+            'orderId': orderId,
+            'limit': limit,
+            'offset': offset,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_ifpe7sex.ChatMessage>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_ifpe7sex.ChatMessage> sendMessage(
+    _ist.TestSessionBuilder sessionBuilder,
+    int orderId,
+    String message,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'chat',
+            method: 'sendMessage',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'chat',
+          methodName: 'sendMessage',
+          parameters: _ist.testObjectToJson({
+            'orderId': orderId,
+            'message': message,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_ifpe7sex.ChatMessage>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<int> markMessagesAsRead(
+    _ist.TestSessionBuilder sessionBuilder,
+    int orderId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'chat',
+            method: 'markMessagesAsRead',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'chat',
+          methodName: 'markMessagesAsRead',
+          parameters: _ist.testObjectToJson({'orderId': orderId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<int>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1886,6 +2081,43 @@ class _GreetingEndpoint {
         await _localUniqueSession.close();
       }
     });
+  }
+}
+
+class _ConversationClosureFutureCall {
+  Future<void> closeConversation(
+    _ist.TestSessionBuilder sessionBuilder,
+    int conversationId,
+  ) async {
+    var object = _i1qqq2yn.ConversationClosureFutureCallCloseConversationModel(
+      conversationId: conversationId,
+    );
+    var _localUniqueSession =
+        (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild();
+    try {
+      await _iw1qqaq2.ConversationClosureCloseConversationFutureCall().invoke(
+        _localUniqueSession,
+        object,
+      );
+    } finally {
+      await _localUniqueSession.close();
+    }
+  }
+
+  Future<void> sweepDueConversations(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    var _localUniqueSession =
+        (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild();
+    try {
+      await _iw1qqaq2.ConversationClosureSweepDueConversationsFutureCall()
+          .invoke(
+            _localUniqueSession,
+            null,
+          );
+    } finally {
+      await _localUniqueSession.close();
+    }
   }
 }
 
