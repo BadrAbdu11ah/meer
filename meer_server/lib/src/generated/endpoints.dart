@@ -470,10 +470,15 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<int>(),
               nullable: false,
             ),
-            'offset': _is.ParameterDescription(
-              name: 'offset',
-              type: _is.getType<int>(),
-              nullable: false,
+            'cursorCreatedAt': _is.ParameterDescription(
+              name: 'cursorCreatedAt',
+              type: _is.getType<DateTime?>(),
+              nullable: true,
+            ),
+            'cursorMessageId': _is.ParameterDescription(
+              name: 'cursorMessageId',
+              type: _is.getType<int?>(),
+              nullable: true,
             ),
           },
           call:
@@ -485,7 +490,8 @@ class Endpoints extends _is.EndpointDispatch {
                     session,
                     params['orderId'],
                     limit: params['limit'],
-                    offset: params['offset'],
+                    cursorCreatedAt: params['cursorCreatedAt'],
+                    cursorMessageId: params['cursorMessageId'],
                   ),
         ),
         'sendMessage': _is.MethodConnector(

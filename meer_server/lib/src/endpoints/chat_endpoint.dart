@@ -228,14 +228,15 @@ class ChatEndpoint extends Endpoint {
   Future<List<ChatMessage>> getMessages(
     Session session,
     int orderId, {
-    int limit = 50,
-    int offset = 0,
+    int limit = 30,
+    DateTime? cursorCreatedAt,
+    int? cursorMessageId,
   }) async {
     if (limit < 1 || limit > 200) {
       throw FormatException('حد الصفحة يجب أن يكون بين 1 و 200.');
     }
-    if (offset < 0) {
-      throw FormatException('إزاحة الصفحة غير صحيحة.');
+    if ((cursorCreatedAt == null) != (cursorMessageId == null)) {
+      throw FormatException('يجب تحديد تاريخ الرسالة ومعرّفها معًا.');
     }
 
     final profile = await _getCurrentProfile(session);
@@ -245,13 +246,26 @@ class ChatEndpoint extends Endpoint {
       throw Exception('لم يتم العثور على محادثة هذا الطلب.');
     }
 
-    return ChatMessage.db.find(
-      session,
-      where: (m) => m.conversationId.equals(conversation.id!),
-      orderBy: (m) => m.createdAt,
-      limit: limit,
-      offset: offset,
-    );
+    final conversationId = conversation.id!;
+    final page = cursorCreatedAt == null
+        ? await ChatMessage.db.find(
+            session,
+            where: (m) => m.conversationId.equals(conversationId),
+            orderByList: (m) => [m.createdAt.desc(), m.id.desc()],
+            limit: limit,
+          )
+        : await ChatMessage.db.find(
+            session,
+            where: (m) =>
+                m.conversationId.equals(conversationId) &
+                ((m.createdAt < cursorCreatedAt) |
+                    (m.createdAt.equals(cursorCreatedAt) &
+                        (m.id < cursorMessageId!))),
+            orderByList: (m) => [m.createdAt.desc(), m.id.desc()],
+            limit: limit,
+          );
+
+    return page.reversed.toList();
   }
 
   Future<ChatMessage> sendMessage(

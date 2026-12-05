@@ -241,7 +241,7 @@ void main() {
     );
 
     test(
-      'when participants exchange and read messages then counts and chronology work',
+      'when participants exchange and read messages then chronological cursor pagination and counts work',
       () async {
         final order = await endpoints.order.createOrder(
           customerSession,
@@ -267,12 +267,19 @@ void main() {
           customerSession,
           order.id!,
           limit: 50,
-          offset: 0,
         );
         expect(messages.map((message) => message.message).toList(), [
           'مرحبا',
           'أهلا بك',
         ]);
+        final olderMessages = await endpoints.chat.getMessages(
+          customerSession,
+          order.id!,
+          limit: 1,
+          cursorCreatedAt: messages.last.createdAt,
+          cursorMessageId: messages.last.id,
+        );
+        expect(olderMessages.single.message, 'مرحبا');
 
         final unreadBefore = await endpoints.chat.getMyConversations(
           customerSession,
@@ -297,6 +304,103 @@ void main() {
     );
 
     test(
+      'when paging messages then latest 30 and strict timestamp/id cursors are complete',
+      () async {
+        final order = await createPickupOrder();
+        final conversation = await endpoints.chat.getMyConversation(
+          customerSession,
+          order.id!,
+        );
+        final firstTimestamp = DateTime.utc(2026, 1, 1);
+        final tiedTimestamp = DateTime.utc(2026, 1, 2);
+        final inserted = <ChatMessage>[];
+
+        for (var index = 0; index < 40; index++) {
+          inserted.add(
+            await ChatMessage.db.insertRow(
+              customerSession.build(),
+              ChatMessage(
+                conversationId: conversation.id!,
+                senderId: seller.id!,
+                message: 'message-$index',
+                createdAt: index < 5 ? firstTimestamp : tiedTimestamp,
+              ),
+            ),
+          );
+        }
+
+        final latestPage = await endpoints.chat.getMessages(
+          customerSession,
+          order.id!,
+          limit: 30,
+        );
+        expect(latestPage, hasLength(30));
+        expect(
+          latestPage.every((message) => message.createdAt == tiedTimestamp),
+          isTrue,
+        );
+
+        final cursor = latestPage.first;
+        final olderPage = await endpoints.chat.getMessages(
+          customerSession,
+          order.id!,
+          limit: 10,
+          cursorCreatedAt: cursor.createdAt,
+          cursorMessageId: cursor.id,
+        );
+        expect(olderPage, hasLength(10));
+        expect(
+          olderPage
+              .where((message) => message.createdAt == cursor.createdAt)
+              .every((message) => message.id! < cursor.id!),
+          isTrue,
+        );
+
+        List<int?> chronologicalIds(List<ChatMessage> page) {
+          return page.map((message) => message.id).toList()
+            ..sort((first, second) => first!.compareTo(second!));
+        }
+
+        expect(
+          latestPage.map((message) => message.id),
+          orderedEquals(chronologicalIds(latestPage)),
+        );
+        expect(
+          olderPage.map((message) => message.id),
+          orderedEquals(chronologicalIds(olderPage)),
+        );
+        final allPagedIds = [
+          ...olderPage,
+          ...latestPage,
+        ].map((message) => message.id).toList();
+        expect(allPagedIds.toSet(), hasLength(40));
+        expect(
+          allPagedIds,
+          orderedEquals(chronologicalIds(inserted)),
+        );
+
+        await expectLater(
+          endpoints.chat.getMessages(
+            customerSession,
+            order.id!,
+            limit: 30,
+            cursorCreatedAt: cursor.createdAt,
+          ),
+          throwsA(isA<FormatException>()),
+        );
+        await expectLater(
+          endpoints.chat.getMessages(
+            customerSession,
+            order.id!,
+            limit: 30,
+            cursorMessageId: cursor.id,
+          ),
+          throwsA(isA<FormatException>()),
+        );
+      },
+    );
+
+    test(
       'when an order is cancelled or unrelated then chat enforces closure and authorization',
       () async {
         final order = await endpoints.order.createOrder(
@@ -313,7 +417,6 @@ void main() {
             unrelatedSession,
             order.id!,
             limit: 50,
-            offset: 0,
           ),
           throwsA(isA<Exception>()),
         );
@@ -352,7 +455,6 @@ void main() {
           customerSession,
           order.id!,
           limit: 50,
-          offset: 0,
         );
         expect(messages, isEmpty);
       },
@@ -383,7 +485,6 @@ void main() {
             participant,
             order.id!,
             limit: 50,
-            offset: 0,
           );
           expect(messages.map((message) => message.message), [
             'رسالة قبل الرفض',

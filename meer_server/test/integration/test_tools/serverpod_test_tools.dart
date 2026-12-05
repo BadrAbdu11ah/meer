@@ -874,7 +874,8 @@ class _ChatEndpoint {
     _ist.TestSessionBuilder sessionBuilder,
     int orderId, {
     required int limit,
-    required int offset,
+    DateTime? cursorCreatedAt,
+    int? cursorMessageId,
   }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -890,7 +891,8 @@ class _ChatEndpoint {
           parameters: _ist.testObjectToJson({
             'orderId': orderId,
             'limit': limit,
-            'offset': offset,
+            'cursorCreatedAt': cursorCreatedAt,
+            'cursorMessageId': cursorMessageId,
           }),
           serializationManager: _serializationManager,
         );

@@ -9,6 +9,8 @@ import 'package:meer_flutter/presentation/account/bloc/account_bloc.dart';
 import 'package:meer_flutter/presentation/auth/login/bloc/login_bloc.dart';
 import 'package:meer_flutter/presentation/auth/verify_otp/bloc/verify_otp_bloc.dart';
 import 'package:meer_flutter/presentation/cart/bloc/cart_bloc.dart';
+import 'package:meer_flutter/presentation/chat/bloc/chat_bloc.dart';
+import 'package:meer_flutter/presentation/conversation/bloc/conversations_bloc.dart';
 import 'package:meer_flutter/presentation/checkout/bloc/checkout_bloc.dart';
 import 'package:meer_flutter/presentation/customer_orders/bloc/customer_orders_bloc.dart';
 import 'package:meer_flutter/presentation/favorites/bloc/favorites_bloc.dart';
@@ -24,6 +26,7 @@ import 'package:meer_flutter/presentation/seller_products/bloc/seller_products_b
 import 'package:meer_flutter/presentation/seller_setup/bloc/seller_setup_bloc.dart';
 import 'package:meer_flutter/repository/auth_repository.dart';
 import 'package:meer_flutter/repository/cart_repository.dart';
+import 'package:meer_flutter/repository/chat_repository.dart';
 import 'package:meer_flutter/repository/favorites_repository.dart';
 import 'package:meer_flutter/repository/image_repository.dart';
 import 'package:meer_flutter/repository/local/city_local_repository.dart';
@@ -69,6 +72,7 @@ Future<void> initGetIt() async {
     () => OrderRepository(),
   );
   sl.registerLazySingleton(() => CartRepository());
+  sl.registerLazySingleton(() => ChatRepository());
   sl.registerLazySingleton(
     () => FavoritesRepository(),
   );
@@ -164,6 +168,17 @@ Future<void> initGetIt() async {
   sl.registerFactory(
     () => CustomerOrdersBloc(
       sl<OrderRepository>(),
+    ),
+  );
+
+  sl.registerFactory(
+    () => ConversationsBloc(
+      sl<ChatRepository>(),
+    ),
+  );
+  sl.registerFactory(
+    () => ChatBloc(
+      sl<ChatRepository>(),
     ),
   );
 

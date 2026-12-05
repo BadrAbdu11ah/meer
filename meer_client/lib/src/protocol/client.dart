@@ -285,14 +285,16 @@ class EndpointChat extends _isc.EndpointRef {
   _ida.Future<List<_iblaphoj.ChatMessage>> getMessages(
     int orderId, {
     required int limit,
-    required int offset,
+    DateTime? cursorCreatedAt,
+    int? cursorMessageId,
   }) => caller.callServerEndpoint<List<_iblaphoj.ChatMessage>>(
     'chat',
     'getMessages',
     {
       'orderId': orderId,
       'limit': limit,
-      'offset': offset,
+      'cursorCreatedAt': cursorCreatedAt,
+      'cursorMessageId': cursorMessageId,
     },
   );
 
