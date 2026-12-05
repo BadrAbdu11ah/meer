@@ -18,6 +18,8 @@ import 'package:meer_client/src/protocol/model/cart_item_presentation.dart'
 import 'package:meer_client/src/protocol/model/cart_item_record.dart'
     as _iivmvpvv;
 import 'package:meer_client/src/protocol/model/chat_message.dart' as _iblaphoj;
+import 'package:meer_client/src/protocol/model/chat_stream_event.dart'
+    as _i4vr5gs5;
 import 'package:meer_client/src/protocol/model/conversation_presentation.dart'
     as _in1w08gq;
 import 'package:meer_client/src/protocol/model/image_upload_description.dart'
@@ -305,6 +307,17 @@ class EndpointChat extends _isc.EndpointRef {
       'message': message,
     },
   );
+
+  _ida.Stream<_i4vr5gs5.ChatStreamEvent> watchConversation(int orderId) =>
+      caller.callStreamingServerEndpoint<
+        _ida.Stream<_i4vr5gs5.ChatStreamEvent>,
+        _i4vr5gs5.ChatStreamEvent
+      >(
+        'chat',
+        'watchConversation',
+        {'orderId': orderId},
+        {},
+      );
 
   _ida.Future<int> markMessagesAsRead(int orderId) =>
       caller.callServerEndpoint<int>(

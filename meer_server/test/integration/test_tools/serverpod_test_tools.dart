@@ -22,6 +22,8 @@ import 'package:meer_server/src/generated/model/cart_item_presentation.dart'
 import 'package:meer_server/src/generated/model/cart_item_record.dart'
     as _igx9tmzj;
 import 'package:meer_server/src/generated/model/chat_message.dart' as _ifpe7sex;
+import 'package:meer_server/src/generated/model/chat_stream_event.dart'
+    as _iy3hlsk6;
 import 'package:meer_server/src/generated/model/conversation_presentation.dart'
     as _ilkgfc37;
 import 'package:meer_server/src/generated/model/image_upload_description.dart'
@@ -938,6 +940,39 @@ class _ChatEndpoint {
         await _localUniqueSession.close();
       }
     });
+  }
+
+  _ida.Stream<_iy3hlsk6.ChatStreamEvent> watchConversation(
+    _ist.TestSessionBuilder sessionBuilder,
+    int orderId,
+  ) {
+    var _localTestStreamManager =
+        _ist.TestStreamManager<_iy3hlsk6.ChatStreamEvent>();
+    _ist.callStreamFunctionAndHandleExceptions(
+      () async {
+        var _localUniqueSession =
+            (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+              endpoint: 'chat',
+              method: 'watchConversation',
+            );
+        var _localCallContext = await _endpointDispatch
+            .getMethodStreamCallContext(
+              createSessionCallback: (_) => _localUniqueSession,
+              endpointPath: 'chat',
+              methodName: 'watchConversation',
+              arguments: {'orderId': orderId},
+              requestedInputStreams: [],
+              serializationManager: _serializationManager,
+            );
+        await _localTestStreamManager.callStreamMethod(
+          _localCallContext,
+          _localUniqueSession,
+          {},
+        );
+      },
+      _localTestStreamManager.outputStreamController,
+    );
+    return _localTestStreamManager.outputStreamController.stream;
   }
 
   _ida.Future<int> markMessagesAsRead(

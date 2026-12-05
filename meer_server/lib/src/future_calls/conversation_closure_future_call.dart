@@ -1,5 +1,6 @@
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:meer_server/src/generated/serverpod.dart';
+import 'package:meer_server/src/services/chat_stream_service.dart';
 
 class ConversationClosureFutureCall extends FutureCall {
   ConversationClosureFutureCall({DateTime Function()? clock})
@@ -18,6 +19,7 @@ class ConversationClosureFutureCall extends FutureCall {
     Session session,
     int conversationId,
   ) async {
+    (int, DateTime)? closureEvent;
     await session.db.transaction((transaction) async {
       final conversation = await OrderConversation.db.findById(
         session,
@@ -38,12 +40,26 @@ class ConversationClosureFutureCall extends FutureCall {
         return;
       }
 
-      await _close(session, conversation, now, transaction);
+      closureEvent = await _close(
+        session,
+        conversation,
+        now,
+        transaction,
+      );
     });
+    final event = closureEvent;
+    if (event != null) {
+      await ChatStreamService().publishClosed(
+        session,
+        event.$1,
+        event.$2,
+      );
+    }
   }
 
   Future<void> sweepDueConversations(Session session) async {
     final now = _clock().toUtc();
+    final closureEvents = <(int, DateTime)>[];
     await session.db.transaction((transaction) async {
       final due = await OrderConversation.db.find(
         session,
@@ -58,9 +74,22 @@ class ConversationClosureFutureCall extends FutureCall {
       );
 
       for (final conversation in due) {
-        await _close(session, conversation, now, transaction);
+        final closed = await _close(
+          session,
+          conversation,
+          now,
+          transaction,
+        );
+        if (closed != null) closureEvents.add(closed);
       }
     });
+    for (final closure in closureEvents) {
+      await ChatStreamService().publishClosed(
+        session,
+        closure.$1,
+        closure.$2,
+      );
+    }
   }
 
   Future<void> _reschedule(
@@ -76,7 +105,7 @@ class ConversationClosureFutureCall extends FutureCall {
         .closeConversation(conversationId);
   }
 
-  Future<void> _close(
+  Future<(int, DateTime)?> _close(
     Session session,
     OrderConversation conversation,
     DateTime now,
@@ -92,5 +121,6 @@ class ConversationClosureFutureCall extends FutureCall {
     await session.serverpod.futureCalls.cancel(
       identifierForConversation(conversation.id!),
     );
+    return (conversation.id!, now);
   }
 }

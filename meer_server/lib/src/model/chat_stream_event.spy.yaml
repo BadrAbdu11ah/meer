@@ -1,0 +1,6 @@
+class: ChatStreamEvent
+fields:
+  type: String
+  conversationId: int
+  message: ChatMessage?
+  closedAt: DateTime?

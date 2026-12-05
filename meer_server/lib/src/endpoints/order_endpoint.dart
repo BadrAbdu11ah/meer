@@ -2,6 +2,7 @@ import 'package:meer_server/src/generated/protocol.dart';
 import 'package:meer_server/src/generated/serverpod.dart';
 import 'package:meer_server/src/future_calls/conversation_closure_future_call.dart';
 import 'package:meer_server/src/services/order_notification_service.dart';
+import 'package:meer_server/src/services/chat_stream_service.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 
 class OrderEndpoint extends Endpoint {
@@ -435,6 +436,7 @@ class OrderEndpoint extends Endpoint {
     int orderId,
   ) async {
     final customer = await _getCurrentProfile(session);
+    (int, DateTime)? closureEvent;
 
     final cancelledOrder = await session.db.transaction(
       (transaction) async {
@@ -467,7 +469,7 @@ class OrderEndpoint extends Endpoint {
           transaction: transaction,
         );
 
-        await _closeConversationImmediately(
+        closureEvent = await _closeConversationImmediately(
           session,
           order.id!,
           transaction: transaction,
@@ -486,6 +488,15 @@ class OrderEndpoint extends Endpoint {
         isolationLevel: IsolationLevel.readCommitted,
       ),
     );
+
+    final event = closureEvent;
+    if (cancelledOrder != null && event != null) {
+      await ChatStreamService().publishClosed(
+        session,
+        event.$1,
+        event.$2,
+      );
+    }
 
     return cancelledOrder != null;
   }
@@ -653,6 +664,7 @@ class OrderEndpoint extends Endpoint {
     required String newStatus,
   }) async {
     final seller = await _getCurrentProfile(session);
+    (int, DateTime)? closureEvent;
 
     if (!seller.isSeller) {
       throw Exception('يجب تفعيل صلاحية البيع أولاً.');
@@ -719,7 +731,7 @@ class OrderEndpoint extends Endpoint {
         );
 
         if (newStatus == 'cancelled') {
-          await _closeConversationImmediately(
+          closureEvent = await _closeConversationImmediately(
             session,
             order.id!,
             transaction: transaction,
@@ -747,6 +759,15 @@ class OrderEndpoint extends Endpoint {
       ),
     );
 
+    final statusEvent = closureEvent;
+    if (updatedOrder != null && statusEvent != null) {
+      await ChatStreamService().publishClosed(
+        session,
+        statusEvent.$1,
+        statusEvent.$2,
+      );
+    }
+
     if (updatedOrder != null && newStatus == 'completed') {
       await _ensureConversationClosureScheduled(session, updatedOrder.id!);
     }
@@ -754,7 +775,7 @@ class OrderEndpoint extends Endpoint {
     return updatedOrder != null;
   }
 
-  Future<void> _closeConversationImmediately(
+  Future<(int, DateTime)?> _closeConversationImmediately(
     Session session,
     int orderId, {
     required Transaction transaction,
@@ -767,7 +788,7 @@ class OrderEndpoint extends Endpoint {
     );
 
     if (conversation == null || conversation.status == 'closed') {
-      return;
+      return null;
     }
 
     final now = DateTime.now().toUtc();
@@ -779,6 +800,7 @@ class OrderEndpoint extends Endpoint {
       conversation,
       transaction: transaction,
     );
+    return (conversation.id!, now);
   }
 
   Future<void> _scheduleCompletionGracePeriod(

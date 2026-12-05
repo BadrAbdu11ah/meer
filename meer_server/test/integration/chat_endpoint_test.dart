@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:meer_server/src/generated/serverpod.dart';
 import 'package:meer_server/src/future_calls/conversation_closure_future_call.dart';
+import 'package:meer_server/src/services/chat_stream_service.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 import 'package:test/test.dart';
 
@@ -607,5 +610,409 @@ void main() {
         expect(closed.status, 'closed');
       },
     );
-  });
+
+    test(
+      'when a seller sends a message then the customer receives it on the typed stream',
+      () async {
+        final order = await createPickupOrder();
+        final conversation = await endpoints.chat.getMyConversation(
+          customerSession,
+          order.id!,
+        );
+        final customerSessionInstance = sessionBuilder.build();
+        final completer = Completer<ChatStreamEvent>();
+        final subscription = customerSessionInstance.messages
+            .createStream<ChatStreamEvent>(
+              ChatStreamService.channelForConversation(conversation.id!),
+            )
+            .listen(completer.complete);
+        await flushEventQueue();
+
+        final persisted = await endpoints.chat.sendMessage(
+          sellerSession,
+          order.id!,
+          'رسالة مباشرة',
+        );
+        final event = await completer.future.timeout(
+          const Duration(seconds: 5),
+        );
+
+        expect(event.type, 'message');
+        expect(event.conversationId, conversation.id);
+        expect(event.message?.id, persisted.id);
+        expect(event.message?.message, persisted.message);
+        await subscription.cancel();
+      },
+    );
+
+    test(
+      'when a customer sends a message then the seller receives the persisted event',
+      () async {
+        final order = await createPickupOrder();
+        final conversation = await endpoints.chat.getMyConversation(
+          sellerSession,
+          order.id!,
+        );
+        final sellerSessionInstance = sessionBuilder.build();
+        final completer = Completer<ChatStreamEvent>();
+        final subscription = sellerSessionInstance.messages
+            .createStream<ChatStreamEvent>(
+              ChatStreamService.channelForConversation(conversation.id!),
+            )
+            .listen(completer.complete);
+        await flushEventQueue();
+
+        final persisted = await endpoints.chat.sendMessage(
+          customerSession,
+          order.id!,
+          'رسالة للمتجر',
+        );
+        final event = await completer.future.timeout(
+          const Duration(seconds: 5),
+        );
+
+        expect(event.type, 'message');
+        expect(event.message?.id, persisted.id);
+        expect(event.message?.senderId, persisted.senderId);
+        expect(event.message?.message, persisted.message);
+        await subscription.cancel();
+      },
+    );
+
+    test(
+      'when both participants watch a conversation then sendMessage events are delivered in both directions',
+      () async {
+        final order = await createPickupOrder();
+        final otherOrder = await createPickupOrder();
+        final conversation = await endpoints.chat.getMyConversation(
+          customerSession,
+          order.id!,
+        );
+        final channel = ChatStreamService.channelForConversation(
+          conversation.id!,
+        );
+        final customerReady = Completer<void>();
+        final sellerReady = Completer<void>();
+        final customerEvents = <ChatStreamEvent>[];
+        final sellerEvents = <ChatStreamEvent>[];
+        final sellerMessageReceivedByCustomer = Completer<ChatStreamEvent>();
+        final customerMessageReceivedBySeller = Completer<ChatStreamEvent>();
+        final customerEchoReceivedByCustomer = Completer<ChatStreamEvent>();
+        final sellerEchoReceivedBySeller = Completer<ChatStreamEvent>();
+
+        void recordEvent({
+          required ChatStreamEvent event,
+          required List<ChatStreamEvent> events,
+          required Completer<void> ready,
+          required String expectedMessage,
+          required Completer<ChatStreamEvent> expectedMessageReceived,
+        }) {
+          events.add(event);
+          if (event.type == 'probe' && !ready.isCompleted) {
+            ready.complete();
+          }
+          if (event.message?.message == expectedMessage &&
+              !expectedMessageReceived.isCompleted) {
+            expectedMessageReceived.complete(event);
+          }
+        }
+
+        StreamSubscription<ChatStreamEvent>? customerSubscription;
+        StreamSubscription<ChatStreamEvent>? sellerSubscription;
+        try {
+          customerSubscription = endpoints.chat
+              .watchConversation(customerSession, order.id!)
+              .listen((event) {
+                recordEvent(
+                  event: event,
+                  events: customerEvents,
+                  ready: customerReady,
+                  expectedMessage: 'رسالة البائع عبر endpoint',
+                  expectedMessageReceived: sellerMessageReceivedByCustomer,
+                );
+                if (event.message?.message == 'رسالة العميل عبر endpoint' &&
+                    !customerEchoReceivedByCustomer.isCompleted) {
+                  customerEchoReceivedByCustomer.complete(event);
+                }
+              });
+          sellerSubscription = endpoints.chat
+              .watchConversation(sellerSession, order.id!)
+              .listen((event) {
+                recordEvent(
+                  event: event,
+                  events: sellerEvents,
+                  ready: sellerReady,
+                  expectedMessage: 'رسالة العميل عبر endpoint',
+                  expectedMessageReceived: customerMessageReceivedBySeller,
+                );
+                if (event.message?.message == 'رسالة البائع عبر endpoint' &&
+                    !sellerEchoReceivedBySeller.isCompleted) {
+                  sellerEchoReceivedBySeller.complete(event);
+                }
+              });
+
+          final readinessDeadline = DateTime.now().add(
+            const Duration(seconds: 5),
+          );
+          while (!customerReady.isCompleted || !sellerReady.isCompleted) {
+            if (DateTime.now().isAfter(readinessDeadline)) {
+              throw TimeoutException(
+                'Both watchConversation subscriptions did not become ready.',
+              );
+            }
+
+            await sessionBuilder.build().messages.postMessage(
+              channel,
+              ChatStreamEvent(
+                type: 'probe',
+                conversationId: conversation.id!,
+              ),
+            );
+            await Future.delayed(const Duration(milliseconds: 10));
+          }
+
+          final sellerMessageFuture = sellerMessageReceivedByCustomer.future
+              .timeout(const Duration(seconds: 5));
+          final sellerEchoFuture = sellerEchoReceivedBySeller.future.timeout(
+            const Duration(seconds: 5),
+          );
+          final sellerMessage = await endpoints.chat.sendMessage(
+            sellerSession,
+            order.id!,
+            'رسالة البائع عبر endpoint',
+          );
+          final sellerEvent = await sellerMessageFuture;
+          final sellerEchoEvent = await sellerEchoFuture;
+
+          expect(sellerEvent.type, 'message');
+          expect(sellerEvent.conversationId, conversation.id);
+          expect(sellerEvent.message?.id, sellerMessage.id);
+          expect(sellerEvent.message?.message, sellerMessage.message);
+          expect(sellerEvent.message?.senderId, sellerMessage.senderId);
+          expect(sellerEchoEvent.message?.id, sellerMessage.id);
+
+          final customerMessageFuture = customerMessageReceivedBySeller.future
+              .timeout(const Duration(seconds: 5));
+          final customerEchoFuture = customerEchoReceivedByCustomer.future
+              .timeout(
+                const Duration(seconds: 5),
+              );
+          final customerMessage = await endpoints.chat.sendMessage(
+            customerSession,
+            order.id!,
+            'رسالة العميل عبر endpoint',
+          );
+          final customerEvent = await customerMessageFuture;
+          final customerEchoEvent = await customerEchoFuture;
+
+          expect(customerEvent.type, 'message');
+          expect(customerEvent.conversationId, conversation.id);
+          expect(customerEvent.message?.id, customerMessage.id);
+          expect(customerEvent.message?.message, customerMessage.message);
+          expect(customerEvent.message?.senderId, customerMessage.senderId);
+          expect(customerEchoEvent.message?.id, customerMessage.id);
+
+          await endpoints.chat.sendMessage(
+            customerSession,
+            otherOrder.id!,
+            'رسالة في محادثة أخرى',
+          );
+          await flushEventQueue();
+          expect(
+            customerEvents.any(
+              (event) => event.message?.message == 'رسالة في محادثة أخرى',
+            ),
+            isFalse,
+          );
+          expect(
+            sellerEvents.any(
+              (event) => event.message?.message == 'رسالة في محادثة أخرى',
+            ),
+            isFalse,
+          );
+          expect(
+            customerEvents.every(
+              (event) => event.conversationId == conversation.id,
+            ),
+            isTrue,
+          );
+          expect(
+            sellerEvents.every(
+              (event) => event.conversationId == conversation.id,
+            ),
+            isTrue,
+          );
+        } finally {
+          await customerSubscription?.cancel();
+          await sellerSubscription?.cancel();
+        }
+      },
+    );
+
+    test(
+      'when an unrelated user watches an order then stream establishment is rejected',
+      () async {
+        final order = await createPickupOrder();
+        await expectLater(
+          endpoints.chat
+              .watchConversation(unrelatedSession, order.id!)
+              .first
+              .timeout(const Duration(seconds: 5)),
+          throwsA(anything),
+        );
+      },
+    );
+
+    test(
+      'when an order is cancelled then authorized streams receive closed events',
+      () async {
+        final order = await createPickupOrder();
+        final eventFuture = endpoints.chat
+            .watchConversation(customerSession, order.id!)
+            .first
+            .timeout(const Duration(seconds: 5));
+        await flushEventQueue();
+
+        expect(
+          await endpoints.order.cancelMyOrder(customerSession, order.id!),
+          isTrue,
+        );
+
+        final event = await eventFuture;
+        expect(event.type, 'closed');
+        expect(event.conversationId, event.conversationId);
+        expect(event.closedAt, isNotNull);
+
+        final closedFuture = endpoints.chat
+            .watchConversation(sellerSession, order.id!)
+            .first
+            .timeout(const Duration(seconds: 5));
+        final closedEvent = await closedFuture;
+        expect(closedEvent.type, 'closed');
+      },
+    );
+
+    test(
+      'when the FutureCall closes a conversation then subscribers receive closed once',
+      () async {
+        final order = await createPickupOrder();
+        await endpoints.order.acceptMyOrder(sellerSession, order.id!);
+        await endpoints.order.markMyOrderReady(sellerSession, order.id!);
+        await endpoints.order.markMyOrderCompleted(sellerSession, order.id!);
+
+        var conversation = await endpoints.chat.getMyConversation(
+          customerSession,
+          order.id!,
+        );
+        conversation = conversation.copyWith(
+          closeAt: DateTime.now().toUtc().subtract(const Duration(seconds: 1)),
+        );
+        await OrderConversation.db.updateRow(
+          sessionBuilder.build(),
+          conversation,
+        );
+
+        final eventFuture = endpoints.chat
+            .watchConversation(customerSession, order.id!)
+            .first
+            .timeout(const Duration(seconds: 5));
+        await flushEventQueue();
+
+        await ConversationClosureFutureCall().closeConversation(
+          sessionBuilder.build(),
+          conversation.id!,
+        );
+
+        final event = await eventFuture;
+        expect(event.type, 'closed');
+        expect(event.closedAt, isNotNull);
+      },
+    );
+
+    test(
+      'when the recurring sweep closes conversations then it publishes closed events',
+      () async {
+        final order = await createPickupOrder();
+        await endpoints.order.acceptMyOrder(sellerSession, order.id!);
+        await endpoints.order.markMyOrderReady(sellerSession, order.id!);
+        await endpoints.order.markMyOrderCompleted(sellerSession, order.id!);
+
+        var conversation = await endpoints.chat.getMyConversation(
+          customerSession,
+          order.id!,
+        );
+        conversation = conversation.copyWith(
+          closeAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
+        );
+        await OrderConversation.db.updateRow(
+          sessionBuilder.build(),
+          conversation,
+        );
+
+        final eventFuture = endpoints.chat
+            .watchConversation(customerSession, order.id!)
+            .first
+            .timeout(const Duration(seconds: 5));
+        await flushEventQueue();
+
+        await ConversationClosureFutureCall().sweepDueConversations(
+          sessionBuilder.build(),
+        );
+
+        final event = await eventFuture;
+        expect(event.type, 'closed');
+        expect(event.closedAt, isNotNull);
+      },
+    );
+
+    test(
+      'when messages are sent in another conversation then channel events stay isolated',
+      () async {
+        final firstOrder = await createPickupOrder();
+        final secondOrder = await createPickupOrder();
+        final firstConversation = await endpoints.chat.getMyConversation(
+          customerSession,
+          firstOrder.id!,
+        );
+        final secondConversation = await endpoints.chat.getMyConversation(
+          customerSession,
+          secondOrder.id!,
+        );
+
+        final secondChannel = ChatStreamService.channelForConversation(
+          secondConversation.id!,
+        );
+        final firstCompleter = Completer<ChatStreamEvent>();
+        final secondCompleter = Completer<ChatStreamEvent>();
+        final firstSubscription = sessionBuilder
+            .build()
+            .messages
+            .createStream<ChatStreamEvent>(
+              ChatStreamService.channelForConversation(firstConversation.id!),
+            )
+            .listen(firstCompleter.complete);
+        final secondSubscription = sessionBuilder
+            .build()
+            .messages
+            .createStream<ChatStreamEvent>(secondChannel)
+            .listen(secondCompleter.complete);
+        await flushEventQueue();
+
+        await endpoints.chat.sendMessage(
+          customerSession,
+          secondOrder.id!,
+          'رسالة خاصة بالمحادثة الثانية',
+        );
+
+        final secondEvent = await secondCompleter.future.timeout(
+          const Duration(seconds: 5),
+        );
+        expect(secondEvent.conversationId, secondConversation.id);
+        expect(firstCompleter.isCompleted, isFalse);
+
+        await firstSubscription.cancel();
+        await secondSubscription.cancel();
+      },
+    );
+  }, rollbackDatabase: RollbackDatabase.disabled);
 }

@@ -532,6 +532,28 @@ class Endpoints extends _is.EndpointDispatch {
                     params['orderId'],
                   ),
         ),
+        'watchConversation': _is.MethodStreamConnector(
+          name: 'watchConversation',
+          params: {
+            'orderId': _is.ParameterDescription(
+              name: 'orderId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          streamParams: {},
+          returnType: _is.MethodStreamReturnType.streamType,
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+                Map<String, Stream> streamParams,
+              ) => (endpoints['chat'] as _ihc7hrsa.ChatEndpoint)
+                  .watchConversation(
+                    session,
+                    params['orderId'],
+                  ),
+        ),
       },
     );
     connectors['favorite'] = _is.EndpointConnector(

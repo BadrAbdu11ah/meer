@@ -33,6 +33,7 @@ import 'greetings/greeting.dart' as _izw8z7ou;
 import 'model/cart_item_presentation.dart' as _iodaj5xe;
 import 'model/cart_item_record.dart' as _ivirwujx;
 import 'model/chat_message.dart' as _im0hjx7i;
+import 'model/chat_stream_event.dart' as _imhydche;
 import 'model/conversation_presentation.dart' as _i33a6to5;
 import 'model/favorite_product.dart' as _i8l2y79r;
 import 'model/image_upload_description.dart' as _ir1pddjn;
@@ -54,6 +55,7 @@ export 'model/MeerUserProfile.dart';
 export 'model/cart_item_presentation.dart';
 export 'model/cart_item_record.dart';
 export 'model/chat_message.dart';
+export 'model/chat_stream_event.dart';
 export 'model/conversation_presentation.dart';
 export 'model/favorite_product.dart';
 export 'model/image_upload_description.dart';
@@ -120,6 +122,9 @@ class Protocol extends _isc.SerializationManager {
     if (t == _im0hjx7i.ChatMessage) {
       return _im0hjx7i.ChatMessage.fromJson(data) as T;
     }
+    if (t == _imhydche.ChatStreamEvent) {
+      return _imhydche.ChatStreamEvent.fromJson(data) as T;
+    }
     if (t == _i33a6to5.ConversationPresentation) {
       return _i33a6to5.ConversationPresentation.fromJson(data) as T;
     }
@@ -184,6 +189,10 @@ class Protocol extends _isc.SerializationManager {
     }
     if (t == _isc.getType<_im0hjx7i.ChatMessage?>()) {
       return (data != null ? _im0hjx7i.ChatMessage.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_imhydche.ChatStreamEvent?>()) {
+      return (data != null ? _imhydche.ChatStreamEvent.fromJson(data) : null)
+          as T;
     }
     if (t == _isc.getType<_i33a6to5.ConversationPresentation?>()) {
       return (data != null
@@ -324,6 +333,7 @@ class Protocol extends _isc.SerializationManager {
       _iodaj5xe.CartItemPresentation => 'CartItemPresentation',
       _ivirwujx.CartItemRecord => 'CartItemRecord',
       _im0hjx7i.ChatMessage => 'ChatMessage',
+      _imhydche.ChatStreamEvent => 'ChatStreamEvent',
       _i33a6to5.ConversationPresentation => 'ConversationPresentation',
       _i8l2y79r.FavoriteProduct => 'FavoriteProduct',
       _ir1pddjn.ImageUploadDescription => 'ImageUploadDescription',
@@ -363,6 +373,8 @@ class Protocol extends _isc.SerializationManager {
         return 'CartItemRecord';
       case _im0hjx7i.ChatMessage():
         return 'ChatMessage';
+      case _imhydche.ChatStreamEvent():
+        return 'ChatStreamEvent';
       case _i33a6to5.ConversationPresentation():
         return 'ConversationPresentation';
       case _i8l2y79r.FavoriteProduct():
@@ -433,6 +445,9 @@ class Protocol extends _isc.SerializationManager {
     }
     if (dataClassName == 'ChatMessage') {
       return deserialize<_im0hjx7i.ChatMessage>(data['data']);
+    }
+    if (dataClassName == 'ChatStreamEvent') {
+      return deserialize<_imhydche.ChatStreamEvent>(data['data']);
     }
     if (dataClassName == 'ConversationPresentation') {
       return deserialize<_i33a6to5.ConversationPresentation>(data['data']);

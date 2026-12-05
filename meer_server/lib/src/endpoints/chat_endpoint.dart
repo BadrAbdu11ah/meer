@@ -1,4 +1,5 @@
 import 'package:meer_server/src/generated/protocol.dart';
+import 'package:meer_server/src/services/chat_stream_service.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 
@@ -269,6 +270,8 @@ class ChatEndpoint extends Endpoint {
 
     ChatMessage? sentMessage;
     var deadlineReached = false;
+    DateTime? closedAt;
+    int? closedConversationId;
 
     await session.db.transaction((transaction) async {
       final order = await _getAuthorizedOrder(
@@ -304,6 +307,8 @@ class ChatEndpoint extends Endpoint {
           transaction: transaction,
         );
         deadlineReached = true;
+        closedAt = now;
+        closedConversationId = conversation.id;
         return;
       }
 
@@ -326,13 +331,72 @@ class ChatEndpoint extends Endpoint {
       );
     });
 
+    if (deadlineReached && closedAt != null) {
+      await ChatStreamService().publishClosed(
+        session,
+        closedConversationId!,
+        closedAt!,
+      );
+    }
+
     if (deadlineReached) {
       throw Exception('تم إغلاق المحادثة بعد انتهاء مهلة الطلب.');
     }
     if (sentMessage == null) {
       throw Exception('المحادثة مغلقة ولا يمكن إرسال رسائل جديدة.');
     }
+
+    await ChatStreamService().publishMessage(
+      session,
+      sentMessage!.conversationId,
+      sentMessage!,
+    );
     return sentMessage!;
+  }
+
+  Stream<ChatStreamEvent> watchConversation(
+    Session session,
+    int orderId,
+  ) async* {
+    final profile = await _getCurrentProfile(session);
+    await _getAuthorizedOrder(session, profile, orderId, lock: false);
+
+    final conversation = await _getConversationForOrder(session, orderId);
+    if (conversation == null || conversation.id == null) {
+      throw Exception('لم يتم العثور على محادثة هذا الطلب.');
+    }
+
+    if (conversation.status == 'closed') {
+      yield ChatStreamEvent(
+        type: 'closed',
+        conversationId: conversation.id!,
+        closedAt: conversation.closedAt,
+      );
+      return;
+    }
+
+    final eventStream = session.messages.createStream<ChatStreamEvent>(
+      ChatStreamService.channelForConversation(conversation.id!),
+    );
+
+    final currentConversation = await _getConversationForOrder(
+      session,
+      orderId,
+    );
+    if (currentConversation?.status == 'closed') {
+      yield ChatStreamEvent(
+        type: 'closed',
+        conversationId: conversation.id!,
+        closedAt: currentConversation!.closedAt,
+      );
+      return;
+    }
+
+    await for (final event in eventStream) {
+      if (event.conversationId != conversation.id) continue;
+      yield event;
+      if (event.type == 'closed') return;
+    }
   }
 
   Future<int> markMessagesAsRead(
