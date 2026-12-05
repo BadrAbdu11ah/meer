@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/core/services/current_user_profile_store.dart';
 import 'package:meer_flutter/repository/auth_repository.dart';
 
 part 'login_state.dart';
@@ -9,8 +10,10 @@ part 'login_bloc.freezed.dart';
 
 class LoginBloc extends Bloc<LoginEvent, LoginState> {
   final AuthRepository authRepository;
+  final CurrentUserProfileStore _currentUserProfileStore;
 
-  LoginBloc(this.authRepository) : super(const LoginState.initial()) {
+  LoginBloc(this.authRepository, this._currentUserProfileStore)
+    : super(const LoginState.initial()) {
     // // 1. معالجة تسجيل الدخول عبر جوجل
     on<GoogleSignInRequested>((event, emit) async {
       if (state is _LoginLoading) return;
@@ -21,7 +24,10 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
 
       result.fold(
         (failure) => emit(LoginState.error(failure.message)),
-        (userProfile) => emit(LoginState.authenticated(userProfile)),
+        (userProfile) {
+          _currentUserProfileStore.setProfile(userProfile);
+          emit(LoginState.authenticated(userProfile));
+        },
       );
     });
 

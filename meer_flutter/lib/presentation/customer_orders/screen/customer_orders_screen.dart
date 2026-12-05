@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:meer_flutter/core/constant/app_route.dart';
 import 'package:meer_flutter/presentation/customer_orders/bloc/customer_orders_bloc.dart';
 import 'package:meer_flutter/presentation/customer_orders/view/customer_orders_view.dart';
 import 'package:meer_flutter/presentation/shared/widgets/app_page_header.dart';
@@ -20,6 +21,16 @@ class CustomerOrdersScreen extends StatelessWidget {
             title: 'طلباتي',
             subtitle: 'تابع طلباتك وحالاتها',
             actions: [
+              IconButton(
+                key: const ValueKey('customer-orders-conversations'),
+                tooltip: 'المحادثات',
+                onPressed: () {
+                  Navigator.of(context).pushNamed(
+                    AppRoute.conversationsScreen,
+                  );
+                },
+                icon: const Icon(Icons.chat_bubble_outline),
+              ),
               IconButton(
                 tooltip: 'تحديث الطلبات',
                 onPressed: () {

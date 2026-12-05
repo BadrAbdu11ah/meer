@@ -17,6 +17,7 @@ class OrderDetailsView extends StatelessWidget {
     required this.onReject,
     required this.onMarkReady,
     required this.onMarkCompleted,
+    required this.onOpenChat,
   });
 
   final OrderPresentation presentation;
@@ -27,6 +28,7 @@ class OrderDetailsView extends StatelessWidget {
   final VoidCallback onReject;
   final VoidCallback onMarkReady;
   final VoidCallback onMarkCompleted;
+  final VoidCallback onOpenChat;
 
   String _formatDate(DateTime date) {
     final localDate = date.toLocal();
@@ -184,6 +186,19 @@ class OrderDetailsView extends StatelessWidget {
                     style: TextStyle(
                       color: _statusColor(order.status, colors),
                       fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('order-details-chat'),
+                    onPressed: onOpenChat,
+                    icon: const Icon(Icons.chat_bubble_outline),
+                    label: const Text('فتح محادثة الطلب'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                   ),
                 ),

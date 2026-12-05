@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/core/id/injection.dart';
+import 'package:meer_flutter/core/routes/app_navigator.dart';
 import 'package:meer_flutter/presentation/conversation/bloc/conversations_bloc.dart';
 import 'package:meer_flutter/presentation/conversation/view/conversations_view.dart';
 import 'package:meer_flutter/presentation/shared/widgets/app_page_header.dart';
@@ -27,9 +28,11 @@ class ConversationsScreen extends StatelessWidget {
       child: Scaffold(
         body: Column(
           children: [
-            const AppPageHeader(
+            AppPageHeader(
               title: 'المحادثات',
               subtitle: 'تابع محادثات طلباتك',
+              showBackButton: Navigator.of(context).canPop(),
+              onBack: () => Navigator.of(context).maybePop(),
             ),
             Expanded(
               child: BlocBuilder<ConversationsBloc, ConversationsState>(
@@ -49,7 +52,14 @@ class ConversationsScreen extends StatelessWidget {
 
                   return ConversationsView(
                     state: state as ConversationsLoaded,
-                    onConversationTap: onConversationTap,
+                    onConversationTap:
+                        onConversationTap ??
+                        (conversation) async {
+                          await openChatForOrder(
+                            context,
+                            orderId: conversation.order.id,
+                          );
+                        },
                   );
                 },
               ),

@@ -1,6 +1,7 @@
 import 'package:get_it/get_it.dart';
-// import 'package:meer_flutter/client.dart';
+import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/services/app_service.dart';
+import 'package:meer_flutter/core/services/current_user_profile_store.dart';
 import 'package:meer_flutter/core/services/notification_navigation_service.dart';
 import 'package:meer_flutter/core/services/notification_registration_service.dart';
 import 'package:meer_flutter/core/services/notification_service.dart';
@@ -35,6 +36,7 @@ import 'package:meer_flutter/repository/order_repository.dart';
 import 'package:meer_flutter/repository/product_repository.dart';
 import 'package:meer_flutter/repository/search_repository.dart';
 import 'package:meer_flutter/repository/seller_repository.dart';
+import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 final sl = GetIt.instance; // sl تعني Service Locator
 
@@ -68,6 +70,14 @@ Future<void> initGetIt() async {
   sl.registerLazySingleton(
     () => SellerRepository(),
   );
+  sl.registerLazySingleton<CurrentUserProfileStore>(
+    () => CurrentUserProfileStore(
+      sl<SellerRepository>(),
+      client.auth.authInfoListenable,
+      () => client.auth.isAuthenticated,
+    ),
+    dispose: (store) => store.dispose(),
+  );
   sl.registerLazySingleton(
     () => OrderRepository(),
   );
@@ -90,8 +100,18 @@ Future<void> initGetIt() async {
   // 3. Blocs
 
   // // Auth Blocs
-  sl.registerFactory(() => LoginBloc(sl<AuthRepository>()));
-  sl.registerFactory(() => VerifyOtpBloc(sl<AuthRepository>()));
+  sl.registerFactory(
+    () => LoginBloc(
+      sl<AuthRepository>(),
+      sl<CurrentUserProfileStore>(),
+    ),
+  );
+  sl.registerFactory(
+    () => VerifyOtpBloc(
+      sl<AuthRepository>(),
+      sl<CurrentUserProfileStore>(),
+    ),
+  );
 
   // // Main BloC
   sl.registerFactory(() => MainBloc());
@@ -103,6 +123,7 @@ Future<void> initGetIt() async {
       sl<CityLocalRepository>(),
       sl<LocationService>(),
       sl<SellerRepository>(),
+      sl<CurrentUserProfileStore>(),
     ),
   );
 
@@ -199,7 +220,7 @@ Future<void> initGetIt() async {
   // // Account BloC
   sl.registerFactory(
     () => AccountBloc(
-      sl<SellerRepository>(),
+      sl<CurrentUserProfileStore>(),
     ),
   );
 

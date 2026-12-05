@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/core/services/current_user_profile_store.dart';
 import 'package:meer_flutter/core/services/location_service.dart';
 import 'package:meer_flutter/repository/local/city_local_repository.dart';
 import 'package:meer_flutter/repository/product_repository.dart';
@@ -15,21 +16,21 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final CityLocalRepository _cityRepository;
   final SellerRepository _sellerRepository;
   final LocationService _locationService;
+  final CurrentUserProfileStore _currentUserProfileStore;
 
   HomeBloc(
     this._productRepository,
     this._cityRepository,
     this._locationService,
     this._sellerRepository,
+    this._currentUserProfileStore,
   ) : super(const HomeState.initial()) {
     on<HomeStarted>(_onStarted);
     on<HomeProductsRequested>(_onProductsRequested);
     on<HomeCityChanged>(_onCityChanged);
   }
 
-  int? _currentProfileId;
-
-  int? get currentProfileId => _currentProfileId;
+  int? get currentProfileId => _currentUserProfileStore.profileId;
 
   /// المدينة المختارة حاليًا.
   MeerCity get city => _cityRepository.current;
@@ -51,16 +52,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       }
     }
 
-    final profileResult = await _sellerRepository.getMyProfile();
-
-    profileResult.fold(
-      (failure) {
-        _currentProfileId = null;
-      },
-      (profile) {
-        _currentProfileId = profile.id;
-      },
-    );
+    await _currentUserProfileStore.getOrLoadProfile();
 
     await _loadProducts(emit);
   }

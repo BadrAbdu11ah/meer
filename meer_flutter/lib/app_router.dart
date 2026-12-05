@@ -4,6 +4,7 @@ import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/constant/app_route.dart';
 import 'package:meer_flutter/core/id/injection.dart';
+import 'package:meer_flutter/core/routes/chat_route_arguments.dart';
 import 'package:meer_flutter/core/routes/main_screen_route_arguments.dart';
 import 'package:meer_flutter/core/routes/order_details_route_arguments.dart';
 import 'package:meer_flutter/core/routes/product_details_route_arguments.dart';
@@ -12,8 +13,10 @@ import 'package:meer_flutter/presentation/auth/login/screen/login_screen.dart';
 import 'package:meer_flutter/presentation/auth/verify_otp/bloc/verify_otp_bloc.dart';
 import 'package:meer_flutter/presentation/auth/verify_otp/screen/verify_otp_screen.dart';
 import 'package:meer_flutter/presentation/cart/screen/cart_screen.dart';
+import 'package:meer_flutter/presentation/chat/screen/chat_screen.dart';
 import 'package:meer_flutter/presentation/checkout/bloc/checkout_bloc.dart';
 import 'package:meer_flutter/presentation/checkout/screen/checkout_screen.dart';
+import 'package:meer_flutter/presentation/conversation/screen/conversations_screen.dart';
 import 'package:meer_flutter/presentation/main/bloc/main_bloc.dart';
 import 'package:meer_flutter/presentation/main/screen/main_screen.dart';
 import 'package:meer_flutter/presentation/order_details/bloc/order_details_bloc.dart';
@@ -187,6 +190,26 @@ class AppRouter {
           builder: (_) => BlocProvider(
             create: (_) => sl<CheckoutBloc>(),
             child: const CheckoutScreen(),
+          ),
+        );
+      case AppRoute.conversationsScreen:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const ConversationsScreen(),
+        );
+      case AppRoute.chatScreen:
+        final arguments = settings.arguments;
+        if (arguments is! ChatRouteArguments ||
+            arguments.orderId <= 0 ||
+            arguments.currentUserProfileId <= 0) {
+          return null;
+        }
+
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => ChatScreen(
+            orderId: arguments.orderId,
+            currentUserProfileId: arguments.currentUserProfileId,
           ),
         );
       case AppRoute.sellerOrdersScreen:

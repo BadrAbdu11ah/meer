@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:meer_flutter/core/constant/app_route.dart';
 import 'package:meer_flutter/presentation/seller_orders/bloc/seller_orders_bloc.dart';
 import 'package:meer_flutter/presentation/seller_orders/view/seller_orders_view.dart';
 import 'package:meer_flutter/presentation/shared/widgets/app_page_header.dart';
@@ -71,6 +72,16 @@ class SellerOrdersScreen extends StatelessWidget {
                 title: 'الطلبات الواردة',
                 subtitle: 'إدارة طلبات عملائك',
                 actions: [
+                  IconButton(
+                    key: const ValueKey('seller-orders-conversations'),
+                    tooltip: 'المحادثات',
+                    onPressed: () {
+                      Navigator.of(context).pushNamed(
+                        AppRoute.conversationsScreen,
+                      );
+                    },
+                    icon: const Icon(Icons.chat_bubble_outline),
+                  ),
                   IconButton(
                     tooltip: 'تحديث الطلبات',
                     onPressed: () {

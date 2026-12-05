@@ -12,4 +12,6 @@ class AppRoute {
   static const String checkoutScreen = "/checkoutScreen";
   static const String sellerOrdersScreen = "/sellerOrdersScreen";
   static const String orderDetailsScreen = "/orderDetailsScreen";
+  static const String conversationsScreen = "/conversationsScreen";
+  static const String chatScreen = "/chatScreen";
 }

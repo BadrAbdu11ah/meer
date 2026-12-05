@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:meer_flutter/core/routes/app_navigator.dart';
 import 'package:meer_flutter/presentation/order_details/bloc/order_details_bloc.dart';
 import 'package:meer_flutter/presentation/order_details/view/order_details_view.dart';
 import 'package:meer_flutter/presentation/shared/widgets/app_page_header.dart';
@@ -132,6 +133,12 @@ class OrderDetailsScreen extends StatelessWidget {
                       onMarkCompleted: () {
                         context.read<OrderDetailsBloc>().add(
                           const OrderDetailsEvent.markCompletedRequested(),
+                        );
+                      },
+                      onOpenChat: () async {
+                        await openChatForOrder(
+                          context,
+                          orderId: orderId,
                         );
                       },
                     );
