@@ -43,7 +43,9 @@ class FavoritesBloc extends Bloc<FavoritesEvent, FavoritesState> {
         emit(
           state.copyWith(
             isLoading: false,
-            message: errorMessage,
+            message: failure.message.trim().isEmpty
+                ? errorMessage
+                : failure.message,
           ),
         );
       },

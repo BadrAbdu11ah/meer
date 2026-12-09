@@ -47,7 +47,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         emit(
           state.copyWith(
             isLoading: false,
-            message: errorMessage,
+            message: failure.message.trim().isEmpty
+                ? errorMessage
+                : failure.message,
           ),
         );
       },

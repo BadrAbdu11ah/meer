@@ -53,7 +53,7 @@ void main() {
 
       await _pumpScreen(tester, bloc);
       expect(find.text('تعذر تحميل المحادثة'), findsOneWidget);
-      expect(find.textContaining('unavailable'), findsOneWidget);
+      expect(find.textContaining('unavailable'), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('chat-retry')));
       await tester.pumpAndSettle();

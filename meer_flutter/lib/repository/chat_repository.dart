@@ -4,6 +4,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/class/failure.dart';
+import 'package:meer_flutter/core/error/error_mapper.dart';
 
 abstract interface class ChatApi {
   Future<List<ConversationPresentation>> getMyConversations({
@@ -38,14 +39,14 @@ class ChatRepository {
   }) {
     return _call(
       () => _api.getMyConversations(limit: limit, offset: offset),
-      'تعذر تحميل المحادثات:',
+      'تعذر تحميل المحادثات. حاول مرة أخرى.',
     );
   }
 
   Future<Either<Failure, OrderConversation>> getMyConversation(int orderId) {
     return _call(
       () => _api.getMyConversation(orderId),
-      'تعذر تحميل المحادثة:',
+      'تعذر تحميل المحادثة. حاول مرة أخرى.',
     );
   }
 
@@ -62,7 +63,7 @@ class ChatRepository {
         cursorCreatedAt: cursorCreatedAt,
         cursorMessageId: cursorMessageId,
       ),
-      'تعذر تحميل الرسائل:',
+      'تعذر تحميل الرسائل. حاول مرة أخرى.',
     );
   }
 
@@ -72,14 +73,14 @@ class ChatRepository {
   ) {
     return _call(
       () => _api.sendMessage(orderId, message),
-      'تعذر إرسال الرسالة:',
+      'تعذر إرسال الرسالة. حاول مرة أخرى.',
     );
   }
 
   Future<Either<Failure, int>> markMessagesAsRead(int orderId) {
     return _call(
       () => _api.markMessagesAsRead(orderId),
-      'تعذر تحديث حالة قراءة الرسائل:',
+      'تعذر تحديث حالة قراءة الرسائل. حاول مرة أخرى.',
     );
   }
 
@@ -91,15 +92,23 @@ class ChatRepository {
             StreamTransformer<ChatStreamEvent, ChatStreamEvent>.fromHandlers(
               handleError: (error, stackTrace, sink) {
                 sink.addError(
-                  _mapFailure(error, 'تعذر استقبال تحديثات المحادثة:'),
+                  _mapFailure(
+                    error,
+                    'انقطع الاتصال',
+                    stackTrace: stackTrace,
+                  ),
                   stackTrace,
                 );
               },
             ),
           );
-    } catch (error) {
+    } catch (error, stackTrace) {
       return Stream<ChatStreamEvent>.error(
-        _mapFailure(error, 'تعذر بدء بث المحادثة:'),
+        _mapFailure(
+          error,
+          'انقطع الاتصال',
+          stackTrace: stackTrace,
+        ),
       );
     }
   }
@@ -110,18 +119,23 @@ class ChatRepository {
   ) async {
     try {
       return Right(await request());
-    } catch (error) {
-      return Left(_mapFailure(error, failureMessage));
+    } catch (error, stackTrace) {
+      return Left(
+        _mapFailure(error, failureMessage, stackTrace: stackTrace),
+      );
     }
   }
 
-  Failure _mapFailure(Object error, String failureMessage) {
-    if (error is ServerpodClientNetworkException) {
-      return const OfflineFailure(
-        'تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.',
-      );
-    }
-    return ServerFailure('$failureMessage ${error.toString()}');
+  Failure _mapFailure(
+    Object error,
+    String failureMessage, {
+    StackTrace? stackTrace,
+  }) {
+    return mapErrorToFailure(
+      error,
+      fallbackMessage: failureMessage,
+      stackTrace: stackTrace,
+    );
   }
 }
 

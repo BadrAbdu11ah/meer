@@ -327,6 +327,78 @@ void main() {
       await bloc.close();
     });
 
+    test('closes the conversation after a CHAT_CLOSED send failure', () async {
+      final existing = makeChatMessage(id: 30, message: 'existing');
+      api.getMyConversationHandler = (_) async =>
+          makeConversationPresentation(orderId: 30).conversation;
+      api.getMessagesHandler = (_, _, _, _) async => [existing];
+      api.sendMessageHandler = (_, _) => Future.error(
+        MeerException(code: 'CHAT_CLOSED', message: 'انتهت مدة المحادثة.'),
+      );
+      final bloc = ChatBloc(ChatRepository(api: api));
+      final loaded = waitForState(
+        bloc.stream,
+        (state) => state is ChatLoaded,
+      );
+
+      bloc.add(const ChatEvent.loadRequested(orderId: 30));
+      await loaded;
+      final sendFailed = waitForState(
+        bloc.stream,
+        (state) =>
+            state is ChatLoaded &&
+            state.isClosed &&
+            state.error != null &&
+            !state.isSending,
+      );
+      bloc.add(const ChatEvent.sendMessageRequested(message: 'new'));
+      final closed = await sendFailed as ChatLoaded;
+
+      expect(closed.error, 'انتهت مدة المحادثة.');
+      expect(closed.conversation.status, 'closed');
+      expect(closed.conversation.closedAt, isNull);
+      expect(closed.messages, [existing]);
+      bloc.add(const ChatEvent.sendMessageRequested(message: 'after close'));
+      await Future<void>.delayed(Duration.zero);
+      expect(api.sentMessages, [(30, 'new')]);
+      await bloc.close();
+    });
+
+    test(
+      'ordinary network send failures do not close the conversation',
+      () async {
+        api.getMyConversationHandler = (_) async =>
+            makeConversationPresentation(orderId: 31).conversation;
+        api.getMessagesHandler = (_, _, _, _) async => [];
+        api.sendMessageHandler = (_, _) => Future.error(
+          const ServerpodClientNetworkException('socket at 10.0.0.5'),
+        );
+        final bloc = ChatBloc(ChatRepository(api: api));
+        final loaded = waitForState(
+          bloc.stream,
+          (state) => state is ChatLoaded,
+        );
+
+        bloc.add(const ChatEvent.loadRequested(orderId: 31));
+        await loaded;
+        final sendFailed = waitForState(
+          bloc.stream,
+          (state) => state is ChatLoaded && state.error != null,
+        );
+        bloc.add(const ChatEvent.sendMessageRequested(message: 'hello'));
+        final failed = await sendFailed as ChatLoaded;
+
+        expect(failed.isClosed, isFalse);
+        expect(failed.isSending, isFalse);
+        expect(
+          failed.error,
+          'تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.',
+        );
+        expect(failed.error, isNot(contains('10.0.0.5')));
+        await bloc.close();
+      },
+    );
+
     test('ignores a second send while the first send is pending', () async {
       final pendingSend = Completer<ChatMessage>();
       api.getMyConversationHandler = (_) async =>
@@ -492,9 +564,47 @@ void main() {
       stream.addError(StateError('connection lost'));
       final state = await failed as ChatLoaded;
 
-      expect(state.error, contains('تعذر استقبال تحديثات المحادثة'));
+      expect(state.error, 'انقطع الاتصال');
+      expect(state.error, isNot(contains('connection lost')));
+      expect(state.isClosed, isFalse);
       await bloc.close();
       await stream.close();
     });
+
+    test(
+      'closes the conversation for a typed CHAT_CLOSED stream error',
+      () async {
+        final stream = StreamController<ChatStreamEvent>.broadcast();
+        final existing = makeChatMessage(id: 32, message: 'kept');
+        api.getMyConversationHandler = (_) async =>
+            makeConversationPresentation(orderId: 32).conversation;
+        api.getMessagesHandler = (_, _, _, _) async => [existing];
+        api.watchConversationHandler = (_) => stream.stream;
+        final bloc = ChatBloc(ChatRepository(api: api));
+        final loaded = waitForState(
+          bloc.stream,
+          (state) => state is ChatLoaded,
+        );
+
+        bloc.add(const ChatEvent.loadRequested(orderId: 32));
+        await loaded;
+        final closed = waitForState(
+          bloc.stream,
+          (state) => state is ChatLoaded && state.isClosed,
+        );
+        stream.addError(
+          MeerException(code: 'CHAT_CLOSED', message: 'انتهت مدة المحادثة.'),
+        );
+        final closedState = await closed as ChatLoaded;
+
+        expect(closedState.error, 'انتهت مدة المحادثة.');
+        expect(closedState.conversation.status, 'closed');
+        expect(closedState.conversation.closedAt, isNull);
+        expect(closedState.messages, [existing]);
+        expect(closedState.isSending, isFalse);
+        await bloc.close();
+        await stream.close();
+      },
+    );
   });
 }

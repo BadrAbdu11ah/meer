@@ -108,6 +108,19 @@ void main() {
       );
     });
 
+    test('preserves typed server errors from RPC calls', () async {
+      api.sendMessageHandler = (_, _) => Future.error(
+        MeerException(code: 'CHAT_CLOSED', message: 'المحادثة مغلقة.'),
+      );
+
+      final result = await repository.sendMessage(4, 'hello');
+      final failure = result.fold((value) => value, (_) => null);
+
+      expect(failure, isA<ServerFailure>());
+      expect(failure?.code, 'CHAT_CLOSED');
+      expect(failure?.message, 'المحادثة مغلقة.');
+    });
+
     test('exposes stream events and maps stream errors', () async {
       final controller = StreamController<ChatStreamEvent>();
       api.watchConversationHandler = (_) => controller.stream;
@@ -122,9 +135,15 @@ void main() {
       api.watchConversationHandler = (_) => failingController.stream;
       final errorFuture = expectLater(
         repository.watchConversation(2),
-        emitsError(isA<ServerFailure>()),
+        emitsError(
+          isA<ServerFailure>()
+              .having((failure) => failure.message, 'message', 'انقطع الاتصال')
+              .having((failure) => failure.code, 'code', isNull),
+        ),
       );
-      failingController.addError(StateError('stream failed'));
+      failingController.addError(
+        StateError('database password at 10.0.0.5'),
+      );
       await failingController.close();
       await errorFuture;
       expect(api.watchedConversationIds, [1, 2]);

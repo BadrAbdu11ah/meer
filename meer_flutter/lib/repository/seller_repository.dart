@@ -2,6 +2,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/class/failure.dart';
+import 'package:meer_flutter/core/error/error_mapper.dart';
 
 class SellerRepository {
   // 1.
@@ -15,10 +16,12 @@ class SellerRepository {
       );
 
       return Right(seller);
-    } catch (error) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure(
-          'تعذر تحميل معلومات الأسرة المنتجة: ${error.toString()}',
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر تحميل معلومات الأسرة المنتجة. حاول مرة أخرى.',
+          stackTrace: stackTrace,
         ),
       );
     }
@@ -43,10 +46,12 @@ class SellerRepository {
       }
 
       return Right(hasSellers);
-    } catch (error) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure(
-          'تعذر التحقق من البائعين في المدينة: ${error.toString()}',
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر التحقق من الأسر المنتجة. حاول مرة أخرى.',
+          stackTrace: stackTrace,
         ),
       );
     }
@@ -78,10 +83,12 @@ class SellerRepository {
       );
 
       return Right(profile);
-    } catch (error) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure(
-          'تعذر تفعيل البيع: ${error.toString()}',
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر تفعيل البيع. حاول مرة أخرى.',
+          stackTrace: stackTrace,
         ),
       );
     }
@@ -94,10 +101,12 @@ class SellerRepository {
       final profile = await client.seller.getMyProfile();
 
       return Right(profile);
-    } catch (error) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure(
-          'تعذر تحميل بيانات الحساب: ${error.toString()}',
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر تحميل بيانات الحساب. حاول مرة أخرى.',
+          stackTrace: stackTrace,
         ),
       );
     }
@@ -118,10 +127,12 @@ class SellerRepository {
       );
 
       return Right(profile);
-    } catch (error) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure(
-          'تعذر حفظ موقع التوصيل: ${error.toString()}',
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر حفظ موقع التوصيل. حاول مرة أخرى.',
+          stackTrace: stackTrace,
         ),
       );
     }

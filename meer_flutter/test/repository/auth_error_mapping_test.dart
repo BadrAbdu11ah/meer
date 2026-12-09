@@ -29,6 +29,7 @@ void main() {
 
           expect(failure, isA<AuthFailure>(), reason: '$action');
           expect(failure.message, message, reason: '$action');
+          expect(failure.code, code, reason: '$action');
         }
       });
     }
@@ -134,6 +135,31 @@ void main() {
         }
       }
     });
+  });
+
+  group('Given a new typed authentication error', () {
+    const codes = [
+      'AUTHENTICATION_REQUIRED',
+      'AUTH_USER_PROFILE_NOT_FOUND',
+      'AUTH_ACCOUNT_BLOCKED',
+      'PHONE_ACCOUNT_LINK_REQUIRED',
+    ];
+
+    for (final code in codes) {
+      test(
+        'when $code is returned then its server message and code survive',
+        () {
+          final failure = mapAuthError(
+            MeerException(code: code, message: 'يرجى تسجيل الدخول للمتابعة.'),
+            AuthAction.verifyOtp,
+          );
+
+          expect(failure, isA<AuthFailure>());
+          expect(failure.message, 'يرجى تسجيل الدخول للمتابعة.');
+          expect(failure.code, code);
+        },
+      );
+    }
   });
 
   group('Given a failed OTP send', () {
