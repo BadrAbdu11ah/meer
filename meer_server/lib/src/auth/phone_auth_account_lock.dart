@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:meer_server/src/auth/auth_errors.dart';
 import 'package:serverpod/serverpod.dart';
 
 class PhoneAuthAccountLock {
@@ -16,7 +17,7 @@ class PhoneAuthAccountLock {
     );
 
     if (normalizedPhone.isEmpty) {
-      throw FormatException('رقم الهاتف غير صالح.');
+      throw AuthErrors.invalidPhone();
     }
 
     await _acquire(

@@ -1,3 +1,5 @@
+import 'package:meer_server/src/auth/auth_errors.dart';
+import 'package:meer_server/src/errors/cart_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:meer_server/src/services/product_presentation_service.dart';
 import 'package:serverpod/serverpod.dart';
@@ -17,7 +19,7 @@ class CartEndpoint extends Endpoint {
     final authUserId = session.authenticated?.authUserId;
 
     if (authUserId == null) {
-      throw Exception('يجب تسجيل الدخول أولاً.');
+      throw AuthErrors.loginRequired();
     }
 
     final profile = await MeerUserProfile.db.findFirstRow(
@@ -26,7 +28,7 @@ class CartEndpoint extends Endpoint {
     );
 
     if (profile == null || profile.id == null) {
-      throw Exception('لم يتم العثور على ملف المستخدم.');
+      throw AuthErrors.profileNotFound();
     }
 
     return profile;
@@ -57,9 +59,7 @@ class CartEndpoint extends Endpoint {
       final product = record.product;
 
       if (product == null || product.id == null) {
-        throw StateError(
-          'تعذر تحميل بيانات أحد المنتجات الموجودة في السلة.',
-        );
+        throw CartErrors.productDataUnavailable();
       }
 
       products.add(product);
@@ -100,7 +100,7 @@ class CartEndpoint extends Endpoint {
     final profile = await _getCurrentProfile(session);
 
     if (quantity <= 0) {
-      throw FormatException('الكمية يجب أن تكون أكبر من صفر.');
+      throw CartErrors.invalidQuantity();
     }
 
     return await session.db.transaction(
@@ -112,18 +112,16 @@ class CartEndpoint extends Endpoint {
         );
 
         if (product == null) {
-          throw Exception('المنتج غير موجود.');
+          throw CartErrors.productNotFound();
         }
 
         if (!product.isAvailable) {
-          throw Exception('المنتج غير متاح للبيع حاليًا.');
+          throw CartErrors.productUnavailable();
         }
 
         // لا يسمح للبائع بإضافة منتجات متجره إلى سلته.
         if (product.sellerId == profile.id) {
-          throw FormatException(
-            'لا يمكنك إضافة منتجات متجرك إلى السلة.',
-          );
+          throw CartErrors.ownProduct();
         }
 
         // جلب عناصر السلة للتحقق من الأسرة المالكة للمنتجات.
@@ -140,16 +138,11 @@ class CartEndpoint extends Endpoint {
           final existingProduct = item.product;
 
           if (existingProduct == null) {
-            throw Exception(
-              'توجد بيانات غير مكتملة في السلة.',
-            );
+            throw CartErrors.incompleteData();
           }
 
           if (existingProduct.sellerId != product.sellerId) {
-            throw Exception(
-              'السلة تحتوي على منتجات أسرة أخرى. '
-              'أفرغ السلة أولاً لإضافة هذا المنتج.',
-            );
+            throw CartErrors.multipleSellers();
           }
         }
 
@@ -202,7 +195,7 @@ class CartEndpoint extends Endpoint {
     final profile = await _getCurrentProfile(session);
 
     if (quantity <= 0) {
-      throw FormatException('الكمية يجب أن تكون أكبر من صفر.');
+      throw CartErrors.invalidQuantity();
     }
 
     return await session.db.transaction(
@@ -223,13 +216,13 @@ class CartEndpoint extends Endpoint {
         );
 
         if (product == null) {
-          throw Exception('المنتج لم يعد موجودًا.');
+          throw CartErrors.productNoLongerExists();
         }
 
         // يمكن تقليل الكمية، لكن لا نسمح بزيادتها
         // إذا أوقف البائع توفر المنتج.
         if (!product.isAvailable && quantity > item.quantity) {
-          throw Exception('المنتج غير متاح للبيع حاليًا.');
+          throw CartErrors.productUnavailable();
         }
 
         item.quantity = quantity;

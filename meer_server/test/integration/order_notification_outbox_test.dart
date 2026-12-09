@@ -8,6 +8,10 @@ import 'test_tools/serverpod_test_tools.dart';
 const _customerName = 'عميل الاختبار';
 const _sellerName = 'أسرة الاختبار';
 
+Matcher throwsMeerException(String code) => throwsA(
+  isA<MeerException>().having((error) => error.code, 'code', code),
+);
+
 void main() {
   withServerpod('Given a customer and a family with registered devices', (
     sessionBuilder,
@@ -220,9 +224,9 @@ void main() {
         await endpoints.order.acceptMyOrder(sellerSession, order.id!);
 
         // لا يمكن للعميل إلغاء طلب بدأ تجهيزه.
-        expect(
-          await endpoints.order.cancelMyOrder(customerSession, order.id!),
-          isFalse,
+        await expectLater(
+          endpoints.order.cancelMyOrder(customerSession, order.id!),
+          throwsMeerException('ORDER_INVALID_TRANSITION'),
         );
 
         expect(await outboxFor('order_cancelled'), isEmpty);

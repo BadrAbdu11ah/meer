@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:meer_server/src/auth/auth_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 
@@ -79,7 +80,7 @@ class OtpRateLimitService {
     final normalizedPhone = phone.replaceAll(RegExp(r'\D'), '');
 
     if (normalizedPhone.isEmpty) {
-      throw FormatException('رقم الهاتف غير صالح.');
+      throw AuthErrors.invalidPhone();
     }
 
     late final List<OtpRateWindow> phoneLimits;

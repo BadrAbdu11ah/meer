@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:meer_server/src/auth/auth_errors.dart';
+import 'package:meer_server/src/errors/image_errors.dart';
+import 'package:meer_server/src/errors/seller_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
@@ -28,7 +31,7 @@ class ImageEndpoint extends Endpoint {
     final authUserId = session.authenticated?.authUserId;
 
     if (authUserId == null) {
-      throw Exception('يجب تسجيل الدخول أولاً.');
+      throw AuthErrors.loginRequired();
     }
 
     final profile = await MeerUserProfile.db.findFirstRow(
@@ -37,13 +40,11 @@ class ImageEndpoint extends Endpoint {
     );
 
     if (profile == null || profile.id == null) {
-      throw Exception(
-        'لم يتم العثور على ملف المستخدم. أكمل بيانات حسابك أولاً.',
-      );
+      throw AuthErrors.profileSetupIncomplete();
     }
 
     if (!profile.isSeller) {
-      throw Exception('يجب تفعيل صلاحية البيع قبل رفع الصور.');
+      throw SellerErrors.permissionRequiredForImages();
     }
 
     return profile.id!;
@@ -74,9 +75,7 @@ class ImageEndpoint extends Endpoint {
     final contentType = _contentTypes[extension];
 
     if (contentType == null) {
-      throw FormatException(
-        'صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WebP.',
-      );
+      throw ImageErrors.invalidType();
     }
 
     final filePath = 'product-images/$sellerId/${_uniqueName()}.$extension';
@@ -110,23 +109,68 @@ class ImageEndpoint extends Endpoint {
     // نسمح بالتحقق من ملفات هذا البائع فقط.
     if (!filePath.startsWith('product-images/$sellerId/') ||
         filePath.contains('..')) {
-      throw Exception('مسار الصورة غير صالح.');
+      throw ImageErrors.invalidPath();
     }
 
-    final verified = await session.storage.verifyUpload(
-      storageId: _storageId,
-      path: filePath,
-    );
+    return _verifyAndResolveProductImageUrl(session, filePath);
+  }
 
-    if (!verified) {
-      throw Exception('تعذر التحقق من رفع الصورة. حاول مرة أخرى.');
+  Future<String> _verifyAndResolveProductImageUrl(
+    Session session,
+    String filePath,
+  ) async {
+    var uploadVerified = false;
+
+    try {
+      final verified = await session.storage.verifyUpload(
+        storageId: _storageId,
+        path: filePath,
+      );
+      if (!verified) {
+        throw ImageErrors.uploadVerificationFailed();
+      }
+      uploadVerified = true;
+
+      final file = await session.storage.statFile(
+        storageId: _storageId,
+        path: filePath,
+      );
+      if (file.size > _maxFileSizeBytes) {
+        await session.storage.deleteFile(
+          storageId: _storageId,
+          path: filePath,
+        );
+        uploadVerified = false;
+        throw ImageErrors.tooLarge();
+      }
+
+      final url = await session.storage.publicDownloadUrl(
+        storageId: _storageId,
+        path: filePath,
+      );
+
+      return url.toString();
+    } on CloudStorageException catch (error) {
+      if (uploadVerified) {
+        try {
+          await session.storage.deleteFile(
+            storageId: _storageId,
+            path: filePath,
+          );
+        } on CloudStorageException catch (cleanupError) {
+          session.log(
+            'Failed to clean up product image after storage error: '
+            '$cleanupError',
+            level: LogLevel.error,
+          );
+        }
+      }
+
+      session.log(
+        'Product image storage verification failed: $error',
+        level: LogLevel.error,
+      );
+      throw ImageErrors.uploadVerificationFailed();
     }
-
-    final url = await session.storage.publicDownloadUrl(
-      storageId: _storageId,
-      path: filePath,
-    );
-
-    return url.toString();
   }
 }

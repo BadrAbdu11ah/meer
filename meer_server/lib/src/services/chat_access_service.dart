@@ -1,3 +1,6 @@
+import 'package:meer_server/src/auth/auth_errors.dart';
+import 'package:meer_server/src/errors/chat_errors.dart';
+import 'package:meer_server/src/errors/order_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
@@ -6,7 +9,7 @@ class ChatAccessService {
   Future<MeerUserProfile> getCurrentProfile(Session session) async {
     final authUserId = session.authenticated?.authUserId;
     if (authUserId == null) {
-      throw Exception('يجب تسجيل الدخول أولاً.');
+      throw AuthErrors.loginRequired();
     }
 
     final profile = await MeerUserProfile.db.findFirstRow(
@@ -15,7 +18,7 @@ class ChatAccessService {
     );
 
     if (profile == null || profile.id == null) {
-      throw Exception('لم يتم العثور على ملف المستخدم.');
+      throw AuthErrors.profileNotFound();
     }
     return profile;
   }
@@ -28,7 +31,7 @@ class ChatAccessService {
     Transaction? transaction,
   }) async {
     if (orderId <= 0) {
-      throw FormatException('رقم الطلب غير صحيح.');
+      throw OrderErrors.invalidOrderId();
     }
 
     final order = await OrderInfo.db.findById(
@@ -38,11 +41,9 @@ class ChatAccessService {
       transaction: transaction,
     );
 
-    if (order == null) {
-      throw Exception('لم يتم العثور على الطلب.');
-    }
-    if (order.customerId != profile.id && order.sellerId != profile.id) {
-      throw Exception('ليست لديك صلاحية الوصول إلى محادثة هذا الطلب.');
+    if (order == null ||
+        (order.customerId != profile.id && order.sellerId != profile.id)) {
+      throw ChatErrors.conversationNotFound();
     }
     return order;
   }

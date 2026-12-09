@@ -1,3 +1,4 @@
+import 'package:meer_server/src/errors/chat_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:meer_server/src/services/chat_access_service.dart';
 import 'package:serverpod/serverpod.dart';
@@ -11,10 +12,10 @@ class ChatConversationService {
     int offset = 0,
   }) async {
     if (limit < 1 || limit > 100) {
-      throw FormatException('حد الصفحة يجب أن يكون بين 1 و 100.');
+      throw ChatErrors.invalidConversationPageLimit();
     }
     if (offset < 0) {
-      throw FormatException('إزاحة الصفحة غير صحيحة.');
+      throw ChatErrors.invalidPageOffset();
     }
 
     final profile = await _accessService.getCurrentProfile(session);
@@ -166,7 +167,7 @@ class ChatConversationService {
       orderId,
     );
     if (conversation == null) {
-      throw Exception('لم يتم العثور على محادثة هذا الطلب.');
+      throw ChatErrors.conversationNotFound();
     }
     return conversation;
   }

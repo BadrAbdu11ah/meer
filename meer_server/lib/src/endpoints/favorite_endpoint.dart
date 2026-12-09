@@ -1,3 +1,5 @@
+import 'package:meer_server/src/auth/auth_errors.dart';
+import 'package:meer_server/src/errors/favorite_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:meer_server/src/services/product_presentation_service.dart';
 import 'package:serverpod/serverpod.dart';
@@ -12,7 +14,7 @@ class FavoriteEndpoint extends Endpoint {
     final authUserId = session.authenticated?.authUserId;
 
     if (authUserId == null) {
-      throw Exception('يجب تسجيل الدخول أولاً.');
+      throw AuthErrors.loginRequired();
     }
 
     final profile = await MeerUserProfile.db.findFirstRow(
@@ -21,7 +23,7 @@ class FavoriteEndpoint extends Endpoint {
     );
 
     if (profile == null || profile.id == null) {
-      throw Exception('لم يتم العثور على ملف المستخدم.');
+      throw AuthErrors.profileNotFound();
     }
 
     return profile;
@@ -49,9 +51,7 @@ class FavoriteEndpoint extends Endpoint {
       final product = favorite.product;
 
       if (product == null || product.id == null) {
-        throw Exception(
-          'تعذر تحميل بيانات أحد المنتجات المفضلة.',
-        );
+        throw FavoriteErrors.productDataUnavailable();
       }
 
       products.add(product);
@@ -76,7 +76,7 @@ class FavoriteEndpoint extends Endpoint {
     );
 
     if (product == null) {
-      throw Exception('المنتج غير موجود.');
+      throw FavoriteErrors.productNotFound();
     }
 
     // منع إضافة المنتج نفسه أكثر من مرة.

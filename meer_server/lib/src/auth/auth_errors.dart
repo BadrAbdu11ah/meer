@@ -26,4 +26,61 @@ class AuthErrors {
     code: 'ACCOUNT_ALREADY_HAS_PHONE',
     message: 'هذا الحساب مرتبط برقم هاتف بالفعل.',
   );
+
+  static MeerException loginRequired() => MeerException(
+    code: 'AUTHENTICATION_REQUIRED',
+    message: 'يجب تسجيل الدخول أولاً.',
+  );
+
+  static MeerException loginRequiredFirst() => MeerException(
+    code: 'AUTHENTICATION_REQUIRED',
+    message: 'يجب تسجيل الدخول أولًا.',
+  );
+
+  static MeerException notLoggedIn() => MeerException(
+    code: 'AUTHENTICATION_REQUIRED',
+    message: 'المستخدم غير مسجل الدخول',
+  );
+
+  static MeerException profileNotFound() => MeerException(
+    code: 'AUTH_USER_PROFILE_NOT_FOUND',
+    message: 'لم يتم العثور على ملف المستخدم.',
+  );
+
+  static MeerException profileSetupIncomplete() => MeerException(
+    code: 'AUTH_USER_PROFILE_NOT_FOUND',
+    message: 'لم يتم العثور على ملف المستخدم. أكمل بيانات حسابك أولاً.',
+  );
+
+  static MeerException profileRegistrationIncomplete() => MeerException(
+    code: 'AUTH_USER_PROFILE_NOT_FOUND',
+    message: 'لم يتم العثور على ملف المستخدم. أكمل تسجيل حسابك أولاً.',
+  );
+
+  static MeerException profileNotFoundInMeer() => MeerException(
+    code: 'AUTH_USER_PROFILE_NOT_FOUND',
+    message: 'لم يتم العثور على ملف المستخدم في مِيْر',
+  );
+
+  static MeerException invalidPhone() => MeerException(
+    code: 'INVALID_PHONE_FORMAT',
+    message: 'رقم الهاتف غير صالح.',
+  );
+
+  static MeerException accountBlocked() => MeerException(
+    code: 'AUTH_ACCOUNT_BLOCKED',
+    message: 'هذا الحساب محظور.',
+  );
+
+  static MeerException phoneLinkedToDifferentAccount() => MeerException(
+    code: 'PHONE_ALREADY_IN_USE',
+    message:
+        'رقم الهاتف مرتبط بحساب آخر. سجّل الدخول بطريقة الحساب المرتبط أولًا.',
+  );
+
+  static MeerException phoneAccountLinkRequired() => MeerException(
+    code: 'PHONE_ACCOUNT_LINK_REQUIRED',
+    message:
+        'يوجد حساب مرتبط بطريقة دخول أخرى. يجب ربط رقم الهاتف بالحساب صراحةً.',
+  );
 }
