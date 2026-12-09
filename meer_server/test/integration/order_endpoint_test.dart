@@ -6,6 +6,21 @@ import 'test_tools/serverpod_test_tools.dart';
 
 const _pickupAddress = 'حي الاختبار، المدينة المنورة';
 
+Matcher throwsMeerException(String code) => throwsA(
+  isA<MeerException>().having((error) => error.code, 'code', code),
+);
+
+Future<MeerException> captureMeerException(
+  Future<Object?> Function() call,
+) async {
+  try {
+    await call();
+  } on MeerException catch (error) {
+    return error;
+  }
+  throw StateError('Expected a MeerException.');
+}
+
 void main() {
   withServerpod('Given orders between a customer and a family', (
     sessionBuilder,
@@ -189,7 +204,7 @@ void main() {
               null,
               'delivery',
             ),
-            throwsA(isA<Exception>()),
+            throwsMeerException('ORDER_DELIVERY_ADDRESS_REQUIRED'),
           );
         },
       );
@@ -199,7 +214,7 @@ void main() {
         () async {
           await expectLater(
             createOrder(method: 'pickup', buyerSession: sellerSession),
-            throwsA(isA<Exception>()),
+            throwsMeerException('ORDER_OWN_STORE'),
           );
         },
       );
@@ -209,7 +224,7 @@ void main() {
         () async {
           await expectLater(
             createOrder(method: 'drone'),
-            throwsA(isA<Exception>()),
+            throwsMeerException('ORDER_INVALID_FULFILLMENT_METHOD'),
           );
         },
       );
@@ -228,7 +243,7 @@ void main() {
         () async {
           await expectLater(
             createOrder(method: 'delivery'),
-            throwsA(isA<Exception>()),
+            throwsMeerException('ORDER_DELIVERY_UNAVAILABLE'),
           );
         },
       );
@@ -239,6 +254,80 @@ void main() {
           final order = await createOrder(method: 'pickup');
 
           expect(order.status, 'pending');
+        },
+      );
+
+      test(
+        'when creating an order with an unavailable product then it returns a user-facing error',
+        () async {
+          product.isAvailable = false;
+          await Product.db.updateRow(sessionBuilder.build(), product);
+
+          await expectLater(
+            createOrder(method: 'pickup'),
+            throwsMeerException('ORDER_PRODUCT_UNAVAILABLE'),
+          );
+        },
+      );
+
+      test(
+        'when a seller tries to skip an order state then it returns a user-facing error',
+        () async {
+          final order = await createOrder(method: 'pickup');
+
+          await expectLater(
+            endpoints.order.markMyOrderReady(sellerSession, order.id!),
+            throwsMeerException('ORDER_INVALID_TRANSITION'),
+          );
+        },
+      );
+
+      test(
+        'when an order is missing or belongs to someone else then it returns the same not-found error',
+        () async {
+          final order = await createOrder(method: 'pickup');
+
+          final missingQueryError = await captureMeerException(
+            () => endpoints.order.getMyOrderDetails(
+              customerSession,
+              2147483647,
+              false,
+            ),
+          );
+          final unauthorizedQueryError = await captureMeerException(
+            () => endpoints.order.getMyOrderDetails(
+              sellerSession,
+              order.id!,
+              false,
+            ),
+          );
+          expect(missingQueryError.code, 'ORDER_NOT_FOUND');
+          expect(unauthorizedQueryError.code, 'ORDER_NOT_FOUND');
+          expect(unauthorizedQueryError.message, missingQueryError.message);
+          await expectLater(
+            endpoints.order.getMyOrderDetails(
+              customerSession,
+              order.id!,
+              true,
+            ),
+            throwsMeerException('SELLER_PERMISSION_REQUIRED'),
+          );
+
+          final missingStatusError = await captureMeerException(
+            () => endpoints.order.cancelMyOrder(
+              customerSession,
+              2147483647,
+            ),
+          );
+          final unauthorizedStatusError = await captureMeerException(
+            () => endpoints.order.cancelMyOrder(
+              sellerSession,
+              order.id!,
+            ),
+          );
+          expect(missingStatusError.code, 'ORDER_NOT_FOUND');
+          expect(unauthorizedStatusError.code, 'ORDER_NOT_FOUND');
+          expect(unauthorizedStatusError.message, missingStatusError.message);
         },
       );
     });
@@ -264,7 +353,7 @@ void main() {
               true,
               501,
             ),
-            throwsA(isA<Exception>()),
+            throwsMeerException('SELLER_DELIVERY_FEE_INVALID'),
           );
         },
       );
@@ -285,7 +374,7 @@ void main() {
               true,
               -1,
             ),
-            throwsA(isA<Exception>()),
+            throwsMeerException('SELLER_DELIVERY_FEE_INVALID'),
           );
         },
       );

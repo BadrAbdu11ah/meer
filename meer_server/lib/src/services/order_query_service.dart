@@ -1,3 +1,5 @@
+import 'package:meer_server/src/errors/order_errors.dart';
+import 'package:meer_server/src/errors/seller_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:meer_server/src/services/order_access_service.dart';
 import 'package:serverpod/serverpod.dart';
@@ -92,7 +94,7 @@ class OrderQueryService {
     final seller = await _accessService.getCurrentProfile(session);
 
     if (!seller.isSeller) {
-      throw Exception('يجب تفعيل صلاحية البيع أولاً.');
+      throw SellerErrors.permissionRequiredForOrders();
     }
 
     final orders = await OrderInfo.db.find(
@@ -123,7 +125,11 @@ class OrderQueryService {
     final currentProfile = await _accessService.getCurrentProfile(session);
 
     if (orderId <= 0) {
-      throw FormatException('رقم الطلب غير صحيح.');
+      throw OrderErrors.invalidOrderId();
+    }
+
+    if (isSellerView && !currentProfile.isSeller) {
+      throw SellerErrors.permissionRequiredForOrders();
     }
 
     final order = await OrderInfo.db.findFirstRow(
@@ -139,16 +145,16 @@ class OrderQueryService {
     );
 
     if (order == null) {
-      throw Exception('لم يتم العثور على الطلب.');
+      throw OrderErrors.notFound();
     }
 
     if (isSellerView) {
-      if (!currentProfile.isSeller || order.sellerId != currentProfile.id) {
-        throw Exception('هذا الطلب لا يخص متجرك.');
+      if (order.sellerId != currentProfile.id) {
+        throw OrderErrors.notFound();
       }
     } else {
       if (order.customerId != currentProfile.id) {
-        throw Exception('هذا الطلب لا يخص حسابك.');
+        throw OrderErrors.notFound();
       }
     }
 

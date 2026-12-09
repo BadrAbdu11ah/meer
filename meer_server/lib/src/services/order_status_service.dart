@@ -1,4 +1,6 @@
 import 'package:meer_server/src/future_calls/conversation_closure_future_call.dart';
+import 'package:meer_server/src/errors/order_errors.dart';
+import 'package:meer_server/src/errors/seller_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:meer_server/src/generated/serverpod.dart';
 import 'package:meer_server/src/services/chat_stream_service.dart';
@@ -15,7 +17,7 @@ class OrderStatusService {
     final customer = await _accessService.getCurrentProfile(session);
     (int, DateTime)? closureEvent;
 
-    final cancelledOrder = await session.db.transaction(
+    await session.db.transaction(
       (transaction) async {
         final order = await OrderInfo.db.findById(
           session,
@@ -25,15 +27,15 @@ class OrderStatusService {
         );
 
         if (order == null) {
-          return null;
+          throw OrderErrors.notFound();
         }
 
         if (order.customerId != customer.id) {
-          throw Exception('هذا الطلب لا يخص حسابك.');
+          throw OrderErrors.notFound();
         }
 
         if (order.status != 'pending') {
-          return null;
+          throw OrderErrors.invalidTransition();
         }
 
         order.status = 'cancelled';
@@ -55,8 +57,6 @@ class OrderStatusService {
           order,
           transaction: transaction,
         );
-
-        return order;
       },
       settings: TransactionSettings(
         isolationLevel: IsolationLevel.readCommitted,
@@ -64,7 +64,7 @@ class OrderStatusService {
     );
 
     final event = closureEvent;
-    if (cancelledOrder != null && event != null) {
+    if (event != null) {
       await ChatStreamService().publishClosed(
         session,
         event.$1,
@@ -72,7 +72,7 @@ class OrderStatusService {
       );
     }
 
-    return cancelledOrder != null;
+    return true;
   }
 
   Future<bool> acceptMyOrder(
@@ -133,7 +133,7 @@ class OrderStatusService {
     (int, DateTime)? closureEvent;
 
     if (!seller.isSeller) {
-      throw Exception('يجب تفعيل صلاحية البيع أولاً.');
+      throw SellerErrors.permissionRequiredForOrders();
     }
 
     final updatedOrder = await session.db.transaction(
@@ -146,11 +146,11 @@ class OrderStatusService {
         );
 
         if (order == null) {
-          return null;
+          throw OrderErrors.notFound();
         }
 
         if (order.sellerId != seller.id) {
-          throw Exception('هذا الطلب لا يخص متجرك.');
+          throw OrderErrors.notFound();
         }
 
         if (order.status != expectedStatus) {
@@ -159,7 +159,7 @@ class OrderStatusService {
               order.status == 'completed') {
             return order;
           }
-          return null;
+          throw OrderErrors.invalidTransition();
         }
 
         if (newStatus == 'preparing' && order.fulfillmentMethod == 'pickup') {
@@ -175,9 +175,7 @@ class OrderStatusService {
               !currentSeller.isSeller ||
               pickupAddress == null ||
               pickupAddress.isEmpty) {
-            throw Exception(
-              'تعذر قبول الطلب؛ لم يتم تحديد عنوان الاستلام.',
-            );
+            throw SellerErrors.pickupAddressMissingForAcceptance();
           }
 
           order.pickupAddress = pickupAddress;
@@ -220,7 +218,7 @@ class OrderStatusService {
     );
 
     final statusEvent = closureEvent;
-    if (updatedOrder != null && statusEvent != null) {
+    if (statusEvent != null) {
       await ChatStreamService().publishClosed(
         session,
         statusEvent.$1,
@@ -228,11 +226,11 @@ class OrderStatusService {
       );
     }
 
-    if (updatedOrder != null && newStatus == 'completed') {
+    if (newStatus == 'completed') {
       await _ensureConversationClosureScheduled(session, updatedOrder.id!);
     }
 
-    return updatedOrder != null;
+    return true;
   }
 
   Future<(int, DateTime)?> _closeConversationImmediately(

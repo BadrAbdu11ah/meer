@@ -9,6 +9,21 @@ import 'package:test/test.dart';
 
 import 'test_tools/serverpod_test_tools.dart';
 
+Matcher throwsMeerException(String code) => throwsA(
+  isA<MeerException>().having((error) => error.code, 'code', code),
+);
+
+Future<MeerException> captureMeerException(
+  Future<Object?> Function() call,
+) async {
+  try {
+    await call();
+  } on MeerException catch (error) {
+    return error;
+  }
+  throw StateError('Expected a MeerException.');
+}
+
 void main() {
   withServerpod('Given a customer, seller, and order', (
     sessionBuilder,
@@ -386,7 +401,7 @@ void main() {
             limit: 30,
             cursorCreatedAt: cursor.createdAt,
           ),
-          throwsA(isA<FormatException>()),
+          throwsMeerException('CHAT_INVALID_CURSOR'),
         );
         await expectLater(
           endpoints.chat.getMessages(
@@ -395,7 +410,7 @@ void main() {
             limit: 30,
             cursorMessageId: cursor.id,
           ),
-          throwsA(isA<FormatException>()),
+          throwsMeerException('CHAT_INVALID_CURSOR'),
         );
       },
     );
@@ -412,14 +427,23 @@ void main() {
           'pickup',
         );
 
-        await expectLater(
-          endpoints.chat.getMessages(
+        final unauthorizedError = await captureMeerException(
+          () => endpoints.chat.getMessages(
             unrelatedSession,
             order.id!,
             limit: 50,
           ),
-          throwsA(isA<Exception>()),
         );
+        final missingError = await captureMeerException(
+          () => endpoints.chat.getMessages(
+            customerSession,
+            2147483647,
+            limit: 50,
+          ),
+        );
+        expect(unauthorizedError.code, 'CHAT_CONVERSATION_NOT_FOUND');
+        expect(missingError.code, 'CHAT_CONVERSATION_NOT_FOUND');
+        expect(unauthorizedError.message, missingError.message);
 
         await endpoints.order.cancelMyOrder(customerSession, order.id!);
         final conversation = await endpoints.chat.getMyConversation(
@@ -434,7 +458,7 @@ void main() {
             order.id!,
             'رسالة بعد الإغلاق',
           ),
-          throwsA(isA<Exception>()),
+          throwsMeerException('CHAT_CLOSED'),
         );
       },
     );
@@ -447,7 +471,11 @@ void main() {
         for (final message in ['', ' \t\n ', 'x' * 2001]) {
           await expectLater(
             endpoints.chat.sendMessage(customerSession, order.id!, message),
-            throwsA(isA<Exception>()),
+            throwsMeerException(
+              message.trim().isEmpty
+                  ? 'CHAT_EMPTY_MESSAGE'
+                  : 'CHAT_MESSAGE_TOO_LONG',
+            ),
           );
         }
 
@@ -496,7 +524,7 @@ void main() {
             order.id!,
             'رسالة بعد الرفض',
           ),
-          throwsA(isA<Exception>()),
+          throwsMeerException('CHAT_CLOSED'),
         );
       },
     );
@@ -701,7 +729,7 @@ void main() {
             order.id!,
             'متأخرة',
           ),
-          throwsA(isA<Exception>()),
+          throwsMeerException('CHAT_CLOSED'),
         );
 
         final closed = await endpoints.chat.getMyConversation(

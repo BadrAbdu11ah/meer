@@ -72,7 +72,7 @@ class AppAuthEndpoint extends Endpoint {
     final authUserId = session.authenticated?.authUserId;
 
     if (authUserId == null) {
-      throw Exception('يجب تسجيل الدخول أولاً.');
+      throw AuthErrors.loginRequired();
     }
 
     final formattedPhone = _smsService.formatPhone(phone);
@@ -130,7 +130,7 @@ class AppAuthEndpoint extends Endpoint {
         );
 
         if (profile == null || profile.id == null) {
-          throw Exception('لم يتم العثور على ملف المستخدم.');
+          throw AuthErrors.profileNotFound();
         }
 
         // لا نسمح بتغيير رقم حساب مرتبط بالهاتف من هذا المسار.
@@ -253,7 +253,7 @@ class AppAuthEndpoint extends Endpoint {
     final authUserId = session.authenticated?.authUserId;
 
     if (authUserId == null) {
-      throw Exception('المستخدم غير مسجل الدخول');
+      throw AuthErrors.notLoggedIn();
     }
 
     final appUser = await MeerUserProfile.db.findFirstRow(
@@ -262,7 +262,7 @@ class AppAuthEndpoint extends Endpoint {
     );
 
     if (appUser == null) {
-      throw Exception('لم يتم العثور على ملف المستخدم في مِيْر');
+      throw AuthErrors.profileNotFoundInMeer();
     }
 
     return appUser;
@@ -273,7 +273,7 @@ class AppAuthEndpoint extends Endpoint {
     // 1. الحصول على معرف المستخدم (UuidValue) من جلسة Serverpod النشطة
     final authUserId = session.authenticated?.authUserId;
     if (authUserId == null) {
-      throw Exception('المستخدم غير مسجل الدخول');
+      throw AuthErrors.notLoggedIn();
     }
 
     // 2. البحث عن المستخدم في جدولنا المخصص عبر authUserId

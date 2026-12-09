@@ -1,3 +1,4 @@
+import 'package:meer_server/src/auth/auth_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
@@ -7,7 +8,7 @@ class OrderAccessService {
     final authUserId = session.authenticated?.authUserId;
 
     if (authUserId == null) {
-      throw Exception('يجب تسجيل الدخول أولاً.');
+      throw AuthErrors.loginRequired();
     }
 
     final profile = await MeerUserProfile.db.findFirstRow(
@@ -16,7 +17,7 @@ class OrderAccessService {
     );
 
     if (profile == null || profile.id == null) {
-      throw Exception('لم يتم العثور على ملف المستخدم.');
+      throw AuthErrors.profileNotFound();
     }
 
     return profile;

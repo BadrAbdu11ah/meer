@@ -1,3 +1,6 @@
+import 'package:meer_server/src/auth/auth_errors.dart';
+import 'package:meer_server/src/errors/product_errors.dart';
+import 'package:meer_server/src/errors/seller_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:meer_server/src/services/product_presentation_service.dart';
 import 'package:serverpod/serverpod.dart';
@@ -19,7 +22,7 @@ class ProductEndpoint extends Endpoint {
     final authUserId = session.authenticated?.authUserId;
 
     if (authUserId == null) {
-      throw Exception('يجب تسجيل الدخول أولاً.');
+      throw AuthErrors.loginRequired();
     }
 
     final profile = await MeerUserProfile.db.findFirstRow(
@@ -28,15 +31,11 @@ class ProductEndpoint extends Endpoint {
     );
 
     if (profile == null || profile.id == null) {
-      throw Exception(
-        'لم يتم العثور على ملف المستخدم. أكمل بيانات حسابك أولاً.',
-      );
+      throw AuthErrors.profileSetupIncomplete();
     }
 
     if (!profile.isSeller) {
-      throw Exception(
-        'يجب تفعيل صلاحية البيع قبل إدارة المنتجات.',
-      );
+      throw SellerErrors.permissionRequiredForProducts();
     }
 
     return profile;
@@ -55,15 +54,11 @@ class ProductEndpoint extends Endpoint {
     final productName = product.name.trim();
 
     if (productName.isEmpty) {
-      throw FormatException(
-        'اسم المنتج لا يمكن أن يكون فارغاً.',
-      );
+      throw ProductErrors.nameRequiredForCreation();
     }
 
     if (!product.price.isFinite || product.price <= 0) {
-      throw FormatException(
-        'سعر المنتج يجب أن يكون أكبر من صفر.',
-      );
+      throw ProductErrors.positivePriceRequired();
     }
 
     // الخادم هو المسؤول عن تحديد هوية صاحب المنتج.
@@ -168,11 +163,11 @@ class ProductEndpoint extends Endpoint {
     );
 
     if (product == null) {
-      return false;
+      throw ProductErrors.notFound();
     }
 
     if (product.sellerId != sellerProfile.id) {
-      throw Exception('لا يمكنك تعديل منتج لا تملكه.');
+      throw ProductErrors.notFound();
     }
 
     product.isAvailable = isAvailable;
@@ -235,18 +230,18 @@ class ProductEndpoint extends Endpoint {
     final productId = input.id;
 
     if (productId == null) {
-      throw FormatException('معرّف المنتج غير صالح.');
+      throw ProductErrors.invalidId();
     }
 
     final name = input.name.trim();
     final price = input.price;
 
     if (name.isEmpty) {
-      throw FormatException('اسم المنتج لا يمكن أن يكون فارغًا.');
+      throw ProductErrors.nameRequiredForUpdate();
     }
 
     if (!price.isFinite || price <= 0) {
-      throw FormatException('يجب أن يكون السعر أكبر من صفر.');
+      throw ProductErrors.positivePriceRequiredForUpdate();
     }
 
     final product = await Product.db.findById(
@@ -255,11 +250,11 @@ class ProductEndpoint extends Endpoint {
     );
 
     if (product == null) {
-      throw Exception('المنتج غير موجود.');
+      throw ProductErrors.notFound();
     }
 
     if (product.sellerId != sellerProfile.id) {
-      throw Exception('لا يمكنك تعديل منتج لا تملكه.');
+      throw ProductErrors.notFound();
     }
 
     final description = input.description?.trim();
@@ -291,11 +286,11 @@ class ProductEndpoint extends Endpoint {
     );
 
     if (product == null) {
-      return false;
+      throw ProductErrors.notFound();
     }
 
     if (product.sellerId != sellerProfile.id) {
-      throw Exception('لا يمكنك حذف منتج لا تملكه.');
+      throw ProductErrors.notFound();
     }
 
     final existingOrderItem = await OrderItem.db.findFirstRow(
@@ -304,9 +299,7 @@ class ProductEndpoint extends Endpoint {
     );
 
     if (existingOrderItem != null) {
-      throw Exception(
-        'لا يمكن حذف منتج مرتبط بطلب سابق. يمكنك إيقاف عرضه بدلًا من ذلك.',
-      );
+      throw ProductErrors.linkedToOrder();
     }
 
     await Product.db.deleteRow(session, product);

@@ -1,3 +1,4 @@
+import 'package:meer_server/src/errors/chat_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:meer_server/src/services/chat_access_service.dart';
 import 'package:meer_server/src/services/chat_stream_service.dart';
@@ -16,10 +17,10 @@ class ChatMessageService {
     int? cursorMessageId,
   }) async {
     if (limit < 1 || limit > 200) {
-      throw FormatException('حد الصفحة يجب أن يكون بين 1 و 200.');
+      throw ChatErrors.invalidMessagesPageLimit();
     }
     if ((cursorCreatedAt == null) != (cursorMessageId == null)) {
-      throw FormatException('يجب تحديد تاريخ الرسالة ومعرّفها معًا.');
+      throw ChatErrors.invalidMessageCursor();
     }
 
     final profile = await _accessService.getCurrentProfile(session);
@@ -34,7 +35,7 @@ class ChatMessageService {
       orderId,
     );
     if (conversation == null) {
-      throw Exception('لم يتم العثور على محادثة هذا الطلب.');
+      throw ChatErrors.conversationNotFound();
     }
 
     final conversationId = conversation.id!;
@@ -67,10 +68,10 @@ class ChatMessageService {
     final profile = await _accessService.getCurrentProfile(session);
     final normalized = message.trim();
     if (normalized.isEmpty) {
-      throw FormatException('لا يمكن إرسال رسالة فارغة.');
+      throw ChatErrors.emptyMessage();
     }
     if (normalized.length > maxMessageLength) {
-      throw FormatException('يجب ألا تتجاوز الرسالة 2000 حرف.');
+      throw ChatErrors.messageTooLong();
     }
 
     ChatMessage? sentMessage;
@@ -94,7 +95,7 @@ class ChatMessageService {
         transaction: transaction,
       );
       if (conversation == null) {
-        throw Exception('لم يتم العثور على محادثة هذا الطلب.');
+        throw ChatErrors.conversationNotFound();
       }
 
       final now = DateTime.now().toUtc();
@@ -145,10 +146,10 @@ class ChatMessageService {
     }
 
     if (deadlineReached) {
-      throw Exception('تم إغلاق المحادثة بعد انتهاء مهلة الطلب.');
+      throw ChatErrors.closedAfterDeadline();
     }
     if (sentMessage == null) {
-      throw Exception('المحادثة مغلقة ولا يمكن إرسال رسائل جديدة.');
+      throw ChatErrors.conversationClosed();
     }
 
     await ChatStreamService().publishMessage(
@@ -176,7 +177,7 @@ class ChatMessageService {
       orderId,
     );
     if (conversation == null || conversation.id == null) {
-      throw Exception('لم يتم العثور على محادثة هذا الطلب.');
+      throw ChatErrors.conversationNotFound();
     }
 
     if (conversation.status == 'closed') {
@@ -234,7 +235,7 @@ class ChatMessageService {
         transaction: transaction,
       );
       if (conversation == null) {
-        throw Exception('لم يتم العثور على محادثة هذا الطلب.');
+        throw ChatErrors.conversationNotFound();
       }
 
       final unread = await ChatMessage.db.find(

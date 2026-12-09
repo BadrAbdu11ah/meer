@@ -337,7 +337,7 @@ void main() {
                 phone,
                 '123456',
               ),
-              throwsA(isA<StateError>()),
+              throwsMeerException('PHONE_ACCOUNT_LINK_REQUIRED'),
             );
 
             // يجب ألا يُنشأ ربط هاتف تلقائي.
@@ -421,7 +421,7 @@ void main() {
                 '0501234567',
                 '123456',
               ),
-              throwsA(isA<Exception>()),
+              throwsMeerException('AUTHENTICATION_REQUIRED'),
             );
 
             expect(rateLimitService.calls, 0);

@@ -1,3 +1,5 @@
+import 'package:meer_server/src/auth/auth_errors.dart';
+import 'package:meer_server/src/errors/seller_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
@@ -20,13 +22,13 @@ class SellerEndpoint extends Endpoint {
     );
 
     if (profile == null || profile.id == null || !profile.isSeller) {
-      throw Exception('لم يتم العثور على الأسرة المنتجة.');
+      throw SellerErrors.notFound();
     }
 
     final storeName = profile.storeName?.trim();
 
     if (storeName == null || storeName.isEmpty) {
-      throw Exception('بيانات الأسرة المنتجة غير مكتملة.');
+      throw SellerErrors.profileIncomplete();
     }
 
     final description = profile.storeDescription?.trim();
@@ -72,7 +74,7 @@ class SellerEndpoint extends Endpoint {
     final authUserId = session.authenticated?.authUserId;
 
     if (authUserId == null) {
-      throw Exception('يجب تسجيل الدخول أولاً.');
+      throw AuthErrors.loginRequired();
     }
 
     // جلب ملف التطبيق المرتبط بحساب المصادقة الحالي.
@@ -82,9 +84,7 @@ class SellerEndpoint extends Endpoint {
     );
 
     if (profile == null || profile.id == null) {
-      throw Exception(
-        'لم يتم العثور على ملف المستخدم. أكمل تسجيل حسابك أولاً.',
-      );
+      throw AuthErrors.profileRegistrationIncomplete();
     }
 
     // التحقق من البيانات المطلوبة.
@@ -92,27 +92,25 @@ class SellerEndpoint extends Endpoint {
     final normalizedAddress = storeAddress.trim();
 
     if (normalizedStoreName.isEmpty) {
-      throw FormatException('اسم الأسرة المنتجة مطلوب.');
+      throw SellerErrors.nameRequired();
     }
 
     if (normalizedAddress.isEmpty) {
-      throw FormatException('عنوان الاستلام مطلوب.');
+      throw SellerErrors.pickupAddressRequired();
     }
 
     if (!latitude.isFinite || latitude < -90 || latitude > 90) {
-      throw FormatException('إحداثيات الموقع غير صحيحة.');
+      throw SellerErrors.invalidLocation();
     }
 
     if (!longitude.isFinite || longitude < -180 || longitude > 180) {
-      throw FormatException('إحداثيات الموقع غير صحيحة.');
+      throw SellerErrors.invalidLocation();
     }
 
     if (!deliveryFee.isFinite ||
         deliveryFee < 0 ||
         deliveryFee > maxDeliveryFee) {
-      throw FormatException(
-        'رسوم التوصيل يجب أن تكون بين 0 و${maxDeliveryFee.toStringAsFixed(0)} ريال.',
-      );
+      throw SellerErrors.deliveryFeeOutOfRange(maxDeliveryFee);
     }
 
     // حفظ بيانات المتجر في ملف المستخدم الحالي.
@@ -151,7 +149,7 @@ class SellerEndpoint extends Endpoint {
     final authUserId = session.authenticated?.authUserId;
 
     if (authUserId == null) {
-      throw Exception('يجب تسجيل الدخول أولاً.');
+      throw AuthErrors.loginRequired();
     }
 
     final profile = await MeerUserProfile.db.findFirstRow(
@@ -160,9 +158,7 @@ class SellerEndpoint extends Endpoint {
     );
 
     if (profile == null || profile.id == null) {
-      throw Exception(
-        'لم يتم العثور على ملف المستخدم.',
-      );
+      throw AuthErrors.profileNotFound();
     }
 
     return profile;
@@ -180,15 +176,15 @@ class SellerEndpoint extends Endpoint {
     final normalizedAddress = address.trim();
 
     if (normalizedAddress.isEmpty) {
-      throw FormatException('عنوان التوصيل مطلوب.');
+      throw SellerErrors.deliveryAddressRequired();
     }
 
     if (!latitude.isFinite || latitude < -90 || latitude > 90) {
-      throw FormatException('إحداثيات الموقع غير صحيحة.');
+      throw SellerErrors.invalidLocation();
     }
 
     if (!longitude.isFinite || longitude < -180 || longitude > 180) {
-      throw FormatException('إحداثيات الموقع غير صحيحة.');
+      throw SellerErrors.invalidLocation();
     }
 
     profile.address = normalizedAddress;

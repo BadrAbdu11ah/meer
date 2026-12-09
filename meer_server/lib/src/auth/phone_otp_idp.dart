@@ -1,3 +1,4 @@
+import 'package:meer_server/src/auth/auth_errors.dart';
 import 'package:meer_server/src/auth/phone_auth_account_lock.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
@@ -66,25 +67,19 @@ class PhoneOtpIdp implements IdentityProvider {
           );
 
           if (authUser.blocked) {
-            throw StateError('هذا الحساب محظور.');
+            throw AuthErrors.accountBlocked();
           }
 
           // منع ربط سجل مِيْر بحساب مصادقة مختلف دون إجراء ربط صريح.
           if (appUser?.authUserId != null &&
               appUser!.authUserId != authUser.id) {
-            throw StateError(
-              'رقم الهاتف مرتبط بحساب آخر. '
-              'سجّل الدخول بطريقة الحساب المرتبط أولًا.',
-            );
+            throw AuthErrors.phoneLinkedToDifferentAccount();
           }
         } else {
           // لا نربط تلقائيًا رقم هاتف بحساب Google موجود
           // اعتمادًا على رقم الهاتف وحده في جدول User.
           if (appUser?.authUserId != null) {
-            throw StateError(
-              'يوجد حساب مرتبط بطريقة دخول أخرى. '
-              'يجب ربط رقم الهاتف بالحساب صراحةً.',
-            );
+            throw AuthErrors.phoneAccountLinkRequired();
           }
 
           // 3. إنشاء حساب المصادقة الحديث عند أول تسجيل.

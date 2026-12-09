@@ -1,3 +1,5 @@
+import 'package:meer_server/src/auth/auth_errors.dart';
+import 'package:meer_server/src/errors/notification_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:meer_server/src/services/fcm_service.dart';
 import 'package:serverpod/serverpod.dart';
@@ -13,7 +15,7 @@ class NotificationEndpoint extends Endpoint {
     if (normalized.isEmpty ||
         normalized.length > 256 ||
         RegExp(r'\s').hasMatch(normalized)) {
-      throw FormatException('معرّف تثبيت الجهاز غير صالح.');
+      throw NotificationErrors.invalidInstallationId();
     }
 
     return normalized;
@@ -23,7 +25,7 @@ class NotificationEndpoint extends Endpoint {
     final normalized = platform.trim().toLowerCase();
 
     if (!const {'android', 'ios'}.contains(normalized)) {
-      throw FormatException('منصة الجهاز غير مدعومة.');
+      throw NotificationErrors.unsupportedPlatform();
     }
 
     return normalized;
@@ -38,7 +40,7 @@ class NotificationEndpoint extends Endpoint {
     final authUserId = session.authenticated?.authUserId;
 
     if (authUserId == null) {
-      throw Exception('يجب تسجيل الدخول أولًا.');
+      throw AuthErrors.loginRequiredFirst();
     }
 
     final normalizedInstallationId = _validateInstallationId(installationId);
@@ -70,7 +72,7 @@ class NotificationEndpoint extends Endpoint {
     final authUserId = session.authenticated?.authUserId;
 
     if (authUserId == null) {
-      throw Exception('يجب تسجيل الدخول أولًا.');
+      throw AuthErrors.loginRequiredFirst();
     }
 
     final normalizedInstallationId = _validateInstallationId(installationId);
@@ -91,7 +93,7 @@ class NotificationEndpoint extends Endpoint {
     final authUserId = session.authenticated?.authUserId;
 
     if (authUserId == null) {
-      throw Exception('يجب تسجيل الدخول أولًا.');
+      throw AuthErrors.loginRequiredFirst();
     }
 
     final installations = await UserDeviceInstallation.db.find(

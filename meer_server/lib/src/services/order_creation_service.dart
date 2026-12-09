@@ -1,4 +1,6 @@
 import 'package:meer_server/src/generated/protocol.dart';
+import 'package:meer_server/src/errors/order_errors.dart';
+import 'package:meer_server/src/errors/seller_errors.dart';
 import 'package:meer_server/src/services/order_access_service.dart';
 import 'package:meer_server/src/services/order_notification_service.dart';
 import 'package:serverpod/serverpod.dart';
@@ -21,15 +23,15 @@ class OrderCreationService {
     final customer = await _accessService.getCurrentProfile(session);
 
     if (!_isValidSaudiPhone(customer.phone.trim())) {
-      throw FormatException('يجب توثيق رقم جوالك قبل إتمام الطلب.');
+      throw OrderErrors.phoneNotVerified();
     }
 
     if (requestedItems.isEmpty) {
-      throw FormatException('لا يمكن إنشاء طلب بدون منتجات.');
+      throw OrderErrors.emptyOrder();
     }
 
     if (!const {'delivery', 'pickup'}.contains(fulfillmentMethod)) {
-      throw FormatException('طريقة تنفيذ الطلب غير صحيحة.');
+      throw OrderErrors.invalidFulfillmentMethod();
     }
 
     String? normalizedAddress;
@@ -40,25 +42,25 @@ class OrderCreationService {
       final address = deliveryAddress?.trim();
 
       if (address == null || address.isEmpty) {
-        throw FormatException('عنوان التوصيل مطلوب.');
+        throw OrderErrors.deliveryAddressRequired();
       }
 
       if ((deliveryLatitude == null) != (deliveryLongitude == null)) {
-        throw FormatException('يجب تحديد إحداثيات الموقع كاملة.');
+        throw OrderErrors.incompleteCoordinates();
       }
 
       if (deliveryLatitude != null &&
           (!deliveryLatitude.isFinite ||
               deliveryLatitude < -90 ||
               deliveryLatitude > 90)) {
-        throw FormatException('خط العرض غير صحيح.');
+        throw OrderErrors.invalidLatitude();
       }
 
       if (deliveryLongitude != null &&
           (!deliveryLongitude.isFinite ||
               deliveryLongitude < -180 ||
               deliveryLongitude > 180)) {
-        throw FormatException('خط الطول غير صحيح.');
+        throw OrderErrors.invalidLongitude();
       }
 
       normalizedAddress = address;
@@ -70,17 +72,17 @@ class OrderCreationService {
 
     for (final item in requestedItems) {
       if (item.productId <= 0) {
-        throw FormatException('معرّف أحد المنتجات غير صحيح.');
+        throw OrderErrors.invalidProductId();
       }
 
       if (item.quantity <= 0) {
-        throw FormatException('يجب أن تكون كمية المنتج أكبر من صفر.');
+        throw OrderErrors.invalidQuantity();
       }
 
       final newQuantity = (quantities[item.productId] ?? 0) + item.quantity;
 
       if (newQuantity > 2147483647) {
-        throw FormatException('كمية المنتج غير صحيحة.');
+        throw OrderErrors.quantityOutOfRange();
       }
 
       quantities[item.productId] = newQuantity;
@@ -101,43 +103,43 @@ class OrderCreationService {
           );
 
           if (product == null) {
-            throw Exception('أحد المنتجات لم يعد موجودًا.');
+            throw OrderErrors.productNotFound();
           }
 
           if (!product.isAvailable) {
-            throw Exception(
-              'المنتج "${product.name}" غير متاح للبيع حاليًا.',
-            );
+            throw OrderErrors.productUnavailable(product.name);
           }
 
           if (!product.price.isFinite || product.price <= 0) {
-            throw Exception('سعر المنتج "${product.name}" غير صالح.');
+            throw OrderErrors.invalidProductPrice(product.name);
           }
 
           sellerId ??= product.sellerId;
 
           if (sellerId != product.sellerId) {
-            throw FormatException('يجب أن تحتوي السلة على منتجات أسرة واحدة.');
+            throw OrderErrors.multipleSellers();
           }
 
           final quantity = quantities[productId]!;
           final lineTotal = product.price * quantity;
 
           if (!lineTotal.isFinite) {
-            throw FormatException('قيمة أحد عناصر الطلب غير صالحة.');
+            throw OrderErrors.invalidLineTotal();
           }
 
           productsSubtotal += lineTotal;
 
           if (!productsSubtotal.isFinite) {
-            throw FormatException('إجمالي المنتجات غير صالح.');
+            throw OrderErrors.invalidProductsSubtotal();
           }
 
           validatedProducts.add(product);
         }
 
         if (sellerId == null) {
-          throw Exception('تعذر تحديد الأسرة المنتجة.');
+          throw StateError(
+            'Expected a seller after validating a non-empty order.',
+          );
         }
 
         final seller = await MeerUserProfile.db.findById(
@@ -147,22 +149,22 @@ class OrderCreationService {
         );
 
         if (seller == null || !seller.isSeller) {
-          throw Exception('الأسرة المنتجة غير متاحة لاستقبال الطلبات.');
+          throw SellerErrors.unavailableForOrders();
         }
 
         if (seller.id == customer.id) {
-          throw FormatException('لا يمكنك طلب منتجات من متجرك.');
+          throw OrderErrors.ownStoreOrder();
         }
 
         if (fulfillmentMethod == 'delivery' && !seller.offersDelivery) {
-          throw FormatException('هذه الأسرة لا توفر خدمة التوصيل.');
+          throw OrderErrors.deliveryNotAvailable();
         }
 
         if (fulfillmentMethod == 'pickup') {
           final pickupAddress = seller.storeAddress?.trim();
 
           if (pickupAddress == null || pickupAddress.isEmpty) {
-            throw Exception('الأسرة لم تحدد عنوان الاستلام بعد.');
+            throw SellerErrors.pickupAddressMissing();
           }
         }
 
@@ -170,7 +172,7 @@ class OrderCreationService {
 
         if (fulfillmentMethod == 'delivery') {
           if (!seller.deliveryFee.isFinite || seller.deliveryFee < 0) {
-            throw Exception('رسوم التوصيل المحددة من الأسرة غير صالحة.');
+            throw SellerErrors.deliveryFeeInvalid();
           }
 
           deliveryFee = seller.deliveryFee;
@@ -187,7 +189,7 @@ class OrderCreationService {
         );
 
         if (!totalAmount.isFinite) {
-          throw FormatException('إجمالي الطلب غير صالح.');
+          throw OrderErrors.invalidTotal();
         }
 
         final order = OrderInfo(
