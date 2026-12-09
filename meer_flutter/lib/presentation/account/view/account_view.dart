@@ -24,7 +24,7 @@ class AccountView extends StatelessWidget {
   final VoidCallback onEditStore;
   final VoidCallback onSignOut;
   final VoidCallback onEnableNotifications;
-  final VoidCallback onSendTestNotification;
+  final VoidCallback? onSendTestNotification;
   final VoidCallback onStartSelling;
 
   @override
@@ -32,6 +32,7 @@ class AccountView extends StatelessWidget {
     final bottomPadding = 80.0 + MediaQuery.viewPaddingOf(context).bottom;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final sendTestNotification = onSendTestNotification;
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -90,12 +91,13 @@ class AccountView extends StatelessWidget {
           subtitle: 'استقبل تحديثات طلباتك أولًا بأول',
           onTap: onEnableNotifications,
         ),
-        AccountActionTile(
-          icon: Icons.notifications_active_outlined,
-          title: 'اختبار الإشعارات',
-          subtitle: 'إرسال إشعار تجريبي إلى أجهزتك المسجلة',
-          onTap: onSendTestNotification,
-        ),
+        if (sendTestNotification != null)
+          AccountActionTile(
+            icon: Icons.notifications_active_outlined,
+            title: 'اختبار الإشعارات',
+            subtitle: 'إرسال إشعار تجريبي إلى أجهزتك المسجلة',
+            onTap: sendTestNotification,
+          ),
         const SizedBox(height: 20),
 
         Text(

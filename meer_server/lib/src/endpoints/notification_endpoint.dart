@@ -2,6 +2,7 @@ import 'package:meer_server/src/auth/auth_errors.dart';
 import 'package:meer_server/src/errors/notification_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:meer_server/src/services/fcm_service.dart';
+import 'package:meer_server/src/services/notification_test_guard.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 
@@ -95,6 +96,8 @@ class NotificationEndpoint extends Endpoint {
     if (authUserId == null) {
       throw AuthErrors.loginRequiredFirst();
     }
+
+    NotificationTestGuard.ensureEnabled(session.serverpod.runMode);
 
     final installations = await UserDeviceInstallation.db.find(
       session,
