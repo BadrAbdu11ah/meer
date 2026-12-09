@@ -112,20 +112,65 @@ class ImageEndpoint extends Endpoint {
       throw ImageErrors.invalidPath();
     }
 
-    final verified = await session.storage.verifyUpload(
-      storageId: _storageId,
-      path: filePath,
-    );
+    return _verifyAndResolveProductImageUrl(session, filePath);
+  }
 
-    if (!verified) {
+  Future<String> _verifyAndResolveProductImageUrl(
+    Session session,
+    String filePath,
+  ) async {
+    var uploadVerified = false;
+
+    try {
+      final verified = await session.storage.verifyUpload(
+        storageId: _storageId,
+        path: filePath,
+      );
+      if (!verified) {
+        throw ImageErrors.uploadVerificationFailed();
+      }
+      uploadVerified = true;
+
+      final file = await session.storage.statFile(
+        storageId: _storageId,
+        path: filePath,
+      );
+      if (file.size > _maxFileSizeBytes) {
+        await session.storage.deleteFile(
+          storageId: _storageId,
+          path: filePath,
+        );
+        uploadVerified = false;
+        throw ImageErrors.tooLarge();
+      }
+
+      final url = await session.storage.publicDownloadUrl(
+        storageId: _storageId,
+        path: filePath,
+      );
+
+      return url.toString();
+    } on CloudStorageException catch (error) {
+      if (uploadVerified) {
+        try {
+          await session.storage.deleteFile(
+            storageId: _storageId,
+            path: filePath,
+          );
+        } on CloudStorageException catch (cleanupError) {
+          session.log(
+            'Failed to clean up product image after storage error: '
+            '$cleanupError',
+            level: LogLevel.error,
+          );
+        }
+      }
+
+      session.log(
+        'Product image storage verification failed: $error',
+        level: LogLevel.error,
+      );
       throw ImageErrors.uploadVerificationFailed();
     }
-
-    final url = await session.storage.publicDownloadUrl(
-      storageId: _storageId,
-      path: filePath,
-    );
-
-    return url.toString();
   }
 }
