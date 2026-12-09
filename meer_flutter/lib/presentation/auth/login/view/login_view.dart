@@ -35,15 +35,11 @@ class LoginView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // // شعار أو اسم التطبيق
-                Logo(
-                  title: 'مير',
-                  colors: colors,
-                ),
+                const Logo(),
                 const SizedBox(height: 8),
                 // // الوصف القصير لمشروع مير
                 Description(
                   colors: colors,
-                  title: 'سوق الأسر المنتجة والمناديب',
                 ),
                 const SizedBox(height: 40),
 

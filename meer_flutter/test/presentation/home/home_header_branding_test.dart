@@ -6,7 +6,7 @@ import 'package:meer_flutter/presentation/home/bloc/home_bloc.dart';
 import 'package:meer_flutter/presentation/home/screen/widgets/home_header.dart';
 
 void main() {
-  testWidgets('home header displays ordinary Meer brand text', (
+  testWidgets('home header displays the Meer logo and brand text', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -19,6 +19,18 @@ void main() {
     );
 
     expect(find.text('مير'), findsOneWidget);
+    expect(find.text('سوق الأسر المنتجة'), findsOneWidget);
+
+    final logoFinder = find.byWidgetPredicate(
+      (widget) {
+        if (widget is! Image) return false;
+        final image = widget.image;
+        return image is AssetImage &&
+            image.assetName == 'assets/images/meer_logo.png';
+      },
+    );
+    expect(logoFinder, findsOneWidget);
+    expect(tester.widget<Image>(logoFinder).semanticLabel, 'شعار مير');
   });
 }
 
