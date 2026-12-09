@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/core/class/failure.dart';
+import 'package:meer_flutter/core/error/error_mapper.dart';
 import 'package:meer_flutter/repository/chat_repository.dart';
 
 part 'chat_event.dart';
@@ -246,11 +247,16 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       final current = _currentLoaded() ?? loaded;
       final pending = _takePendingMessages();
       _isLoadingOlder = false;
+      final failure = mapErrorToFailure(
+        error,
+        fallbackMessage: 'تعذر تحميل الرسائل الأقدم. حاول مرة أخرى.',
+        stackTrace: stackTrace,
+      );
       emit(
         current.copyWith(
           messages: _mergeMessages([...current.messages, ...pending]),
           isLoadingOlder: false,
-          error: 'تعذر تحميل الرسائل الأقدم.',
+          error: failure.message,
         ),
       );
     } finally {
@@ -296,12 +302,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       final current = _currentLoaded() ?? loaded;
       result.fold(
         (failure) {
-          emit(
-            current.copyWith(
-              isSending: false,
-              error: failure.message,
-            ),
-          );
+          _emitFailureToLoaded(current, failure, emit);
         },
         (message) {
           _knownMessageKeys.add(_messageKey(message));
@@ -318,12 +319,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       addError(error, stackTrace);
       if (generation != _loadGeneration || emit.isDone) return;
       final current = _currentLoaded() ?? loaded;
-      emit(
-        current.copyWith(
-          isSending: false,
-          error: 'تعذر إرسال الرسالة.',
-        ),
+      final failure = mapErrorToFailure(
+        error,
+        fallbackMessage: 'تعذر إرسال الرسالة. حاول مرة أخرى.',
+        stackTrace: stackTrace,
       );
+      _emitFailureToLoaded(current, failure, emit);
     } finally {
       if (generation == _loadGeneration) {
         _isSending = false;
@@ -422,15 +423,65 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   ) {
     if (event.generation != _loadGeneration) return;
     addError(event.error, event.stackTrace);
-    final message = event.error is Failure
-        ? (event.error as Failure).message
-        : 'انقطع الاتصال بتحديثات المحادثة: ${event.error}';
+    final failure = event.error is Failure
+        ? event.error as Failure
+        : mapErrorToFailure(
+            event.error,
+            fallbackMessage: 'انقطع الاتصال',
+            stackTrace: event.stackTrace,
+          );
+    if (failure.code == 'CHAT_CLOSED') {
+      _pendingClosedEventReceived = true;
+      final loaded = _currentLoaded();
+      if (loaded == null) {
+        _pendingStreamError = failure.message;
+      } else {
+        _emitClosedFailure(loaded, failure, emit);
+      }
+      return;
+    }
+
+    const message = 'انقطع الاتصال';
     final loaded = _currentLoaded();
     if (loaded == null) {
       _pendingStreamError = message;
     } else {
       emit(loaded.copyWith(error: message));
     }
+  }
+
+  void _emitFailureToLoaded(
+    ChatLoaded loaded,
+    Failure failure,
+    Emitter<ChatState> emit,
+  ) {
+    if (failure.code == 'CHAT_CLOSED') {
+      _pendingClosedEventReceived = true;
+      _emitClosedFailure(loaded, failure, emit);
+      return;
+    }
+
+    emit(
+      loaded.copyWith(
+        isSending: false,
+        error: failure.message,
+      ),
+    );
+  }
+
+  void _emitClosedFailure(
+    ChatLoaded loaded,
+    Failure failure,
+    Emitter<ChatState> emit,
+  ) {
+    emit(
+      loaded.copyWith(
+        conversation: loaded.conversation.copyWith(status: 'closed'),
+        isClosed: true,
+        isSending: false,
+        error: failure.message,
+      ),
+    );
   }
 
   List<ChatMessage> _takePendingMessages() {

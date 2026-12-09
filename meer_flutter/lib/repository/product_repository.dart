@@ -2,9 +2,31 @@ import 'package:fpdart/fpdart.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/class/failure.dart';
+import 'package:meer_flutter/core/error/error_mapper.dart';
 
 class ProductRepository {
-  ProductRepository();
+  ProductRepository({
+    Future<bool> Function(int productId)? deleteProductCall,
+    Future<bool> Function(int productId, bool isAvailable)?
+    toggleProductAvailabilityCall,
+  }) : _deleteProductCall = deleteProductCall ?? _deleteProductOnServer,
+       _toggleProductAvailabilityCall =
+           toggleProductAvailabilityCall ?? _toggleProductAvailabilityOnServer;
+
+  final Future<bool> Function(int productId) _deleteProductCall;
+  final Future<bool> Function(int productId, bool isAvailable)
+  _toggleProductAvailabilityCall;
+
+  static Future<bool> _deleteProductOnServer(int productId) {
+    return client.product.deleteProduct(productId);
+  }
+
+  static Future<bool> _toggleProductAvailabilityOnServer(
+    int productId,
+    bool isAvailable,
+  ) {
+    return client.product.toggleProductAvailability(productId, isAvailable);
+  }
 
   // 1.
   /// إضافة منتج جديد للأسرة المنتجة الحالية.
@@ -17,9 +39,13 @@ class ProductRepository {
       );
 
       return Right(insertedProduct);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure('تعذر إضافة المنتج: ${e.toString()}'),
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر إضافة المنتج. حاول مرة أخرى.',
+          stackTrace: stackTrace,
+        ),
       );
     }
   }
@@ -41,9 +67,13 @@ class ProductRepository {
       );
 
       return Right(updatedProduct);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure('تعذر تعديل المنتج: ${e.toString()}'),
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر تعديل المنتج. حاول مرة أخرى.',
+          stackTrace: stackTrace,
+        ),
       );
     }
   }
@@ -54,9 +84,7 @@ class ProductRepository {
     int productId,
   ) async {
     try {
-      final success = await client.product.deleteProduct(
-        productId,
-      );
+      final success = await _deleteProductCall(productId);
 
       if (!success) {
         return Left(
@@ -65,9 +93,13 @@ class ProductRepository {
       }
 
       return Right(success);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure('تعذر حذف المنتج: ${e.toString()}'),
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر حذف المنتج. حاول مرة أخرى.',
+          stackTrace: stackTrace,
+        ),
       );
     }
   }
@@ -81,9 +113,13 @@ class ProductRepository {
       final products = await client.product.getAllAvailableProducts(city);
 
       return Right(products);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure('تعذر تحميل المنتجات: ${e.toString()}'),
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر تحميل المنتجات. حاول مرة أخرى.',
+          stackTrace: stackTrace,
+        ),
       );
     }
   }
@@ -99,10 +135,12 @@ class ProductRepository {
       );
 
       return Right(products);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure(
-          'تعذر تحميل منتجات الأسرة المنتجة: ${e.toString()}',
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر تحميل منتجات الأسرة المنتجة. حاول مرة أخرى.',
+          stackTrace: stackTrace,
         ),
       );
     }
@@ -116,10 +154,12 @@ class ProductRepository {
       final products = await client.product.getMyProducts();
 
       return Right(products);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure(
-          'تعذر تحميل منتجات متجرك: ${e.toString()}',
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر تحميل منتجات متجرك. حاول مرة أخرى.',
+          stackTrace: stackTrace,
         ),
       );
     }
@@ -132,7 +172,7 @@ class ProductRepository {
     required bool isAvailable,
   }) async {
     try {
-      final success = await client.product.toggleProductAvailability(
+      final success = await _toggleProductAvailabilityCall(
         productId,
         isAvailable,
       );
@@ -144,10 +184,12 @@ class ProductRepository {
       }
 
       return Right(success);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure(
-          'تعذر تحديث حالة توفر المنتج: ${e.toString()}',
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر تحديث حالة توفر المنتج. حاول مرة أخرى.',
+          stackTrace: stackTrace,
         ),
       );
     }

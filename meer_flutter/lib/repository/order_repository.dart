@@ -2,8 +2,45 @@ import 'package:fpdart/fpdart.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/class/failure.dart';
+import 'package:meer_flutter/core/error/error_mapper.dart';
 
 class OrderRepository {
+  OrderRepository({
+    Future<OrderInfo> Function(
+      List<OrderItemRequest> items,
+      String? deliveryAddress,
+      double? deliveryLatitude,
+      double? deliveryLongitude,
+      String fulfillmentMethod,
+    )?
+    createOrderCall,
+  }) : _createOrderCall = createOrderCall ?? _createOrderOnServer;
+
+  final Future<OrderInfo> Function(
+    List<OrderItemRequest> items,
+    String? deliveryAddress,
+    double? deliveryLatitude,
+    double? deliveryLongitude,
+    String fulfillmentMethod,
+  )
+  _createOrderCall;
+
+  static Future<OrderInfo> _createOrderOnServer(
+    List<OrderItemRequest> items,
+    String? deliveryAddress,
+    double? deliveryLatitude,
+    double? deliveryLongitude,
+    String fulfillmentMethod,
+  ) {
+    return client.order.createOrder(
+      items,
+      deliveryAddress,
+      deliveryLatitude,
+      deliveryLongitude,
+      fulfillmentMethod,
+    );
+  }
+
   /// إنشاء طلب جديد للمشتري الحالي.
   Future<Either<Failure, OrderInfo>> createOrder({
     required List<OrderItemRequest> items,
@@ -15,7 +52,7 @@ class OrderRepository {
     try {
       final isDelivery = fulfillmentMethod == 'delivery';
 
-      final order = await client.order.createOrder(
+      final order = await _createOrderCall(
         items,
         isDelivery ? deliveryAddress : null,
         isDelivery ? deliveryLatitude : null,
@@ -24,10 +61,12 @@ class OrderRepository {
       );
 
       return Right(order);
-    } catch (error) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure(
-          'تعذر إنشاء الطلب: ${error.toString()}',
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر إنشاء الطلب. حاول مرة أخرى.',
+          stackTrace: stackTrace,
         ),
       );
     }
@@ -39,10 +78,12 @@ class OrderRepository {
       final orders = await client.order.getMyCustomerOrders();
 
       return Right(orders);
-    } catch (error) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure(
-          'تعذر تحميل طلباتك: ${error.toString()}',
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر تحميل طلباتك. حاول مرة أخرى.',
+          stackTrace: stackTrace,
         ),
       );
     }
@@ -54,10 +95,12 @@ class OrderRepository {
       final orders = await client.order.getMySellerOrders();
 
       return Right(orders);
-    } catch (error) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure(
-          'تعذر تحميل الطلبات الواردة: ${error.toString()}',
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر تحميل الطلبات الواردة. حاول مرة أخرى.',
+          stackTrace: stackTrace,
         ),
       );
     }
@@ -75,10 +118,12 @@ class OrderRepository {
       );
 
       return Right(presentation);
-    } catch (error) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure(
-          'تعذر تحميل تفاصيل الطلب: ${error.toString()}',
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر تحميل تفاصيل الطلب. حاول مرة أخرى.',
+          stackTrace: stackTrace,
         ),
       );
     }
@@ -150,10 +195,12 @@ class OrderRepository {
       }
 
       return const Right(true);
-    } catch (error) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure(
-          '$failureMessage ${error.toString()}',
+        mapErrorToFailure(
+          error,
+          fallbackMessage: '$failureMessage حاول مرة أخرى.',
+          stackTrace: stackTrace,
         ),
       );
     }

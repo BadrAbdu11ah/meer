@@ -47,7 +47,9 @@ class NotificationRegistrationService {
         .listen(
           _handleInstallationRegistered,
           onError: (Object error) {
-            debugPrint('Notification registration stream error: $error');
+            if (kDebugMode) {
+              debugPrint('Notification registration stream error: $error');
+            }
           },
         );
 
@@ -111,8 +113,10 @@ class NotificationRegistrationService {
       // 3. طلب الإذن وتسجيل الجهاز.
       await enableNotifications();
     } catch (error, stackTrace) {
-      debugPrint('Automatic notification activation failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
+      if (kDebugMode) {
+        debugPrint('Automatic notification activation failed: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      }
     } finally {
       _automaticActivationInProgress = false;
     }
@@ -157,7 +161,9 @@ class NotificationRegistrationService {
       // يطلب من Firebase إصدار حدث التسجيل بالمعرّف الحالي.
       await _notificationService.refreshRegistrationIfPermitted();
     } catch (error) {
-      debugPrint('Failed to refresh Firebase registration: $error');
+      if (kDebugMode) {
+        debugPrint('Failed to refresh Firebase registration: $error');
+      }
     }
   }
 
@@ -215,8 +221,10 @@ class NotificationRegistrationService {
         platform: platform,
       );
     } catch (error, stackTrace) {
-      debugPrint('Failed to sync notification installation: $error');
-      debugPrintStack(stackTrace: stackTrace);
+      if (kDebugMode) {
+        debugPrint('Failed to sync notification installation: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      }
     }
   }
 

@@ -2,6 +2,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/class/failure.dart';
+import 'package:meer_flutter/core/error/error_mapper.dart';
 import 'package:meer_flutter/repository/local/city_local_repository.dart';
 
 class SearchRepository {
@@ -27,10 +28,12 @@ class SearchRepository {
       );
 
       return Right(products);
-    } catch (error) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure(
-          'تعذر البحث عن المنتجات: ${error.toString()}',
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر البحث عن المنتجات. حاول مرة أخرى.',
+          stackTrace: stackTrace,
         ),
       );
     }

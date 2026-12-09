@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meer_flutter/client.dart';
@@ -37,8 +38,10 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
         );
     } catch (error, stackTrace) {
-      debugPrint('Test notification failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
+      if (kDebugMode) {
+        debugPrint('Test notification failed: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      }
 
       if (!mounted) return;
 

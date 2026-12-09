@@ -2,6 +2,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/class/failure.dart';
+import 'package:meer_flutter/core/error/error_mapper.dart';
 import 'package:meer_flutter/presentation/cart/models/cart_item.dart';
 
 class CartRepository {
@@ -10,9 +11,13 @@ class CartRepository {
     try {
       final items = await _fetchCartItems();
       return Right(items);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure('تعذر تحميل السلة: ${e.toString()}'),
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر تحميل السلة. حاول مرة أخرى.',
+          stackTrace: stackTrace,
+        ),
       );
     }
   }
@@ -30,9 +35,13 @@ class CartRepository {
 
       final items = await _fetchCartItems();
       return Right(items);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure('تعذر إضافة المنتج إلى السلة: ${e.toString()}'),
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر إضافة المنتج إلى السلة. حاول مرة أخرى.',
+          stackTrace: stackTrace,
+        ),
       );
     }
   }
@@ -58,9 +67,13 @@ class CartRepository {
 
       final items = await _fetchCartItems();
       return Right(items);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure('تعذر تحديث كمية المنتج: ${e.toString()}'),
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر تحديث كمية المنتج. حاول مرة أخرى.',
+          stackTrace: stackTrace,
+        ),
       );
     }
   }
@@ -78,9 +91,13 @@ class CartRepository {
 
       final items = await _fetchCartItems();
       return Right(items);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure('تعذر حذف المنتج من السلة: ${e.toString()}'),
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر حذف المنتج من السلة. حاول مرة أخرى.',
+          stackTrace: stackTrace,
+        ),
       );
     }
   }
@@ -92,9 +109,13 @@ class CartRepository {
 
       final items = await _fetchCartItems();
       return Right(items);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure('تعذر إفراغ السلة: ${e.toString()}'),
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر إفراغ السلة. حاول مرة أخرى.',
+          stackTrace: stackTrace,
+        ),
       );
     }
   }

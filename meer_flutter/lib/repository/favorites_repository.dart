@@ -2,6 +2,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/class/failure.dart';
+import 'package:meer_flutter/core/error/error_mapper.dart';
 
 class FavoritesRepository {
   // 1.
@@ -10,9 +11,13 @@ class FavoritesRepository {
     try {
       final products = await client.favorite.getMyFavorites();
       return Right(products);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure('تعذر تحميل المفضلة: ${e.toString()}'),
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر تحميل المفضلة. حاول مرة أخرى.',
+          stackTrace: stackTrace,
+        ),
       );
     }
   }
@@ -41,9 +46,13 @@ class FavoritesRepository {
 
       final products = await client.favorite.getMyFavorites();
       return Right(products);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure('تعذرت إضافة المنتج: ${e.toString()}'),
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذرت إضافة المنتج إلى المفضلة. حاول مرة أخرى.',
+          stackTrace: stackTrace,
+        ),
       );
     }
   }
@@ -66,9 +75,13 @@ class FavoritesRepository {
 
       final products = await client.favorite.getMyFavorites();
       return Right(products);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure('تعذرت إزالة المنتج: ${e.toString()}'),
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذرت إزالة المنتج من المفضلة. حاول مرة أخرى.',
+          stackTrace: stackTrace,
+        ),
       );
     }
   }
@@ -81,9 +94,13 @@ class FavoritesRepository {
 
       final products = await client.favorite.getMyFavorites();
       return Right(products);
-    } catch (e) {
+    } catch (error, stackTrace) {
       return Left(
-        ServerFailure('تعذر إفراغ المفضلة: ${e.toString()}'),
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر إفراغ المفضلة. حاول مرة أخرى.',
+          stackTrace: stackTrace,
+        ),
       );
     }
   }

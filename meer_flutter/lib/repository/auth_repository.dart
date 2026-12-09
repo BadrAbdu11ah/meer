@@ -3,6 +3,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/class/failure.dart';
+import 'package:meer_flutter/core/error/error_mapper.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 /// العملية التي حدث فيها الخطأ، لاختيار الرسالة العامة المناسبة.
@@ -10,47 +11,76 @@ enum AuthAction { googleSignIn, sendOtp, verifyOtp, linkPhone }
 
 /// يحوّل أي خطأ في عمليات المصادقة إلى رسالة عربية آمنة للمستخدم.
 ///
-/// - أخطاء الخادم المعروفة ([MeerException]) تُترجم حسب `code` فقط.
+/// - أخطاء المصادقة المعروفة تُحافظ على رسائلها الآمنة ورموزها.
 /// - أخطاء الشبكة تظهر كمشكلة اتصال.
 /// - أي شيء آخر (بما فيه رمز غير معروف) يظهر كرسالة عامة، ولا يُعرض نص
 ///   الاستثناء أو رسالة الخادم للمستخدم أبدًا.
 @visibleForTesting
-Failure mapAuthError(Object error, AuthAction action) {
+Failure mapAuthError(
+  Object error,
+  AuthAction action, {
+  StackTrace? stackTrace,
+}) {
+  if (error is Failure) return error;
+
   if (error is MeerException) {
-    final known = switch (error.code) {
-      'OTP_RATE_LIMITED' => const AuthFailure(
+    final knownMessage = switch (error.code) {
+      'OTP_RATE_LIMITED' =>
         'محاولات كثيرة. يرجى الانتظار قليلًا ثم المحاولة مرة أخرى.',
-      ),
-      'INVALID_PHONE_OTP' => const AuthFailure(
-        'رمز التحقق غير صحيح أو انتهت صلاحيته.',
-      ),
-      'INVALID_PHONE_FORMAT' => const AuthFailure(
-        'صيغة رقم الهاتف غير صحيحة.',
-      ),
-      'PHONE_ALREADY_IN_USE' => const AuthFailure(
-        'رقم الهاتف مرتبط بحساب آخر.',
-      ),
-      'ACCOUNT_ALREADY_HAS_PHONE' => const AuthFailure(
+      'INVALID_PHONE_OTP' => 'رمز التحقق غير صحيح أو انتهت صلاحيته.',
+      'INVALID_PHONE_FORMAT' => 'صيغة رقم الهاتف غير صحيحة.',
+      'PHONE_ALREADY_IN_USE' => 'رقم الهاتف مرتبط بحساب آخر.',
+      'ACCOUNT_ALREADY_HAS_PHONE' =>
         'هذا الحساب مرتبط برقم هاتف آخر، ولا يمكن تغييره من هنا.',
-      ),
       _ => null,
     };
 
-    if (known != null) return known;
-  }
+    if (knownMessage != null) {
+      return AuthFailure(knownMessage, code: error.code);
+    }
 
-  if (error is ServerpodClientNetworkException) {
-    return const OfflineFailure(
-      'تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.',
+    if (const {
+      'AUTHENTICATION_REQUIRED',
+      'AUTH_USER_PROFILE_NOT_FOUND',
+      'AUTH_ACCOUNT_BLOCKED',
+      'PHONE_ACCOUNT_LINK_REQUIRED',
+    }.contains(error.code)) {
+      final message = error.message.trim();
+      return AuthFailure(
+        message.isEmpty ? _fallbackMessage(action) : message,
+        code: error.code,
+      );
+    }
+
+    logErrorForDebug(error, stackTrace);
+    return ServerFailure(
+      _fallbackMessage(action),
+      code: error.code,
     );
   }
 
-  return ServerFailure(switch (action) {
+  final mapped = mapErrorToFailure(
+    error,
+    fallbackMessage: _fallbackMessage(action),
+    stackTrace: stackTrace,
+  );
+  if (mapped is OfflineFailure) {
+    return mapped;
+  }
+
+  return ServerFailure(
+    _fallbackMessage(action),
+    code: mapped.code,
+  );
+}
+
+String _fallbackMessage(AuthAction action) {
+  return switch (action) {
     AuthAction.googleSignIn => 'تعذر تسجيل الدخول. حاول مرة أخرى.',
     AuthAction.sendOtp => smsSendFailedMessage,
     AuthAction.verifyOtp => 'تعذر إتمام تسجيل الدخول. حاول مرة أخرى.',
     AuthAction.linkPhone => 'تعذر توثيق رقم الهاتف. حاول مرة أخرى.',
-  });
+  };
 }
 
 /// الخادم قبِل الطلب لكن مزود الرسائل لم يؤكد الإرسال. الرقم نفسه سليم،
@@ -81,8 +111,10 @@ class AuthRepository {
       return const Left(
         AuthFailure('فشل تسجيل الدخول أو تم إلغاؤه'),
       );
-    } catch (e) {
-      return Left(mapAuthError(e, AuthAction.googleSignIn));
+    } catch (error, stackTrace) {
+      return Left(
+        mapAuthError(error, AuthAction.googleSignIn, stackTrace: stackTrace),
+      );
     } finally {
       googleController?.dispose();
     }
@@ -101,8 +133,10 @@ class AuthRepository {
       // الرقم غير الصالح وتجاوز الحدود يصلان كـ MeerException، فالقيمة false
       // تعني فشل مزود الرسائل فقط.
       return const Left(ServerFailure(smsSendFailedMessage));
-    } catch (e) {
-      return Left(mapAuthError(e, AuthAction.sendOtp));
+    } catch (error, stackTrace) {
+      return Left(
+        mapAuthError(error, AuthAction.sendOtp, stackTrace: stackTrace),
+      );
     }
   }
 
@@ -117,8 +151,10 @@ class AuthRepository {
       );
 
       return Right(profile);
-    } catch (e) {
-      return Left(mapAuthError(e, AuthAction.linkPhone));
+    } catch (error, stackTrace) {
+      return Left(
+        mapAuthError(error, AuthAction.linkPhone, stackTrace: stackTrace),
+      );
     }
   }
 
@@ -148,8 +184,10 @@ class AuthRepository {
       final appUser = await client.appAuth.syncCurrentUser();
 
       return Right(appUser);
-    } catch (e) {
-      return Left(mapAuthError(e, AuthAction.verifyOtp));
+    } catch (error, stackTrace) {
+      return Left(
+        mapAuthError(error, AuthAction.verifyOtp, stackTrace: stackTrace),
+      );
     }
   }
 }
