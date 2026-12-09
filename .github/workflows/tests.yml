@@ -20,7 +20,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.44.4'
+          flutter-version: '3.47.6'
 
       # The test config uses an embedded PostgreSQL instance.
       # Cache its binaries between workflow runs.
