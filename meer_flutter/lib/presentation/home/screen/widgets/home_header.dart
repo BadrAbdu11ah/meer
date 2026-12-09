@@ -31,14 +31,17 @@ class HomeHeader extends StatelessWidget {
               Container(
                 width: 48,
                 height: 48,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: colors.primaryContainer,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(15),
                 ),
-                child: Icon(
-                  Icons.storefront_rounded,
-                  color: colors.onPrimaryContainer,
-                  size: 27,
+                child: Image.asset(
+                  'assets/images/meer_logo.png',
+                  width: 32,
+                  height: 32,
+                  fit: BoxFit.contain,
+                  semanticLabel: 'شعار مير',
                 ),
               ),
 

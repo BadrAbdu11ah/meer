@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 
 class Description extends StatelessWidget {
-  final String title;
   final ColorScheme colors;
 
-  const Description({super.key, required this.colors, required this.title});
+  const Description({super.key, required this.colors});
 
   @override
   Widget build(BuildContext context) {
     return Text(
-      'سوق الأسر المنتجة والمناديب',
+      'سوق الأسر المنتجة',
       style: TextStyle(
         fontSize: 16,
         color: colors.onSurfaceVariant,

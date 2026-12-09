@@ -1,20 +1,24 @@
 import 'package:flutter/material.dart';
 
 class Logo extends StatelessWidget {
-  final String title;
-  final ColorScheme colors;
-  const Logo({super.key, required this.title, required this.colors});
+  const Logo({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontSize: 52,
-        fontWeight: FontWeight.bold,
-        color: colors.primary,
-      ),
-      textAlign: TextAlign.center,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 88,
+          height: 88,
+          child: Image.asset(
+            'assets/images/meer_logo.png',
+            fit: BoxFit.contain,
+            semanticLabel: 'شعار مير',
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
     );
   }
 }
