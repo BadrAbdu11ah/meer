@@ -197,7 +197,9 @@ class _AccountScreenState extends State<AccountScreen> {
 
                       onSignOut: signOut,
                       onEnableNotifications: enableNotifications,
-                      onSendTestNotification: sendTestNotification,
+                      onSendTestNotification: kDebugMode
+                          ? sendTestNotification
+                          : null,
 
                       onStartSelling: () async {
                         await Navigator.pushNamed(

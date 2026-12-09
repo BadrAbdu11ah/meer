@@ -10,4 +10,9 @@ class NotificationErrors {
     code: 'NOTIFICATION_UNSUPPORTED_PLATFORM',
     message: 'منصة الجهاز غير مدعومة.',
   );
+
+  static MeerException testNotificationsDisabled() => MeerException(
+    code: 'NOTIFICATION_TEST_DISABLED',
+    message: 'الإشعارات التجريبية متاحة في بيئة التطوير فقط.',
+  );
 }
