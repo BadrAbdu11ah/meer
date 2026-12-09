@@ -51,7 +51,7 @@ class AccountView extends StatelessWidget {
         const SizedBox(height: 28),
 
         Text(
-          isSeller ? 'إدارة متجرك' : 'البيع في مِيْر',
+          isSeller ? 'إدارة متجرك' : 'البيع في مير',
           style: theme.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.bold,
           ),

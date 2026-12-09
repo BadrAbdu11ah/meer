@@ -17,9 +17,9 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _localNotifications;
 
   static const String _channelId = 'meer_orders_channel';
-  static const String _channelName = 'طلبات مِيْر';
+  static const String _channelName = 'طلبات مير';
   static const String _channelDescription =
-      'إشعارات الطلبات وتحديث حالتها في مِيْر';
+      'إشعارات الطلبات وتحديث حالتها في مير';
 
   final StreamController<String> _installationIdsController =
       StreamController<String>.broadcast();
@@ -276,7 +276,7 @@ class NotificationService {
 
     await _showLocalNotification(
       id: _notificationId(message),
-      title: title ?? 'مِيْر',
+      title: title ?? 'مير',
       body: body ?? '',
       payload: jsonEncode(message.data),
     );

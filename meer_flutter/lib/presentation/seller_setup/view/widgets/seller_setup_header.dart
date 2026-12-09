@@ -22,7 +22,7 @@ class SellerSetupHeader extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          isEditing ? 'بيانات الأسرة المنتجة' : 'ابدأ البيع في مِيْر',
+          isEditing ? 'بيانات الأسرة المنتجة' : 'ابدأ البيع في مير',
           textAlign: TextAlign.center,
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.bold,

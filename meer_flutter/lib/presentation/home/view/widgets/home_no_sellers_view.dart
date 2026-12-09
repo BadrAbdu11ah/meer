@@ -45,7 +45,7 @@ class HomeNoSellersView extends StatelessWidget {
               const SizedBox(height: 24),
 
               Text(
-                'لم ينضم بائعون إلى مِيْر في $cityName بعد!',
+                'لم ينضم بائعون إلى مير في $cityName بعد!',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
