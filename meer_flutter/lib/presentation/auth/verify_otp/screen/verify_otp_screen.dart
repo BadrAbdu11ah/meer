@@ -30,7 +30,7 @@ class VerifyOtpScreen extends StatelessWidget {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                    'أهلاً بك في تطبيق مــيــر',
+                    'أهلاً بك في تطبيق مير',
                     style: TextStyle(color: colors.onPrimaryContainer),
                   ),
                   backgroundColor: colors.primaryContainer,

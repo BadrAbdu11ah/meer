@@ -49,7 +49,7 @@ class CheckoutSuccessView extends StatelessWidget {
                     Text(
                       isPickup
                           ? 'سيظهر عنوان الاستلام في تفاصيل طلبك بعد قبول الأسرة للطلب.'
-                          : 'يمكنك متابعة حالة التوصيل من طلباتك داخل مِيْر.',
+                          : 'يمكنك متابعة حالة التوصيل من طلباتك داخل مير.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium,
                     ),

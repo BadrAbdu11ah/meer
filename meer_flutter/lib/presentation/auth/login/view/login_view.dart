@@ -36,7 +36,7 @@ class LoginView extends StatelessWidget {
               children: [
                 // // شعار أو اسم التطبيق
                 Logo(
-                  title: 'مـيــر',
+                  title: 'مير',
                   colors: colors,
                 ),
                 const SizedBox(height: 8),

@@ -129,7 +129,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       navigatorKey: appNavigatorKey,
       debugShowCheckedModeBanner: false,
-      title: 'مِيْر',
+      title: 'مير',
 
       // اللغة الافتراضية
       locale: const Locale('ar'),

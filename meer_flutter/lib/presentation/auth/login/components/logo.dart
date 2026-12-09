@@ -13,7 +13,6 @@ class Logo extends StatelessWidget {
         fontSize: 52,
         fontWeight: FontWeight.bold,
         color: colors.primary,
-        letterSpacing: 2,
       ),
       textAlign: TextAlign.center,
     );

@@ -36,7 +36,7 @@ class SellerProfileSection extends StatelessWidget {
             textInputAction: TextInputAction.next,
             decoration: const InputDecoration(
               labelText: 'اسم الأسرة أو المتجر',
-              hintText: 'مثال: أكلات أسرة مِيْر',
+              hintText: 'مثال: أكلات أسرة مير',
               prefixIcon: Icon(Icons.store_outlined),
               border: OutlineInputBorder(),
             ),

@@ -27,7 +27,7 @@ class HomeHeader extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
           child: Row(
             children: [
-              // هوية مِيْر.
+              // هوية مير.
               Container(
                 width: 48,
                 height: 48,
@@ -49,7 +49,7 @@ class HomeHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'مِيـــــر',
+                      'مير',
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                         height: 1.2,
