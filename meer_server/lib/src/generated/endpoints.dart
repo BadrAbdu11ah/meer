@@ -953,6 +953,16 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<_ibpct1hm.MeerCity>(),
               nullable: false,
             ),
+            'limit': _is.ParameterDescription(
+              name: 'limit',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'offset': _is.ParameterDescription(
+              name: 'offset',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
           },
           call:
               (
@@ -962,6 +972,8 @@ class Endpoints extends _is.EndpointDispatch {
                   .getAllAvailableProducts(
                     session,
                     params['city'],
+                    limit: params['limit'],
+                    offset: params['offset'],
                   ),
         ),
         'getProductsBySeller': _is.MethodConnector(
@@ -969,6 +981,16 @@ class Endpoints extends _is.EndpointDispatch {
           params: {
             'sellerId': _is.ParameterDescription(
               name: 'sellerId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'limit': _is.ParameterDescription(
+              name: 'limit',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'offset': _is.ParameterDescription(
+              name: 'offset',
               type: _is.getType<int>(),
               nullable: false,
             ),
@@ -981,17 +1003,34 @@ class Endpoints extends _is.EndpointDispatch {
                   .getProductsBySeller(
                     session,
                     params['sellerId'],
+                    limit: params['limit'],
+                    offset: params['offset'],
                   ),
         ),
         'getMyProducts': _is.MethodConnector(
           name: 'getMyProducts',
-          params: {},
+          params: {
+            'limit': _is.ParameterDescription(
+              name: 'limit',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'offset': _is.ParameterDescription(
+              name: 'offset',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
           call:
               (
                 _is.Session session,
                 Map<String, dynamic> params,
               ) async => (endpoints['product'] as _im5j1753.ProductEndpoint)
-                  .getMyProducts(session),
+                  .getMyProducts(
+                    session,
+                    limit: params['limit'],
+                    offset: params['offset'],
+                  ),
         ),
         'toggleProductAvailability': _is.MethodConnector(
           name: 'toggleProductAvailability',
@@ -1031,6 +1070,16 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<_ibpct1hm.MeerCity>(),
               nullable: false,
             ),
+            'limit': _is.ParameterDescription(
+              name: 'limit',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'offset': _is.ParameterDescription(
+              name: 'offset',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
           },
           call:
               (
@@ -1041,6 +1090,8 @@ class Endpoints extends _is.EndpointDispatch {
                     session,
                     params['search'],
                     params['city'],
+                    limit: params['limit'],
+                    offset: params['offset'],
                   ),
         ),
         'updateProduct': _is.MethodConnector(

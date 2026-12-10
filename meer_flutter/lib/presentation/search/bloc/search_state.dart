@@ -14,5 +14,8 @@ abstract class SearchState with _$SearchState {
   const factory SearchState({
     @Default(SearchStatus.initial()) SearchStatus status,
     @Default([]) List<ProductPresentation> searchResults,
+    @Default(false) bool hasMore,
+    @Default(false) bool isLoadingMore,
+    String? error,
   }) = _SearchState;
 }

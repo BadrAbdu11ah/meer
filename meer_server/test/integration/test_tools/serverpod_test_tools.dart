@@ -39,8 +39,11 @@ import 'package:meer_server/src/generated/model/order_item_request.dart'
 import 'package:meer_server/src/generated/model/order_presentation.dart'
     as _is56wy8u;
 import 'package:meer_server/src/generated/model/product.dart' as _iq8dxf2n;
+import 'package:meer_server/src/generated/model/product_page.dart' as _iswxqvvb;
 import 'package:meer_server/src/generated/model/product_presentation.dart'
     as _ik2srkvq;
+import 'package:meer_server/src/generated/model/product_presentation_page.dart'
+    as _iurr6zad;
 import 'package:meer_server/src/generated/model/seller_public_info.dart'
     as _ilv77xsv;
 import 'package:serverpod/serverpod.dart' as _is;
@@ -1665,10 +1668,12 @@ class _ProductEndpoint {
     });
   }
 
-  _ida.Future<List<_ik2srkvq.ProductPresentation>> getAllAvailableProducts(
+  _ida.Future<_iurr6zad.ProductPresentationPage> getAllAvailableProducts(
     _ist.TestSessionBuilder sessionBuilder,
-    _ibpct1hm.MeerCity city,
-  ) async {
+    _ibpct1hm.MeerCity city, {
+    required int limit,
+    required int offset,
+  }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
           (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
@@ -1680,7 +1685,11 @@ class _ProductEndpoint {
           createSessionCallback: (_) => _localUniqueSession,
           endpointPath: 'product',
           methodName: 'getAllAvailableProducts',
-          parameters: _ist.testObjectToJson({'city': city}),
+          parameters: _ist.testObjectToJson({
+            'city': city,
+            'limit': limit,
+            'offset': offset,
+          }),
           serializationManager: _serializationManager,
         );
         var _localReturnValue =
@@ -1688,7 +1697,7 @@ class _ProductEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<List<_ik2srkvq.ProductPresentation>>);
+                as _ida.Future<_iurr6zad.ProductPresentationPage>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1696,10 +1705,12 @@ class _ProductEndpoint {
     });
   }
 
-  _ida.Future<List<_iq8dxf2n.Product>> getProductsBySeller(
+  _ida.Future<_iswxqvvb.ProductPage> getProductsBySeller(
     _ist.TestSessionBuilder sessionBuilder,
-    int sellerId,
-  ) async {
+    int sellerId, {
+    required int limit,
+    required int offset,
+  }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
           (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
@@ -1711,7 +1722,11 @@ class _ProductEndpoint {
           createSessionCallback: (_) => _localUniqueSession,
           endpointPath: 'product',
           methodName: 'getProductsBySeller',
-          parameters: _ist.testObjectToJson({'sellerId': sellerId}),
+          parameters: _ist.testObjectToJson({
+            'sellerId': sellerId,
+            'limit': limit,
+            'offset': offset,
+          }),
           serializationManager: _serializationManager,
         );
         var _localReturnValue =
@@ -1719,7 +1734,7 @@ class _ProductEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<List<_iq8dxf2n.Product>>);
+                as _ida.Future<_iswxqvvb.ProductPage>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1727,9 +1742,11 @@ class _ProductEndpoint {
     });
   }
 
-  _ida.Future<List<_iq8dxf2n.Product>> getMyProducts(
-    _ist.TestSessionBuilder sessionBuilder,
-  ) async {
+  _ida.Future<_iswxqvvb.ProductPage> getMyProducts(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required int limit,
+    required int offset,
+  }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
           (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
@@ -1741,7 +1758,10 @@ class _ProductEndpoint {
           createSessionCallback: (_) => _localUniqueSession,
           endpointPath: 'product',
           methodName: 'getMyProducts',
-          parameters: _ist.testObjectToJson({}),
+          parameters: _ist.testObjectToJson({
+            'limit': limit,
+            'offset': offset,
+          }),
           serializationManager: _serializationManager,
         );
         var _localReturnValue =
@@ -1749,7 +1769,7 @@ class _ProductEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<List<_iq8dxf2n.Product>>);
+                as _ida.Future<_iswxqvvb.ProductPage>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1792,11 +1812,13 @@ class _ProductEndpoint {
     });
   }
 
-  _ida.Future<List<_ik2srkvq.ProductPresentation>> searchProducts(
+  _ida.Future<_iurr6zad.ProductPresentationPage> searchProducts(
     _ist.TestSessionBuilder sessionBuilder,
     String search,
-    _ibpct1hm.MeerCity city,
-  ) async {
+    _ibpct1hm.MeerCity city, {
+    required int limit,
+    required int offset,
+  }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
           (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
@@ -1811,6 +1833,8 @@ class _ProductEndpoint {
           parameters: _ist.testObjectToJson({
             'search': search,
             'city': city,
+            'limit': limit,
+            'offset': offset,
           }),
           serializationManager: _serializationManager,
         );
@@ -1819,7 +1843,7 @@ class _ProductEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<List<_ik2srkvq.ProductPresentation>>);
+                as _ida.Future<_iurr6zad.ProductPresentationPage>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

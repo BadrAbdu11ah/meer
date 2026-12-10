@@ -1,6 +1,16 @@
 import 'package:meer_server/src/generated/protocol.dart';
 
 class ProductErrors {
+  static MeerException invalidPageLimit() => MeerException(
+    code: 'PRODUCT_INVALID_PAGE_LIMIT',
+    message: 'حد الصفحة يجب أن يكون 1 على الأقل.',
+  );
+
+  static MeerException invalidPageOffset() => MeerException(
+    code: 'PRODUCT_INVALID_PAGE_OFFSET',
+    message: 'إزاحة الصفحة غير صحيحة.',
+  );
+
   static MeerException nameRequiredForCreation() => MeerException(
     code: 'PRODUCT_NAME_REQUIRED',
     message: 'اسم المنتج لا يمكن أن يكون فارغاً.',

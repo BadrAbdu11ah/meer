@@ -23,8 +23,10 @@ void main() {
       final repository = _ProductRepository(product, pending.future);
       final bloc = SellerProductsBloc(repository);
       final loaded = bloc.stream.firstWhere(
-        (state) =>
-            state.maybeWhen(loaded: (_, _, _) => true, orElse: () => false),
+        (state) => state.maybeWhen(
+          loaded: (_, _, _, _, _, _) => true,
+          orElse: () => false,
+        ),
       );
 
       bloc.add(const SellerProductsEvent.started());
@@ -32,7 +34,8 @@ void main() {
 
       final updating = bloc.stream.firstWhere(
         (state) => state.maybeWhen(
-          loaded: (_, updatingIds, _) => updatingIds.contains(product.id),
+          loaded: (_, updatingIds, _, _, _, _) =>
+              updatingIds.contains(product.id),
           orElse: () => false,
         ),
       );
@@ -45,7 +48,7 @@ void main() {
       final updatingState = await updating;
       expect(
         updatingState.maybeWhen(
-          loaded: (products, _, _) => products,
+          loaded: (products, _, _, _, _, _) => products,
           orElse: () => null,
         ),
         [product],
@@ -53,7 +56,7 @@ void main() {
 
       final failed = bloc.stream.firstWhere(
         (state) => state.maybeWhen(
-          loaded: (_, updatingIds, message) =>
+          loaded: (_, updatingIds, message, _, _, _) =>
               !updatingIds.contains(product.id) && message != null,
           orElse: () => false,
         ),
@@ -69,7 +72,7 @@ void main() {
       final failedState = await failed;
 
       failedState.maybeWhen(
-        loaded: (products, updatingIds, message) {
+        loaded: (products, updatingIds, message, _, _, _) {
           expect(products, [product]);
           expect(updatingIds, isEmpty);
           expect(message, 'لا يمكن تحديث المنتج الآن.');
@@ -88,8 +91,17 @@ class _ProductRepository extends ProductRepository {
   final Future<Either<Failure, bool>> toggleResult;
 
   @override
-  Future<Either<Failure, List<Product>>> getMyProducts() async {
-    return Right([product]);
+  Future<Either<Failure, ProductPage>> getMyProducts({
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    return Right(
+      ProductPage(
+        items: [product],
+        hasMore: false,
+        nextOffset: null,
+      ),
+    );
   }
 
   @override

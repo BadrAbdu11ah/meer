@@ -1,0 +1,5 @@
+class: ProductPresentationPage
+fields:
+  items: List<ProductPresentation>
+  hasMore: bool
+  nextOffset: int?

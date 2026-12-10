@@ -8,6 +8,9 @@ sealed class HomeState with _$HomeState {
 
   const factory HomeState.productsLoaded({
     required List<ProductPresentation> products,
+    @Default(false) bool hasMore,
+    @Default(false) bool isLoadingMore,
+    String? error,
   }) = _HomeProductsLoaded;
 
   const factory HomeState.noSellers() = _HomeNoSellers;

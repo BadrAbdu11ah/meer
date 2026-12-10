@@ -10,6 +10,9 @@ sealed class SellerProductsState with _$SellerProductsState {
     required List<Product> products,
     @Default(<int>{}) Set<int> updatingProductIds,
     String? message,
+    @Default(false) bool hasMore,
+    @Default(false) bool isLoadingMore,
+    String? paginationError,
   }) = _SellerProductsLoaded;
 
   const factory SellerProductsState.error(String message) =

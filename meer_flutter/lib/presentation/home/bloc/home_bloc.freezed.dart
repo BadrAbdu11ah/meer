@@ -128,12 +128,12 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<ProductPresentation> products)?  productsLoaded,TResult Function()?  noSellers,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<ProductPresentation> products,  bool hasMore,  bool isLoadingMore,  String? error)?  productsLoaded,TResult Function()?  noSellers,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _HomeInitial() when initial != null:
 return initial();case _HomeLoading() when loading != null:
 return loading();case _HomeProductsLoaded() when productsLoaded != null:
-return productsLoaded(_that.products);case _HomeNoSellers() when noSellers != null:
+return productsLoaded(_that.products,_that.hasMore,_that.isLoadingMore,_that.error);case _HomeNoSellers() when noSellers != null:
 return noSellers();case _HomeError() when error != null:
 return error(_that.message);case _:
   return orElse();
@@ -153,12 +153,12 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<ProductPresentation> products)  productsLoaded,required TResult Function()  noSellers,required TResult Function( String message)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<ProductPresentation> products,  bool hasMore,  bool isLoadingMore,  String? error)  productsLoaded,required TResult Function()  noSellers,required TResult Function( String message)  error,}) {final _that = this;
 switch (_that) {
 case _HomeInitial():
 return initial();case _HomeLoading():
 return loading();case _HomeProductsLoaded():
-return productsLoaded(_that.products);case _HomeNoSellers():
+return productsLoaded(_that.products,_that.hasMore,_that.isLoadingMore,_that.error);case _HomeNoSellers():
 return noSellers();case _HomeError():
 return error(_that.message);}
 }
@@ -174,12 +174,12 @@ return error(_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<ProductPresentation> products)?  productsLoaded,TResult? Function()?  noSellers,TResult? Function( String message)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<ProductPresentation> products,  bool hasMore,  bool isLoadingMore,  String? error)?  productsLoaded,TResult? Function()?  noSellers,TResult? Function( String message)?  error,}) {final _that = this;
 switch (_that) {
 case _HomeInitial() when initial != null:
 return initial();case _HomeLoading() when loading != null:
 return loading();case _HomeProductsLoaded() when productsLoaded != null:
-return productsLoaded(_that.products);case _HomeNoSellers() when noSellers != null:
+return productsLoaded(_that.products,_that.hasMore,_that.isLoadingMore,_that.error);case _HomeNoSellers() when noSellers != null:
 return noSellers();case _HomeError() when error != null:
 return error(_that.message);case _:
   return null;
@@ -194,7 +194,7 @@ return error(_that.message);case _:
 
 class _HomeInitial implements HomeState {
   const _HomeInitial();
-  
+
 
 
 
@@ -226,7 +226,7 @@ String toString() {
 
 class _HomeLoading implements HomeState {
   const _HomeLoading();
-  
+
 
 
 
@@ -257,8 +257,8 @@ String toString() {
 
 
 class _HomeProductsLoaded implements HomeState {
-  const _HomeProductsLoaded({required final  List<ProductPresentation> products}): _products = products;
-  
+  const _HomeProductsLoaded({required final  List<ProductPresentation> products, this.hasMore = false, this.isLoadingMore = false, this.error}): _products = products;
+
 
  final  List<ProductPresentation> _products;
  List<ProductPresentation> get products {
@@ -267,6 +267,9 @@ class _HomeProductsLoaded implements HomeState {
   return EqualUnmodifiableListView(_products);
 }
 
+@JsonKey() final  bool hasMore;
+@JsonKey() final  bool isLoadingMore;
+ final  String? error;
 
 /// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.
@@ -278,16 +281,16 @@ _$HomeProductsLoadedCopyWith<_HomeProductsLoaded> get copyWith => __$HomeProduct
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeProductsLoaded&&const DeepCollectionEquality().equals(other._products, _products));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeProductsLoaded&&const DeepCollectionEquality().equals(other._products, _products)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore)&&(identical(other.isLoadingMore, isLoadingMore) || other.isLoadingMore == isLoadingMore)&&(identical(other.error, error) || other.error == error));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_products));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_products),hasMore,isLoadingMore,error);
 
 @override
 String toString() {
-  return 'HomeState.productsLoaded(products: $products)';
+  return 'HomeState.productsLoaded(products: $products, hasMore: $hasMore, isLoadingMore: $isLoadingMore, error: $error)';
 }
 
 
@@ -298,7 +301,7 @@ abstract mixin class _$HomeProductsLoadedCopyWith<$Res> implements $HomeStateCop
   factory _$HomeProductsLoadedCopyWith(_HomeProductsLoaded value, $Res Function(_HomeProductsLoaded) _then) = __$HomeProductsLoadedCopyWithImpl;
 @useResult
 $Res call({
- List<ProductPresentation> products
+ List<ProductPresentation> products, bool hasMore, bool isLoadingMore, String? error
 });
 
 
@@ -315,10 +318,13 @@ class __$HomeProductsLoadedCopyWithImpl<$Res>
 
 /// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? products = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? products = null,Object? hasMore = null,Object? isLoadingMore = null,Object? error = freezed,}) {
   return _then(_HomeProductsLoaded(
 products: null == products ? _self._products : products // ignore: cast_nullable_to_non_nullable
-as List<ProductPresentation>,
+as List<ProductPresentation>,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
+as bool,isLoadingMore: null == isLoadingMore ? _self.isLoadingMore : isLoadingMore // ignore: cast_nullable_to_non_nullable
+as bool,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -330,7 +336,7 @@ as List<ProductPresentation>,
 
 class _HomeNoSellers implements HomeState {
   const _HomeNoSellers();
-  
+
 
 
 
@@ -362,7 +368,7 @@ String toString() {
 
 class _HomeError implements HomeState {
   const _HomeError(this.message);
-  
+
 
  final  String message;
 
@@ -467,13 +473,14 @@ extension HomeEventPatterns on HomeEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( HomeStarted value)?  started,TResult Function( HomeProductsRequested value)?  productsRequested,TResult Function( HomeCityChanged value)?  cityChanged,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( HomeStarted value)?  started,TResult Function( HomeProductsRequested value)?  productsRequested,TResult Function( HomeCityChanged value)?  cityChanged,TResult Function( HomeLoadMoreRequested value)?  loadMoreRequested,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case HomeStarted() when started != null:
 return started(_that);case HomeProductsRequested() when productsRequested != null:
 return productsRequested(_that);case HomeCityChanged() when cityChanged != null:
-return cityChanged(_that);case _:
+return cityChanged(_that);case HomeLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested(_that);case _:
   return orElse();
 
 }
@@ -491,13 +498,14 @@ return cityChanged(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( HomeStarted value)  started,required TResult Function( HomeProductsRequested value)  productsRequested,required TResult Function( HomeCityChanged value)  cityChanged,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( HomeStarted value)  started,required TResult Function( HomeProductsRequested value)  productsRequested,required TResult Function( HomeCityChanged value)  cityChanged,required TResult Function( HomeLoadMoreRequested value)  loadMoreRequested,}){
 final _that = this;
 switch (_that) {
 case HomeStarted():
 return started(_that);case HomeProductsRequested():
 return productsRequested(_that);case HomeCityChanged():
-return cityChanged(_that);}
+return cityChanged(_that);case HomeLoadMoreRequested():
+return loadMoreRequested(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -511,13 +519,14 @@ return cityChanged(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( HomeStarted value)?  started,TResult? Function( HomeProductsRequested value)?  productsRequested,TResult? Function( HomeCityChanged value)?  cityChanged,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( HomeStarted value)?  started,TResult? Function( HomeProductsRequested value)?  productsRequested,TResult? Function( HomeCityChanged value)?  cityChanged,TResult? Function( HomeLoadMoreRequested value)?  loadMoreRequested,}){
 final _that = this;
 switch (_that) {
 case HomeStarted() when started != null:
 return started(_that);case HomeProductsRequested() when productsRequested != null:
 return productsRequested(_that);case HomeCityChanged() when cityChanged != null:
-return cityChanged(_that);case _:
+return cityChanged(_that);case HomeLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested(_that);case _:
   return null;
 
 }
@@ -534,12 +543,13 @@ return cityChanged(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  started,TResult Function()?  productsRequested,TResult Function( MeerCity city)?  cityChanged,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  started,TResult Function()?  productsRequested,TResult Function( MeerCity city)?  cityChanged,TResult Function()?  loadMoreRequested,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case HomeStarted() when started != null:
 return started();case HomeProductsRequested() when productsRequested != null:
 return productsRequested();case HomeCityChanged() when cityChanged != null:
-return cityChanged(_that.city);case _:
+return cityChanged(_that.city);case HomeLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested();case _:
   return orElse();
 
 }
@@ -557,12 +567,13 @@ return cityChanged(_that.city);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  started,required TResult Function()  productsRequested,required TResult Function( MeerCity city)  cityChanged,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  started,required TResult Function()  productsRequested,required TResult Function( MeerCity city)  cityChanged,required TResult Function()  loadMoreRequested,}) {final _that = this;
 switch (_that) {
 case HomeStarted():
 return started();case HomeProductsRequested():
 return productsRequested();case HomeCityChanged():
-return cityChanged(_that.city);}
+return cityChanged(_that.city);case HomeLoadMoreRequested():
+return loadMoreRequested();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -576,12 +587,13 @@ return cityChanged(_that.city);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  started,TResult? Function()?  productsRequested,TResult? Function( MeerCity city)?  cityChanged,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  started,TResult? Function()?  productsRequested,TResult? Function( MeerCity city)?  cityChanged,TResult? Function()?  loadMoreRequested,}) {final _that = this;
 switch (_that) {
 case HomeStarted() when started != null:
 return started();case HomeProductsRequested() when productsRequested != null:
 return productsRequested();case HomeCityChanged() when cityChanged != null:
-return cityChanged(_that.city);case _:
+return cityChanged(_that.city);case HomeLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested();case _:
   return null;
 
 }
@@ -594,7 +606,7 @@ return cityChanged(_that.city);case _:
 
 class HomeStarted implements HomeEvent {
   const HomeStarted();
-  
+
 
 
 
@@ -626,7 +638,7 @@ String toString() {
 
 class HomeProductsRequested implements HomeEvent {
   const HomeProductsRequested();
-  
+
 
 
 
@@ -658,7 +670,7 @@ String toString() {
 
 class HomeCityChanged implements HomeEvent {
   const HomeCityChanged(this.city);
-  
+
 
  final  MeerCity city;
 
@@ -718,5 +730,37 @@ as MeerCity,
 
 
 }
+
+/// @nodoc
+
+
+class HomeLoadMoreRequested implements HomeEvent {
+  const HomeLoadMoreRequested();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeLoadMoreRequested);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'HomeEvent.loadMoreRequested()';
+}
+
+
+}
+
+
+
 
 // dart format on

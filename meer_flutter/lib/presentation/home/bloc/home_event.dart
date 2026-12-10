@@ -7,4 +7,6 @@ sealed class HomeEvent with _$HomeEvent {
   const factory HomeEvent.productsRequested() = HomeProductsRequested;
 
   const factory HomeEvent.cityChanged(MeerCity city) = HomeCityChanged;
+
+  const factory HomeEvent.loadMoreRequested() = HomeLoadMoreRequested;
 }

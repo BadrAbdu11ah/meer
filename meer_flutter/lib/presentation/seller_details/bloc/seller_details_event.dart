@@ -5,4 +5,7 @@ sealed class SellerDetailsEvent with _$SellerDetailsEvent {
   const factory SellerDetailsEvent.loadRequested({
     required int sellerId,
   }) = SellerDetailsLoadRequested;
+
+  const factory SellerDetailsEvent.loadMoreRequested() =
+      SellerDetailsLoadMoreRequested;
 }

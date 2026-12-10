@@ -20,7 +20,6 @@ import 'package:meer_server/src/generated/model/order_item_request.dart'
     as _i4g4bzck;
 import 'package:meer_server/src/generated/model/order_presentation.dart'
     as _is56wy8u;
-import 'package:meer_server/src/generated/model/product.dart' as _iq8dxf2n;
 import 'package:meer_server/src/generated/model/product_presentation.dart'
     as _ik2srkvq;
 import 'package:serverpod/protocol.dart' as _isp;
@@ -53,7 +52,9 @@ import 'model/otp_attempt.dart' as _iqg2um0o;
 import 'model/phone_auth_account.dart' as _iv7s17wm;
 import 'model/phone_auth_result.dart' as _iu539ble;
 import 'model/product.dart' as _igfqb4xa;
+import 'model/product_page.dart' as _i2cwna2j;
 import 'model/product_presentation.dart' as _i1kvhqyp;
+import 'model/product_presentation_page.dart' as _ivfi51ga;
 import 'model/seller_public_info.dart' as _iigi60b2;
 import 'model/user_device_installation.dart' as _iavwcg9k;
 export 'greetings/greeting.dart';
@@ -77,7 +78,9 @@ export 'model/otp_attempt.dart';
 export 'model/phone_auth_account.dart';
 export 'model/phone_auth_result.dart';
 export 'model/product.dart';
+export 'model/product_page.dart';
 export 'model/product_presentation.dart';
+export 'model/product_presentation_page.dart';
 export 'model/seller_public_info.dart';
 export 'model/user_device_installation.dart';
 
@@ -1423,8 +1426,14 @@ class Protocol extends _is.DatabaseSerializationManager {
     if (t == _igfqb4xa.Product) {
       return _igfqb4xa.Product.fromJson(data) as T;
     }
+    if (t == _i2cwna2j.ProductPage) {
+      return _i2cwna2j.ProductPage.fromJson(data) as T;
+    }
     if (t == _i1kvhqyp.ProductPresentation) {
       return _i1kvhqyp.ProductPresentation.fromJson(data) as T;
+    }
+    if (t == _ivfi51ga.ProductPresentationPage) {
+      return _ivfi51ga.ProductPresentationPage.fromJson(data) as T;
     }
     if (t == _iigi60b2.SellerPublicInfo) {
       return _iigi60b2.SellerPublicInfo.fromJson(data) as T;
@@ -1528,9 +1537,18 @@ class Protocol extends _is.DatabaseSerializationManager {
     if (t == _is.getType<_igfqb4xa.Product?>()) {
       return (data != null ? _igfqb4xa.Product.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_i2cwna2j.ProductPage?>()) {
+      return (data != null ? _i2cwna2j.ProductPage.fromJson(data) : null) as T;
+    }
     if (t == _is.getType<_i1kvhqyp.ProductPresentation?>()) {
       return (data != null
               ? _i1kvhqyp.ProductPresentation.fromJson(data)
+              : null)
+          as T;
+    }
+    if (t == _is.getType<_ivfi51ga.ProductPresentationPage?>()) {
+      return (data != null
+              ? _ivfi51ga.ProductPresentationPage.fromJson(data)
               : null)
           as T;
     }
@@ -1562,6 +1580,18 @@ class Protocol extends _is.DatabaseSerializationManager {
                     .map((e) => deserialize<_iae72vfi.OrderItem>(e))
                     .toList()
               : null)
+          as T;
+    }
+    if (t == List<_igfqb4xa.Product>) {
+      return (data as List)
+              .map((e) => deserialize<_igfqb4xa.Product>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i1kvhqyp.ProductPresentation>) {
+      return (data as List)
+              .map((e) => deserialize<_i1kvhqyp.ProductPresentation>(e))
+              .toList()
           as T;
     }
     if (t == List<_iud6fth6.CartItemPresentation>) {
@@ -1597,12 +1627,6 @@ class Protocol extends _is.DatabaseSerializationManager {
     if (t == List<_is56wy8u.OrderPresentation>) {
       return (data as List)
               .map((e) => deserialize<_is56wy8u.OrderPresentation>(e))
-              .toList()
-          as T;
-    }
-    if (t == List<_iq8dxf2n.Product>) {
-      return (data as List)
-              .map((e) => deserialize<_iq8dxf2n.Product>(e))
               .toList()
           as T;
     }
@@ -1646,7 +1670,9 @@ class Protocol extends _is.DatabaseSerializationManager {
       _iv7s17wm.PhoneAuthAccount => 'PhoneAuthAccount',
       _iu539ble.PhoneAuthResult => 'PhoneAuthResult',
       _igfqb4xa.Product => 'Product',
+      _i2cwna2j.ProductPage => 'ProductPage',
       _i1kvhqyp.ProductPresentation => 'ProductPresentation',
+      _ivfi51ga.ProductPresentationPage => 'ProductPresentationPage',
       _iigi60b2.SellerPublicInfo => 'SellerPublicInfo',
       _iavwcg9k.UserDeviceInstallation => 'UserDeviceInstallation',
       _ => null,
@@ -1707,8 +1733,12 @@ class Protocol extends _is.DatabaseSerializationManager {
         return 'PhoneAuthResult';
       case _igfqb4xa.Product():
         return 'Product';
+      case _i2cwna2j.ProductPage():
+        return 'ProductPage';
       case _i1kvhqyp.ProductPresentation():
         return 'ProductPresentation';
+      case _ivfi51ga.ProductPresentationPage():
+        return 'ProductPresentationPage';
       case _iigi60b2.SellerPublicInfo():
         return 'SellerPublicInfo';
       case _iavwcg9k.UserDeviceInstallation():
@@ -1812,8 +1842,14 @@ class Protocol extends _is.DatabaseSerializationManager {
     if (dataClassName == 'Product') {
       return deserialize<_igfqb4xa.Product>(data['data']);
     }
+    if (dataClassName == 'ProductPage') {
+      return deserialize<_i2cwna2j.ProductPage>(data['data']);
+    }
     if (dataClassName == 'ProductPresentation') {
       return deserialize<_i1kvhqyp.ProductPresentation>(data['data']);
+    }
+    if (dataClassName == 'ProductPresentationPage') {
+      return deserialize<_ivfi51ga.ProductPresentationPage>(data['data']);
     }
     if (dataClassName == 'SellerPublicInfo') {
       return deserialize<_iigi60b2.SellerPublicInfo>(data['data']);

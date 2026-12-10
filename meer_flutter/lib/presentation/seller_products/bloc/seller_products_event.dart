@@ -14,4 +14,7 @@ sealed class SellerProductsEvent with _$SellerProductsEvent {
   const factory SellerProductsEvent.deleteRequested({
     required int productId,
   }) = SellerProductDeleteRequested;
+
+  const factory SellerProductsEvent.loadMoreRequested() =
+      SellerProductsLoadMoreRequested;
 }

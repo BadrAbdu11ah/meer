@@ -14,61 +14,30 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SellerDetailsEvent {
 
- int get sellerId;
-/// Create a copy of SellerDetailsEvent
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$SellerDetailsEventCopyWith<SellerDetailsEvent> get copyWith => _$SellerDetailsEventCopyWithImpl<SellerDetailsEvent>(this as SellerDetailsEvent, _$identity);
+
 
 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SellerDetailsEvent&&(identical(other.sellerId, sellerId) || other.sellerId == sellerId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SellerDetailsEvent);
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,sellerId);
+int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'SellerDetailsEvent(sellerId: $sellerId)';
+  return 'SellerDetailsEvent()';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $SellerDetailsEventCopyWith<$Res>  {
-  factory $SellerDetailsEventCopyWith(SellerDetailsEvent value, $Res Function(SellerDetailsEvent) _then) = _$SellerDetailsEventCopyWithImpl;
-@useResult
-$Res call({
- int sellerId
-});
-
-
-
-
-}
-/// @nodoc
-class _$SellerDetailsEventCopyWithImpl<$Res>
-    implements $SellerDetailsEventCopyWith<$Res> {
-  _$SellerDetailsEventCopyWithImpl(this._self, this._then);
-
-  final SellerDetailsEvent _self;
-  final $Res Function(SellerDetailsEvent) _then;
-
-/// Create a copy of SellerDetailsEvent
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? sellerId = null,}) {
-  return _then(_self.copyWith(
-sellerId: null == sellerId ? _self.sellerId : sellerId // ignore: cast_nullable_to_non_nullable
-as int,
-  ));
-}
-
+class $SellerDetailsEventCopyWith<$Res>  {
+$SellerDetailsEventCopyWith(SellerDetailsEvent _, $Res Function(SellerDetailsEvent) __);
 }
 
 
@@ -86,11 +55,12 @@ extension SellerDetailsEventPatterns on SellerDetailsEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SellerDetailsLoadRequested value)?  loadRequested,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SellerDetailsLoadRequested value)?  loadRequested,TResult Function( SellerDetailsLoadMoreRequested value)?  loadMoreRequested,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case SellerDetailsLoadRequested() when loadRequested != null:
-return loadRequested(_that);case _:
+return loadRequested(_that);case SellerDetailsLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested(_that);case _:
   return orElse();
 
 }
@@ -108,11 +78,12 @@ return loadRequested(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SellerDetailsLoadRequested value)  loadRequested,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SellerDetailsLoadRequested value)  loadRequested,required TResult Function( SellerDetailsLoadMoreRequested value)  loadMoreRequested,}){
 final _that = this;
 switch (_that) {
 case SellerDetailsLoadRequested():
-return loadRequested(_that);}
+return loadRequested(_that);case SellerDetailsLoadMoreRequested():
+return loadMoreRequested(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -126,11 +97,12 @@ return loadRequested(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SellerDetailsLoadRequested value)?  loadRequested,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SellerDetailsLoadRequested value)?  loadRequested,TResult? Function( SellerDetailsLoadMoreRequested value)?  loadMoreRequested,}){
 final _that = this;
 switch (_that) {
 case SellerDetailsLoadRequested() when loadRequested != null:
-return loadRequested(_that);case _:
+return loadRequested(_that);case SellerDetailsLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested(_that);case _:
   return null;
 
 }
@@ -147,10 +119,11 @@ return loadRequested(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int sellerId)?  loadRequested,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int sellerId)?  loadRequested,TResult Function()?  loadMoreRequested,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case SellerDetailsLoadRequested() when loadRequested != null:
-return loadRequested(_that.sellerId);case _:
+return loadRequested(_that.sellerId);case SellerDetailsLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested();case _:
   return orElse();
 
 }
@@ -168,10 +141,11 @@ return loadRequested(_that.sellerId);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int sellerId)  loadRequested,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int sellerId)  loadRequested,required TResult Function()  loadMoreRequested,}) {final _that = this;
 switch (_that) {
 case SellerDetailsLoadRequested():
-return loadRequested(_that.sellerId);}
+return loadRequested(_that.sellerId);case SellerDetailsLoadMoreRequested():
+return loadMoreRequested();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -185,10 +159,11 @@ return loadRequested(_that.sellerId);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int sellerId)?  loadRequested,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int sellerId)?  loadRequested,TResult? Function()?  loadMoreRequested,}) {final _that = this;
 switch (_that) {
 case SellerDetailsLoadRequested() when loadRequested != null:
-return loadRequested(_that.sellerId);case _:
+return loadRequested(_that.sellerId);case SellerDetailsLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested();case _:
   return null;
 
 }
@@ -201,13 +176,13 @@ return loadRequested(_that.sellerId);case _:
 
 class SellerDetailsLoadRequested implements SellerDetailsEvent {
   const SellerDetailsLoadRequested({required this.sellerId});
-  
 
-@override final  int sellerId;
+
+ final  int sellerId;
 
 /// Create a copy of SellerDetailsEvent
 /// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
+@JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
 $SellerDetailsLoadRequestedCopyWith<SellerDetailsLoadRequested> get copyWith => _$SellerDetailsLoadRequestedCopyWithImpl<SellerDetailsLoadRequested>(this, _$identity);
 
@@ -233,7 +208,7 @@ String toString() {
 /// @nodoc
 abstract mixin class $SellerDetailsLoadRequestedCopyWith<$Res> implements $SellerDetailsEventCopyWith<$Res> {
   factory $SellerDetailsLoadRequestedCopyWith(SellerDetailsLoadRequested value, $Res Function(SellerDetailsLoadRequested) _then) = _$SellerDetailsLoadRequestedCopyWithImpl;
-@override @useResult
+@useResult
 $Res call({
  int sellerId
 });
@@ -252,7 +227,7 @@ class _$SellerDetailsLoadRequestedCopyWithImpl<$Res>
 
 /// Create a copy of SellerDetailsEvent
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? sellerId = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? sellerId = null,}) {
   return _then(SellerDetailsLoadRequested(
 sellerId: null == sellerId ? _self.sellerId : sellerId // ignore: cast_nullable_to_non_nullable
 as int,
@@ -261,6 +236,38 @@ as int,
 
 
 }
+
+/// @nodoc
+
+
+class SellerDetailsLoadMoreRequested implements SellerDetailsEvent {
+  const SellerDetailsLoadMoreRequested();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SellerDetailsLoadMoreRequested);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'SellerDetailsEvent.loadMoreRequested()';
+}
+
+
+}
+
+
+
 
 /// @nodoc
 mixin _$SellerDetailsState {
@@ -376,12 +383,12 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( SellerPublicInfo seller,  List<Product> products)?  loaded,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( SellerPublicInfo seller,  List<Product> products,  bool hasMore,  bool isLoadingMore,  String? error)?  loaded,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case SellerDetailsInitial() when initial != null:
 return initial();case SellerDetailsLoading() when loading != null:
 return loading();case SellerDetailsLoaded() when loaded != null:
-return loaded(_that.seller,_that.products);case SellerDetailsError() when error != null:
+return loaded(_that.seller,_that.products,_that.hasMore,_that.isLoadingMore,_that.error);case SellerDetailsError() when error != null:
 return error(_that.message);case _:
   return orElse();
 
@@ -400,12 +407,12 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( SellerPublicInfo seller,  List<Product> products)  loaded,required TResult Function( String message)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( SellerPublicInfo seller,  List<Product> products,  bool hasMore,  bool isLoadingMore,  String? error)  loaded,required TResult Function( String message)  error,}) {final _that = this;
 switch (_that) {
 case SellerDetailsInitial():
 return initial();case SellerDetailsLoading():
 return loading();case SellerDetailsLoaded():
-return loaded(_that.seller,_that.products);case SellerDetailsError():
+return loaded(_that.seller,_that.products,_that.hasMore,_that.isLoadingMore,_that.error);case SellerDetailsError():
 return error(_that.message);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -420,12 +427,12 @@ return error(_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( SellerPublicInfo seller,  List<Product> products)?  loaded,TResult? Function( String message)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( SellerPublicInfo seller,  List<Product> products,  bool hasMore,  bool isLoadingMore,  String? error)?  loaded,TResult? Function( String message)?  error,}) {final _that = this;
 switch (_that) {
 case SellerDetailsInitial() when initial != null:
 return initial();case SellerDetailsLoading() when loading != null:
 return loading();case SellerDetailsLoaded() when loaded != null:
-return loaded(_that.seller,_that.products);case SellerDetailsError() when error != null:
+return loaded(_that.seller,_that.products,_that.hasMore,_that.isLoadingMore,_that.error);case SellerDetailsError() when error != null:
 return error(_that.message);case _:
   return null;
 
@@ -439,7 +446,7 @@ return error(_that.message);case _:
 
 class SellerDetailsInitial implements SellerDetailsState {
   const SellerDetailsInitial();
-  
+
 
 
 
@@ -471,7 +478,7 @@ String toString() {
 
 class SellerDetailsLoading implements SellerDetailsState {
   const SellerDetailsLoading();
-  
+
 
 
 
@@ -502,8 +509,8 @@ String toString() {
 
 
 class SellerDetailsLoaded implements SellerDetailsState {
-  const SellerDetailsLoaded({required this.seller, required final  List<Product> products}): _products = products;
-  
+  const SellerDetailsLoaded({required this.seller, required final  List<Product> products, this.hasMore = false, this.isLoadingMore = false, this.error}): _products = products;
+
 
  final  SellerPublicInfo seller;
  final  List<Product> _products;
@@ -513,6 +520,9 @@ class SellerDetailsLoaded implements SellerDetailsState {
   return EqualUnmodifiableListView(_products);
 }
 
+@JsonKey() final  bool hasMore;
+@JsonKey() final  bool isLoadingMore;
+ final  String? error;
 
 /// Create a copy of SellerDetailsState
 /// with the given fields replaced by the non-null parameter values.
@@ -524,16 +534,16 @@ $SellerDetailsLoadedCopyWith<SellerDetailsLoaded> get copyWith => _$SellerDetail
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SellerDetailsLoaded&&(identical(other.seller, seller) || other.seller == seller)&&const DeepCollectionEquality().equals(other._products, _products));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SellerDetailsLoaded&&(identical(other.seller, seller) || other.seller == seller)&&const DeepCollectionEquality().equals(other._products, _products)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore)&&(identical(other.isLoadingMore, isLoadingMore) || other.isLoadingMore == isLoadingMore)&&(identical(other.error, error) || other.error == error));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,seller,const DeepCollectionEquality().hash(_products));
+int get hashCode => Object.hash(runtimeType,seller,const DeepCollectionEquality().hash(_products),hasMore,isLoadingMore,error);
 
 @override
 String toString() {
-  return 'SellerDetailsState.loaded(seller: $seller, products: $products)';
+  return 'SellerDetailsState.loaded(seller: $seller, products: $products, hasMore: $hasMore, isLoadingMore: $isLoadingMore, error: $error)';
 }
 
 
@@ -544,7 +554,7 @@ abstract mixin class $SellerDetailsLoadedCopyWith<$Res> implements $SellerDetail
   factory $SellerDetailsLoadedCopyWith(SellerDetailsLoaded value, $Res Function(SellerDetailsLoaded) _then) = _$SellerDetailsLoadedCopyWithImpl;
 @useResult
 $Res call({
- SellerPublicInfo seller, List<Product> products
+ SellerPublicInfo seller, List<Product> products, bool hasMore, bool isLoadingMore, String? error
 });
 
 
@@ -561,11 +571,14 @@ class _$SellerDetailsLoadedCopyWithImpl<$Res>
 
 /// Create a copy of SellerDetailsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? seller = null,Object? products = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? seller = null,Object? products = null,Object? hasMore = null,Object? isLoadingMore = null,Object? error = freezed,}) {
   return _then(SellerDetailsLoaded(
 seller: null == seller ? _self.seller : seller // ignore: cast_nullable_to_non_nullable
 as SellerPublicInfo,products: null == products ? _self._products : products // ignore: cast_nullable_to_non_nullable
-as List<Product>,
+as List<Product>,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
+as bool,isLoadingMore: null == isLoadingMore ? _self.isLoadingMore : isLoadingMore // ignore: cast_nullable_to_non_nullable
+as bool,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -577,7 +590,7 @@ as List<Product>,
 
 class SellerDetailsError implements SellerDetailsState {
   const SellerDetailsError(this.message);
-  
+
 
  final  String message;
 
