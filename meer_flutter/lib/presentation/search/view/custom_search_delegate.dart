@@ -138,6 +138,14 @@ class CustomSearchDelegate extends SearchDelegate {
           ),
           loaded: () => ListProductsSearch(
             products: state.searchResults,
+            hasMore: state.hasMore,
+            isLoadingMore: state.isLoadingMore,
+            error: state.error,
+            onLoadMore: () {
+              searchBloc.add(
+                const SearchEvent.loadMoreRequested(),
+              );
+            },
           ),
         );
       },

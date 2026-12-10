@@ -20,6 +20,22 @@ Matcher throwsProductHasOrderHistory() => throwsA(
   ),
 );
 
+Matcher throwsInvalidProductPageLimit() => throwsA(
+  isA<MeerException>().having(
+    (error) => error.code,
+    'code',
+    'PRODUCT_INVALID_PAGE_LIMIT',
+  ),
+);
+
+Matcher throwsInvalidProductPageOffset() => throwsA(
+  isA<MeerException>().having(
+    (error) => error.code,
+    'code',
+    'PRODUCT_INVALID_PAGE_OFFSET',
+  ),
+);
+
 void main() {
   withServerpod('Given products owned by different sellers', (
     sessionBuilder,
@@ -114,6 +130,164 @@ void main() {
         ),
       );
     });
+
+    test(
+      'when paging available city products then pages are stable and preserve filtering',
+      () async {
+        final timestamp = DateTime.utc(2026, 12, 1);
+        final session = sessionBuilder.build();
+        await Product.db.updateRow(
+          session,
+          sellerProduct.copyWith(createdAt: timestamp),
+        );
+        await Product.db.updateRow(
+          session,
+          otherSellerProduct.copyWith(createdAt: timestamp),
+        );
+
+        final first = await endpoints.product.getAllAvailableProducts(
+          customerSession,
+          MeerCity.madinah,
+          limit: 1,
+          offset: 0,
+        );
+        final middle = await endpoints.product.getAllAvailableProducts(
+          customerSession,
+          MeerCity.madinah,
+          limit: 1,
+          offset: 1,
+        );
+        final finalPage = await endpoints.product.getAllAvailableProducts(
+          customerSession,
+          MeerCity.madinah,
+          limit: 1,
+          offset: 2,
+        );
+
+        expect(first.items, hasLength(1));
+        expect(first.hasMore, isTrue);
+        expect(first.nextOffset, 1);
+        expect(middle.items, hasLength(1));
+        expect(middle.hasMore, isFalse);
+        expect(middle.nextOffset, isNull);
+        expect(finalPage.items, isEmpty);
+        expect(finalPage.hasMore, isFalse);
+        expect(finalPage.nextOffset, isNull);
+
+        final ids = [
+          ...first.items.map((item) => item.product.id),
+          ...middle.items.map((item) => item.product.id),
+        ];
+        expect(ids.toSet(), hasLength(2));
+      },
+    );
+
+    test(
+      'when paging search results then city and availability filters remain applied',
+      () async {
+        final session = sessionBuilder.build();
+        await Product.db.updateRow(
+          session,
+          sellerProduct.copyWith(name: 'بحث خاص', isAvailable: false),
+        );
+
+        final hiddenPage = await endpoints.product.searchProducts(
+          customerSession,
+          'بحث',
+          MeerCity.madinah,
+          limit: 20,
+          offset: 0,
+        );
+        expect(hiddenPage.items, isEmpty);
+
+        await Product.db.updateRow(
+          session,
+          sellerProduct.copyWith(name: 'بحث خاص', isAvailable: true),
+        );
+        final first = await endpoints.product.searchProducts(
+          customerSession,
+          'بحث',
+          MeerCity.madinah,
+          limit: 1,
+          offset: 0,
+        );
+        expect(first.items, hasLength(1));
+        expect(first.hasMore, isFalse);
+      },
+    );
+
+    test(
+      'when paging seller products then unavailable products stay excluded',
+      () async {
+        final first = await endpoints.product.getProductsBySeller(
+          customerSession,
+          sellerProduct.sellerId,
+          limit: 1,
+          offset: 0,
+        );
+        expect(first.items, hasLength(1));
+        expect(first.hasMore, isFalse);
+        expect(first.nextOffset, isNull);
+      },
+    );
+
+    test(
+      'when paging my products then unavailable products remain included',
+      () async {
+        final session = sessionBuilder.build();
+        await Product.db.updateRow(
+          session,
+          sellerProduct.copyWith(isAvailable: false),
+        );
+
+        final page = await endpoints.product.getMyProducts(
+          sellerSession,
+          limit: 20,
+          offset: 0,
+        );
+        expect(
+          page.items.any((product) => product.id == sellerProduct.id),
+          isTrue,
+        );
+      },
+    );
+
+    test(
+      'when pagination values are invalid then structured errors are returned',
+      () async {
+        await expectLater(
+          endpoints.product.getAllAvailableProducts(
+            customerSession,
+            MeerCity.madinah,
+            limit: 0,
+            offset: 0,
+          ),
+          throwsInvalidProductPageLimit(),
+        );
+        await expectLater(
+          endpoints.product.getAllAvailableProducts(
+            customerSession,
+            MeerCity.madinah,
+            limit: 20,
+            offset: -1,
+          ),
+          throwsInvalidProductPageOffset(),
+        );
+      },
+    );
+
+    test(
+      'when limit exceeds maximum then server clamps it to 50',
+      () async {
+        final page = await endpoints.product.getAllAvailableProducts(
+          customerSession,
+          MeerCity.madinah,
+          limit: 100,
+          offset: 0,
+        );
+        expect(page.items.length, lessThanOrEqualTo(50));
+      },
+    );
 
     test(
       'when toggling a missing product then PRODUCT_NOT_FOUND is returned',

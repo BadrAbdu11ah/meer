@@ -52,4 +52,74 @@ void main() {
     expect(failure?.message, 'المنتج غير موجود أو سبق حذفه.');
     expect(failure?.code, isNull);
   });
+
+  test('passes pagination parameters and maps a product page', () async {
+    final api = _FakeProductApi();
+    final product = Product(
+      sellerId: 1,
+      name: 'منتج',
+      price: 10,
+      isAvailable: true,
+      createdAt: DateTime.utc(2026),
+    );
+    api.presentationPage = ProductPresentationPage(
+      items: [
+        ProductPresentation(product: product, sellerName: 'أسرة'),
+      ],
+      hasMore: true,
+      nextOffset: 20,
+    );
+    final repository = ProductRepository(api: api);
+
+    final result = await repository.getAllAvailableProducts(
+      MeerCity.madinah,
+      limit: 20,
+      offset: 0,
+    );
+    final page = result.fold((_) => null, (value) => value);
+
+    expect(api.presentationRequests, [
+      (MeerCity.madinah, 20, 0),
+    ]);
+    expect(page?.items, hasLength(1));
+    expect(page?.hasMore, isTrue);
+    expect(page?.nextOffset, 20);
+  });
+}
+
+class _FakeProductApi implements ProductApi {
+  ProductPresentationPage? presentationPage;
+  final List<(MeerCity, int, int)> presentationRequests = [];
+
+  @override
+  Future<ProductPresentationPage> getAllAvailableProducts(
+    MeerCity city, {
+    required int limit,
+    required int offset,
+  }) async {
+    presentationRequests.add((city, limit, offset));
+    return presentationPage ??
+        ProductPresentationPage(
+          items: [],
+          hasMore: false,
+          nextOffset: null,
+        );
+  }
+
+  @override
+  Future<ProductPage> getProductsBySeller(
+    int sellerId, {
+    required int limit,
+    required int offset,
+  }) async {
+    return ProductPage(items: [], hasMore: false, nextOffset: null);
+  }
+
+  @override
+  Future<ProductPage> getMyProducts({
+    required int limit,
+    required int offset,
+  }) async {
+    return ProductPage(items: [], hasMore: false, nextOffset: null);
+  }
 }

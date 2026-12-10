@@ -17,7 +17,8 @@ class SellerDetailsScreen extends StatelessWidget {
     return BlocBuilder<SellerDetailsBloc, SellerDetailsState>(
       builder: (context, state) {
         final title = state.maybeWhen(
-          loaded: (seller, products) => seller.storeName,
+          loaded: (seller, products, hasMore, isLoadingMore, error) =>
+              seller.storeName,
           orElse: () => 'الأسرة المنتجة',
         );
 
@@ -41,10 +42,19 @@ class SellerDetailsScreen extends StatelessWidget {
             loading: () => const Center(
               child: CircularProgressIndicator(),
             ),
-            loaded: (seller, products) => SellerDetailsView(
-              seller: seller,
-              products: products,
-            ),
+            loaded: (seller, products, hasMore, isLoadingMore, error) =>
+                SellerDetailsView(
+                  seller: seller,
+                  products: products,
+                  hasMore: hasMore,
+                  isLoadingMore: isLoadingMore,
+                  error: error,
+                  onLoadMore: () {
+                    context.read<SellerDetailsBloc>().add(
+                      const SellerDetailsEvent.loadMoreRequested(),
+                    );
+                  },
+                ),
             error: (message) => Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),

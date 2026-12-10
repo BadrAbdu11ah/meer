@@ -35,8 +35,11 @@ import 'package:meer_client/src/protocol/model/order_item_request.dart'
 import 'package:meer_client/src/protocol/model/order_presentation.dart'
     as _izvi99z2;
 import 'package:meer_client/src/protocol/model/product.dart' as _i90cwas4;
+import 'package:meer_client/src/protocol/model/product_page.dart' as _ihxijtql;
 import 'package:meer_client/src/protocol/model/product_presentation.dart'
     as _ietsoqkp;
+import 'package:meer_client/src/protocol/model/product_presentation_page.dart'
+    as _iveqs1l3;
 import 'package:meer_client/src/protocol/model/seller_public_info.dart'
     as _ioi0o382;
 import 'package:serverpod_auth_client/serverpod_auth_client.dart' as _i312scxx;
@@ -468,7 +471,6 @@ class EndpointOrder extends _isc.EndpointRef {
         {},
       );
 
-  /// يسمح بالإلغاء فقط قبل قبول الأسرة وبدء التجهيز.
   _ida.Future<bool> cancelMyOrder(int orderId) =>
       caller.callServerEndpoint<bool>(
         'order',
@@ -539,27 +541,45 @@ class EndpointProduct extends _isc.EndpointRef {
         {'product': product},
       );
 
-  _ida.Future<List<_ietsoqkp.ProductPresentation>> getAllAvailableProducts(
-    _ifagbua2.MeerCity city,
-  ) => caller.callServerEndpoint<List<_ietsoqkp.ProductPresentation>>(
+  _ida.Future<_iveqs1l3.ProductPresentationPage> getAllAvailableProducts(
+    _ifagbua2.MeerCity city, {
+    required int limit,
+    required int offset,
+  }) => caller.callServerEndpoint<_iveqs1l3.ProductPresentationPage>(
     'product',
     'getAllAvailableProducts',
-    {'city': city},
+    {
+      'city': city,
+      'limit': limit,
+      'offset': offset,
+    },
   );
 
-  _ida.Future<List<_i90cwas4.Product>> getProductsBySeller(int sellerId) =>
-      caller.callServerEndpoint<List<_i90cwas4.Product>>(
-        'product',
-        'getProductsBySeller',
-        {'sellerId': sellerId},
-      );
+  _ida.Future<_ihxijtql.ProductPage> getProductsBySeller(
+    int sellerId, {
+    required int limit,
+    required int offset,
+  }) => caller.callServerEndpoint<_ihxijtql.ProductPage>(
+    'product',
+    'getProductsBySeller',
+    {
+      'sellerId': sellerId,
+      'limit': limit,
+      'offset': offset,
+    },
+  );
 
-  _ida.Future<List<_i90cwas4.Product>> getMyProducts() =>
-      caller.callServerEndpoint<List<_i90cwas4.Product>>(
-        'product',
-        'getMyProducts',
-        {},
-      );
+  _ida.Future<_ihxijtql.ProductPage> getMyProducts({
+    required int limit,
+    required int offset,
+  }) => caller.callServerEndpoint<_ihxijtql.ProductPage>(
+    'product',
+    'getMyProducts',
+    {
+      'limit': limit,
+      'offset': offset,
+    },
+  );
 
   _ida.Future<bool> toggleProductAvailability(
     int productId,
@@ -574,15 +594,19 @@ class EndpointProduct extends _isc.EndpointRef {
   );
 
   /// البحث في أسماء المنتجات وأوصافها.
-  _ida.Future<List<_ietsoqkp.ProductPresentation>> searchProducts(
+  _ida.Future<_iveqs1l3.ProductPresentationPage> searchProducts(
     String search,
-    _ifagbua2.MeerCity city,
-  ) => caller.callServerEndpoint<List<_ietsoqkp.ProductPresentation>>(
+    _ifagbua2.MeerCity city, {
+    required int limit,
+    required int offset,
+  }) => caller.callServerEndpoint<_iveqs1l3.ProductPresentationPage>(
     'product',
     'searchProducts',
     {
       'search': search,
       'city': city,
+      'limit': limit,
+      'offset': offset,
     },
   );
 

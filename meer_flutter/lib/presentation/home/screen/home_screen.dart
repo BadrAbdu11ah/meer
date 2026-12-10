@@ -90,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final completed = bloc.stream.firstWhere(
       (state) => state.maybeWhen(
-        productsLoaded: (_) => true,
+        productsLoaded: (_, _, _, _) => true,
         noSellers: () => true,
         error: (_) => true,
         orElse: () => false,
@@ -136,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
                 builder: (context, state) {
                   return state.maybeWhen(
-                    productsLoaded: (products) {
+                    productsLoaded: (products, hasMore, isLoadingMore, error) {
                       return HomeView(
                         refreshProducts: refreshProducts,
                         currentSellerId: context
@@ -145,6 +145,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         theme: theme,
                         colors: colors,
                         products: products,
+                        hasMore: hasMore,
+                        isLoadingMore: isLoadingMore,
+                        error: error,
+                        onLoadMore: () {
+                          context.read<HomeBloc>().add(
+                            const HomeEvent.loadMoreRequested(),
+                          );
+                        },
                       );
                     },
                     noSellers: () {

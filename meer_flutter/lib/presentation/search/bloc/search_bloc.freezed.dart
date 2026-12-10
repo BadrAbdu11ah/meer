@@ -55,12 +55,13 @@ extension SearchEventPatterns on SearchEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( QueryChanged value)?  queryChanged,TResult Function( ClearSearch value)?  clearSearch,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( QueryChanged value)?  queryChanged,TResult Function( ClearSearch value)?  clearSearch,TResult Function( SearchLoadMoreRequested value)?  loadMoreRequested,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case QueryChanged() when queryChanged != null:
 return queryChanged(_that);case ClearSearch() when clearSearch != null:
-return clearSearch(_that);case _:
+return clearSearch(_that);case SearchLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested(_that);case _:
   return orElse();
 
 }
@@ -78,12 +79,13 @@ return clearSearch(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( QueryChanged value)  queryChanged,required TResult Function( ClearSearch value)  clearSearch,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( QueryChanged value)  queryChanged,required TResult Function( ClearSearch value)  clearSearch,required TResult Function( SearchLoadMoreRequested value)  loadMoreRequested,}){
 final _that = this;
 switch (_that) {
 case QueryChanged():
 return queryChanged(_that);case ClearSearch():
-return clearSearch(_that);case _:
+return clearSearch(_that);case SearchLoadMoreRequested():
+return loadMoreRequested(_that);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -100,12 +102,13 @@ return clearSearch(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( QueryChanged value)?  queryChanged,TResult? Function( ClearSearch value)?  clearSearch,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( QueryChanged value)?  queryChanged,TResult? Function( ClearSearch value)?  clearSearch,TResult? Function( SearchLoadMoreRequested value)?  loadMoreRequested,}){
 final _that = this;
 switch (_that) {
 case QueryChanged() when queryChanged != null:
 return queryChanged(_that);case ClearSearch() when clearSearch != null:
-return clearSearch(_that);case _:
+return clearSearch(_that);case SearchLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested(_that);case _:
   return null;
 
 }
@@ -122,11 +125,12 @@ return clearSearch(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String query)?  queryChanged,TResult Function()?  clearSearch,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String query)?  queryChanged,TResult Function()?  clearSearch,TResult Function()?  loadMoreRequested,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case QueryChanged() when queryChanged != null:
 return queryChanged(_that.query);case ClearSearch() when clearSearch != null:
-return clearSearch();case _:
+return clearSearch();case SearchLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested();case _:
   return orElse();
 
 }
@@ -144,11 +148,12 @@ return clearSearch();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String query)  queryChanged,required TResult Function()  clearSearch,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String query)  queryChanged,required TResult Function()  clearSearch,required TResult Function()  loadMoreRequested,}) {final _that = this;
 switch (_that) {
 case QueryChanged():
 return queryChanged(_that.query);case ClearSearch():
-return clearSearch();case _:
+return clearSearch();case SearchLoadMoreRequested():
+return loadMoreRequested();case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -165,11 +170,12 @@ return clearSearch();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String query)?  queryChanged,TResult? Function()?  clearSearch,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String query)?  queryChanged,TResult? Function()?  clearSearch,TResult? Function()?  loadMoreRequested,}) {final _that = this;
 switch (_that) {
 case QueryChanged() when queryChanged != null:
 return queryChanged(_that.query);case ClearSearch() when clearSearch != null:
-return clearSearch();case _:
+return clearSearch();case SearchLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested();case _:
   return null;
 
 }
@@ -182,7 +188,7 @@ return clearSearch();case _:
 
 class QueryChanged implements SearchEvent {
   const QueryChanged(this.query);
-  
+
 
  final  String query;
 
@@ -248,7 +254,7 @@ as String,
 
 class ClearSearch implements SearchEvent {
   const ClearSearch();
-  
+
 
 
 
@@ -267,6 +273,38 @@ int get hashCode => runtimeType.hashCode;
 @override
 String toString() {
   return 'SearchEvent.clearSearch()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class SearchLoadMoreRequested implements SearchEvent {
+  const SearchLoadMoreRequested();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SearchLoadMoreRequested);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'SearchEvent.loadMoreRequested()';
 }
 
 
@@ -464,7 +502,7 @@ return failure(_that.errorMessage);case _:
 
 class _SearchInitial implements SearchStatus {
   const _SearchInitial();
-  
+
 
 
 
@@ -496,7 +534,7 @@ String toString() {
 
 class _SearchLoading implements SearchStatus {
   const _SearchLoading();
-  
+
 
 
 
@@ -528,7 +566,7 @@ String toString() {
 
 class _SearchLoaded implements SearchStatus {
   const _SearchLoaded();
-  
+
 
 
 
@@ -560,7 +598,7 @@ String toString() {
 
 class _SearchNotFound implements SearchStatus {
   const _SearchNotFound();
-  
+
 
 
 
@@ -592,7 +630,7 @@ String toString() {
 
 class _SearchFailure implements SearchStatus {
   const _SearchFailure(this.errorMessage);
-  
+
 
  final  String errorMessage;
 
@@ -656,7 +694,7 @@ as String,
 /// @nodoc
 mixin _$SearchState {
 
- SearchStatus get status; List<ProductPresentation> get searchResults;
+ SearchStatus get status; List<ProductPresentation> get searchResults; bool get hasMore; bool get isLoadingMore; String? get error;
 /// Create a copy of SearchState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -667,16 +705,16 @@ $SearchStateCopyWith<SearchState> get copyWith => _$SearchStateCopyWithImpl<Sear
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SearchState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.searchResults, searchResults));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SearchState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.searchResults, searchResults)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore)&&(identical(other.isLoadingMore, isLoadingMore) || other.isLoadingMore == isLoadingMore)&&(identical(other.error, error) || other.error == error));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(searchResults));
+int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(searchResults),hasMore,isLoadingMore,error);
 
 @override
 String toString() {
-  return 'SearchState(status: $status, searchResults: $searchResults)';
+  return 'SearchState(status: $status, searchResults: $searchResults, hasMore: $hasMore, isLoadingMore: $isLoadingMore, error: $error)';
 }
 
 
@@ -687,7 +725,7 @@ abstract mixin class $SearchStateCopyWith<$Res>  {
   factory $SearchStateCopyWith(SearchState value, $Res Function(SearchState) _then) = _$SearchStateCopyWithImpl;
 @useResult
 $Res call({
- SearchStatus status, List<ProductPresentation> searchResults
+ SearchStatus status, List<ProductPresentation> searchResults, bool hasMore, bool isLoadingMore, String? error
 });
 
 
@@ -704,11 +742,14 @@ class _$SearchStateCopyWithImpl<$Res>
 
 /// Create a copy of SearchState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? searchResults = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? searchResults = null,Object? hasMore = null,Object? isLoadingMore = null,Object? error = freezed,}) {
   return _then(_self.copyWith(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as SearchStatus,searchResults: null == searchResults ? _self.searchResults : searchResults // ignore: cast_nullable_to_non_nullable
-as List<ProductPresentation>,
+as List<ProductPresentation>,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
+as bool,isLoadingMore: null == isLoadingMore ? _self.isLoadingMore : isLoadingMore // ignore: cast_nullable_to_non_nullable
+as bool,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 /// Create a copy of SearchState
@@ -716,7 +757,7 @@ as List<ProductPresentation>,
 @override
 @pragma('vm:prefer-inline')
 $SearchStatusCopyWith<$Res> get status {
-  
+
   return $SearchStatusCopyWith<$Res>(_self.status, (value) {
     return _then(_self.copyWith(status: value));
   });
@@ -802,10 +843,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( SearchStatus status,  List<ProductPresentation> searchResults)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( SearchStatus status,  List<ProductPresentation> searchResults,  bool hasMore,  bool isLoadingMore,  String? error)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SearchState() when $default != null:
-return $default(_that.status,_that.searchResults);case _:
+return $default(_that.status,_that.searchResults,_that.hasMore,_that.isLoadingMore,_that.error);case _:
   return orElse();
 
 }
@@ -823,10 +864,10 @@ return $default(_that.status,_that.searchResults);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( SearchStatus status,  List<ProductPresentation> searchResults)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( SearchStatus status,  List<ProductPresentation> searchResults,  bool hasMore,  bool isLoadingMore,  String? error)  $default,) {final _that = this;
 switch (_that) {
 case _SearchState():
-return $default(_that.status,_that.searchResults);case _:
+return $default(_that.status,_that.searchResults,_that.hasMore,_that.isLoadingMore,_that.error);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -843,10 +884,10 @@ return $default(_that.status,_that.searchResults);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( SearchStatus status,  List<ProductPresentation> searchResults)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( SearchStatus status,  List<ProductPresentation> searchResults,  bool hasMore,  bool isLoadingMore,  String? error)?  $default,) {final _that = this;
 switch (_that) {
 case _SearchState() when $default != null:
-return $default(_that.status,_that.searchResults);case _:
+return $default(_that.status,_that.searchResults,_that.hasMore,_that.isLoadingMore,_that.error);case _:
   return null;
 
 }
@@ -858,8 +899,8 @@ return $default(_that.status,_that.searchResults);case _:
 
 
 class _SearchState implements SearchState {
-  const _SearchState({this.status = const SearchStatus.initial(), final  List<ProductPresentation> searchResults = const []}): _searchResults = searchResults;
-  
+  const _SearchState({this.status = const SearchStatus.initial(), final  List<ProductPresentation> searchResults = const [], this.hasMore = false, this.isLoadingMore = false, this.error}): _searchResults = searchResults;
+
 
 @override@JsonKey() final  SearchStatus status;
  final  List<ProductPresentation> _searchResults;
@@ -869,6 +910,9 @@ class _SearchState implements SearchState {
   return EqualUnmodifiableListView(_searchResults);
 }
 
+@override@JsonKey() final  bool hasMore;
+@override@JsonKey() final  bool isLoadingMore;
+@override final  String? error;
 
 /// Create a copy of SearchState
 /// with the given fields replaced by the non-null parameter values.
@@ -880,16 +924,16 @@ _$SearchStateCopyWith<_SearchState> get copyWith => __$SearchStateCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SearchState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other._searchResults, _searchResults));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SearchState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other._searchResults, _searchResults)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore)&&(identical(other.isLoadingMore, isLoadingMore) || other.isLoadingMore == isLoadingMore)&&(identical(other.error, error) || other.error == error));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_searchResults));
+int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_searchResults),hasMore,isLoadingMore,error);
 
 @override
 String toString() {
-  return 'SearchState(status: $status, searchResults: $searchResults)';
+  return 'SearchState(status: $status, searchResults: $searchResults, hasMore: $hasMore, isLoadingMore: $isLoadingMore, error: $error)';
 }
 
 
@@ -900,7 +944,7 @@ abstract mixin class _$SearchStateCopyWith<$Res> implements $SearchStateCopyWith
   factory _$SearchStateCopyWith(_SearchState value, $Res Function(_SearchState) _then) = __$SearchStateCopyWithImpl;
 @override @useResult
 $Res call({
- SearchStatus status, List<ProductPresentation> searchResults
+ SearchStatus status, List<ProductPresentation> searchResults, bool hasMore, bool isLoadingMore, String? error
 });
 
 
@@ -917,11 +961,14 @@ class __$SearchStateCopyWithImpl<$Res>
 
 /// Create a copy of SearchState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? searchResults = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? searchResults = null,Object? hasMore = null,Object? isLoadingMore = null,Object? error = freezed,}) {
   return _then(_SearchState(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as SearchStatus,searchResults: null == searchResults ? _self._searchResults : searchResults // ignore: cast_nullable_to_non_nullable
-as List<ProductPresentation>,
+as List<ProductPresentation>,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
+as bool,isLoadingMore: null == isLoadingMore ? _self.isLoadingMore : isLoadingMore // ignore: cast_nullable_to_non_nullable
+as bool,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -930,7 +977,7 @@ as List<ProductPresentation>,
 @override
 @pragma('vm:prefer-inline')
 $SearchStatusCopyWith<$Res> get status {
-  
+
   return $SearchStatusCopyWith<$Res>(_self.status, (value) {
     return _then(_self.copyWith(status: value));
   });

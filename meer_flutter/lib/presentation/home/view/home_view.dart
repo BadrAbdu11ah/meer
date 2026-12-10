@@ -14,6 +14,10 @@ class HomeView extends StatelessWidget {
   final ColorScheme colors;
   final int? currentSellerId;
   final List<ProductPresentation> products;
+  final bool hasMore;
+  final bool isLoadingMore;
+  final String? error;
+  final VoidCallback onLoadMore;
 
   const HomeView({
     super.key,
@@ -22,6 +26,10 @@ class HomeView extends StatelessWidget {
     required this.colors,
     this.currentSellerId,
     required this.products,
+    required this.hasMore,
+    required this.isLoadingMore,
+    required this.error,
+    required this.onLoadMore,
   });
 
   // فتح شاشة البحث المستقلة.
@@ -44,118 +52,146 @@ class HomeView extends StatelessWidget {
   Widget build(BuildContext context) {
     return RefreshIndicator(
       onRefresh: refreshProducts,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
-        children: [
-          // حقل للقراءة فقط يفتح شاشة البحث.
-          TextFormField(
-            readOnly: true,
-            onTap: () => _openSearch(context),
-            decoration: InputDecoration(
-              hintText: 'ابحث عن طبق أو منتج...',
-              hintStyle: const TextStyle(fontSize: 16),
-              prefixIcon: IconButton(
-                tooltip: 'البحث',
-                onPressed: () => _openSearch(context),
-                icon: Icon(
-                  Icons.search_outlined,
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              border: OutlineInputBorder(
-                borderSide: BorderSide.none,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              filled: true,
-              fillColor: colors.surfaceContainerHighest,
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          Text(
-            'المنتجات المتاحة',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          if (products.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 48,
-              ),
-              child: Column(
-                children: [
-                  Icon(
-                    Icons.restaurant_menu,
-                    size: 48,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (notification is ScrollUpdateNotification &&
+              notification.metrics.pixels >=
+                  notification.metrics.maxScrollExtent - 400 &&
+              hasMore &&
+              !isLoadingMore &&
+              error == null) {
+            onLoadMore();
+          }
+          return false;
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          children: [
+            // حقل للقراءة فقط يفتح شاشة البحث.
+            TextFormField(
+              readOnly: true,
+              onTap: () => _openSearch(context),
+              decoration: InputDecoration(
+                hintText: 'ابحث عن طبق أو منتج...',
+                hintStyle: const TextStyle(fontSize: 16),
+                prefixIcon: IconButton(
+                  tooltip: 'البحث',
+                  onPressed: () => _openSearch(context),
+                  icon: Icon(
+                    Icons.search_outlined,
                     color: colors.onSurfaceVariant,
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'لا توجد منتجات متاحة حاليًا.',
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+                ),
+                border: OutlineInputBorder(
+                  borderSide: BorderSide.none,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                filled: true,
+                fillColor: colors.surfaceContainerHighest,
               ),
-            )
-          else
-            BlocBuilder<FavoritesBloc, FavoritesState>(
-              builder: (context, favoritesState) {
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: products.length,
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 240,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 0.68,
-                  ),
-                  itemBuilder: (context, index) {
-                    final presentation = products[index];
-                    final product = presentation.product;
-
-                    return ProductCard(
-                      product: product,
-                      sellerName: presentation.sellerName,
-                      isFavorite: favoritesState.containsProduct(product.id),
-                      isOwnProduct:
-                          currentSellerId != null &&
-                          product.sellerId == currentSellerId,
-                      onFavoriteTap: () {
-                        context.read<FavoritesBloc>().add(
-                          FavoritesEvent.productToggled(
-                            product: product,
-                          ),
-                        );
-                      },
-
-                      onTap: () {
-                        Navigator.of(context).pushNamed(
-                          AppRoute.productDetailsScreen,
-                          arguments: ProductDetailsRouteArguments(
-                            product: product,
-                            sellerName: presentation.sellerName,
-                          ),
-                        );
-                      },
-
-                      onSellerTap: () {
-                        Navigator.of(context).pushNamed(
-                          AppRoute.sellerDetailsScreen,
-                          arguments: product.sellerId,
-                        );
-                      },
-                    );
-                  },
-                );
-              },
             ),
-        ],
+
+            const SizedBox(height: 24),
+
+            Text(
+              'المنتجات المتاحة',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            if (products.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 48,
+                ),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.restaurant_menu,
+                      size: 48,
+                      color: colors.onSurfaceVariant,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'لا توجد منتجات متاحة حاليًا.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              )
+            else
+              BlocBuilder<FavoritesBloc, FavoritesState>(
+                builder: (context, favoritesState) {
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: products.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 240,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 0.68,
+                        ),
+                    itemBuilder: (context, index) {
+                      final presentation = products[index];
+                      final product = presentation.product;
+
+                      return ProductCard(
+                        product: product,
+                        sellerName: presentation.sellerName,
+                        isFavorite: favoritesState.containsProduct(product.id),
+                        isOwnProduct:
+                            currentSellerId != null &&
+                            product.sellerId == currentSellerId,
+                        onFavoriteTap: () {
+                          context.read<FavoritesBloc>().add(
+                            FavoritesEvent.productToggled(
+                              product: product,
+                            ),
+                          );
+                        },
+
+                        onTap: () {
+                          Navigator.of(context).pushNamed(
+                            AppRoute.productDetailsScreen,
+                            arguments: ProductDetailsRouteArguments(
+                              product: product,
+                              sellerName: presentation.sellerName,
+                            ),
+                          );
+                        },
+
+                        onSellerTap: () {
+                          Navigator.of(context).pushNamed(
+                            AppRoute.sellerDetailsScreen,
+                            arguments: product.sellerId,
+                          );
+                        },
+                      );
+                    },
+                  );
+                },
+              ),
+            if (isLoadingMore)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: TextButton.icon(
+                  onPressed: onLoadMore,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(error!),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

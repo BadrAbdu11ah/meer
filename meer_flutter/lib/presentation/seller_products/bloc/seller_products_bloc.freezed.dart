@@ -55,14 +55,15 @@ extension SellerProductsEventPatterns on SellerProductsEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SellerProductsStarted value)?  started,TResult Function( SellerProductsRefreshRequested value)?  refreshRequested,TResult Function( SellerProductAvailabilityChanged value)?  availabilityChanged,TResult Function( SellerProductDeleteRequested value)?  deleteRequested,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SellerProductsStarted value)?  started,TResult Function( SellerProductsRefreshRequested value)?  refreshRequested,TResult Function( SellerProductAvailabilityChanged value)?  availabilityChanged,TResult Function( SellerProductDeleteRequested value)?  deleteRequested,TResult Function( SellerProductsLoadMoreRequested value)?  loadMoreRequested,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case SellerProductsStarted() when started != null:
 return started(_that);case SellerProductsRefreshRequested() when refreshRequested != null:
 return refreshRequested(_that);case SellerProductAvailabilityChanged() when availabilityChanged != null:
 return availabilityChanged(_that);case SellerProductDeleteRequested() when deleteRequested != null:
-return deleteRequested(_that);case _:
+return deleteRequested(_that);case SellerProductsLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested(_that);case _:
   return orElse();
 
 }
@@ -80,14 +81,15 @@ return deleteRequested(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SellerProductsStarted value)  started,required TResult Function( SellerProductsRefreshRequested value)  refreshRequested,required TResult Function( SellerProductAvailabilityChanged value)  availabilityChanged,required TResult Function( SellerProductDeleteRequested value)  deleteRequested,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SellerProductsStarted value)  started,required TResult Function( SellerProductsRefreshRequested value)  refreshRequested,required TResult Function( SellerProductAvailabilityChanged value)  availabilityChanged,required TResult Function( SellerProductDeleteRequested value)  deleteRequested,required TResult Function( SellerProductsLoadMoreRequested value)  loadMoreRequested,}){
 final _that = this;
 switch (_that) {
 case SellerProductsStarted():
 return started(_that);case SellerProductsRefreshRequested():
 return refreshRequested(_that);case SellerProductAvailabilityChanged():
 return availabilityChanged(_that);case SellerProductDeleteRequested():
-return deleteRequested(_that);}
+return deleteRequested(_that);case SellerProductsLoadMoreRequested():
+return loadMoreRequested(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -101,14 +103,15 @@ return deleteRequested(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SellerProductsStarted value)?  started,TResult? Function( SellerProductsRefreshRequested value)?  refreshRequested,TResult? Function( SellerProductAvailabilityChanged value)?  availabilityChanged,TResult? Function( SellerProductDeleteRequested value)?  deleteRequested,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SellerProductsStarted value)?  started,TResult? Function( SellerProductsRefreshRequested value)?  refreshRequested,TResult? Function( SellerProductAvailabilityChanged value)?  availabilityChanged,TResult? Function( SellerProductDeleteRequested value)?  deleteRequested,TResult? Function( SellerProductsLoadMoreRequested value)?  loadMoreRequested,}){
 final _that = this;
 switch (_that) {
 case SellerProductsStarted() when started != null:
 return started(_that);case SellerProductsRefreshRequested() when refreshRequested != null:
 return refreshRequested(_that);case SellerProductAvailabilityChanged() when availabilityChanged != null:
 return availabilityChanged(_that);case SellerProductDeleteRequested() when deleteRequested != null:
-return deleteRequested(_that);case _:
+return deleteRequested(_that);case SellerProductsLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested(_that);case _:
   return null;
 
 }
@@ -125,13 +128,14 @@ return deleteRequested(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  started,TResult Function()?  refreshRequested,TResult Function( int productId,  bool isAvailable)?  availabilityChanged,TResult Function( int productId)?  deleteRequested,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  started,TResult Function()?  refreshRequested,TResult Function( int productId,  bool isAvailable)?  availabilityChanged,TResult Function( int productId)?  deleteRequested,TResult Function()?  loadMoreRequested,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case SellerProductsStarted() when started != null:
 return started();case SellerProductsRefreshRequested() when refreshRequested != null:
 return refreshRequested();case SellerProductAvailabilityChanged() when availabilityChanged != null:
 return availabilityChanged(_that.productId,_that.isAvailable);case SellerProductDeleteRequested() when deleteRequested != null:
-return deleteRequested(_that.productId);case _:
+return deleteRequested(_that.productId);case SellerProductsLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested();case _:
   return orElse();
 
 }
@@ -149,13 +153,14 @@ return deleteRequested(_that.productId);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  started,required TResult Function()  refreshRequested,required TResult Function( int productId,  bool isAvailable)  availabilityChanged,required TResult Function( int productId)  deleteRequested,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  started,required TResult Function()  refreshRequested,required TResult Function( int productId,  bool isAvailable)  availabilityChanged,required TResult Function( int productId)  deleteRequested,required TResult Function()  loadMoreRequested,}) {final _that = this;
 switch (_that) {
 case SellerProductsStarted():
 return started();case SellerProductsRefreshRequested():
 return refreshRequested();case SellerProductAvailabilityChanged():
 return availabilityChanged(_that.productId,_that.isAvailable);case SellerProductDeleteRequested():
-return deleteRequested(_that.productId);}
+return deleteRequested(_that.productId);case SellerProductsLoadMoreRequested():
+return loadMoreRequested();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -169,13 +174,14 @@ return deleteRequested(_that.productId);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  started,TResult? Function()?  refreshRequested,TResult? Function( int productId,  bool isAvailable)?  availabilityChanged,TResult? Function( int productId)?  deleteRequested,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  started,TResult? Function()?  refreshRequested,TResult? Function( int productId,  bool isAvailable)?  availabilityChanged,TResult? Function( int productId)?  deleteRequested,TResult? Function()?  loadMoreRequested,}) {final _that = this;
 switch (_that) {
 case SellerProductsStarted() when started != null:
 return started();case SellerProductsRefreshRequested() when refreshRequested != null:
 return refreshRequested();case SellerProductAvailabilityChanged() when availabilityChanged != null:
 return availabilityChanged(_that.productId,_that.isAvailable);case SellerProductDeleteRequested() when deleteRequested != null:
-return deleteRequested(_that.productId);case _:
+return deleteRequested(_that.productId);case SellerProductsLoadMoreRequested() when loadMoreRequested != null:
+return loadMoreRequested();case _:
   return null;
 
 }
@@ -188,7 +194,7 @@ return deleteRequested(_that.productId);case _:
 
 class SellerProductsStarted implements SellerProductsEvent {
   const SellerProductsStarted();
-  
+
 
 
 
@@ -220,7 +226,7 @@ String toString() {
 
 class SellerProductsRefreshRequested implements SellerProductsEvent {
   const SellerProductsRefreshRequested();
-  
+
 
 
 
@@ -252,7 +258,7 @@ String toString() {
 
 class SellerProductAvailabilityChanged implements SellerProductsEvent {
   const SellerProductAvailabilityChanged({required this.productId, required this.isAvailable});
-  
+
 
  final  int productId;
  final  bool isAvailable;
@@ -320,7 +326,7 @@ as bool,
 
 class SellerProductDeleteRequested implements SellerProductsEvent {
   const SellerProductDeleteRequested({required this.productId});
-  
+
 
  final  int productId;
 
@@ -380,6 +386,38 @@ as int,
 
 
 }
+
+/// @nodoc
+
+
+class SellerProductsLoadMoreRequested implements SellerProductsEvent {
+  const SellerProductsLoadMoreRequested();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SellerProductsLoadMoreRequested);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'SellerProductsEvent.loadMoreRequested()';
+}
+
+
+}
+
+
+
 
 /// @nodoc
 mixin _$SellerProductsState {
@@ -495,12 +533,12 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<Product> products,  Set<int> updatingProductIds,  String? message)?  loaded,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<Product> products,  Set<int> updatingProductIds,  String? message,  bool hasMore,  bool isLoadingMore,  String? paginationError)?  loaded,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SellerProductsInitial() when initial != null:
 return initial();case _SellerProductsLoading() when loading != null:
 return loading();case _SellerProductsLoaded() when loaded != null:
-return loaded(_that.products,_that.updatingProductIds,_that.message);case _SellerProductsError() when error != null:
+return loaded(_that.products,_that.updatingProductIds,_that.message,_that.hasMore,_that.isLoadingMore,_that.paginationError);case _SellerProductsError() when error != null:
 return error(_that.message);case _:
   return orElse();
 
@@ -519,12 +557,12 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<Product> products,  Set<int> updatingProductIds,  String? message)  loaded,required TResult Function( String message)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<Product> products,  Set<int> updatingProductIds,  String? message,  bool hasMore,  bool isLoadingMore,  String? paginationError)  loaded,required TResult Function( String message)  error,}) {final _that = this;
 switch (_that) {
 case _SellerProductsInitial():
 return initial();case _SellerProductsLoading():
 return loading();case _SellerProductsLoaded():
-return loaded(_that.products,_that.updatingProductIds,_that.message);case _SellerProductsError():
+return loaded(_that.products,_that.updatingProductIds,_that.message,_that.hasMore,_that.isLoadingMore,_that.paginationError);case _SellerProductsError():
 return error(_that.message);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -539,12 +577,12 @@ return error(_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<Product> products,  Set<int> updatingProductIds,  String? message)?  loaded,TResult? Function( String message)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<Product> products,  Set<int> updatingProductIds,  String? message,  bool hasMore,  bool isLoadingMore,  String? paginationError)?  loaded,TResult? Function( String message)?  error,}) {final _that = this;
 switch (_that) {
 case _SellerProductsInitial() when initial != null:
 return initial();case _SellerProductsLoading() when loading != null:
 return loading();case _SellerProductsLoaded() when loaded != null:
-return loaded(_that.products,_that.updatingProductIds,_that.message);case _SellerProductsError() when error != null:
+return loaded(_that.products,_that.updatingProductIds,_that.message,_that.hasMore,_that.isLoadingMore,_that.paginationError);case _SellerProductsError() when error != null:
 return error(_that.message);case _:
   return null;
 
@@ -558,7 +596,7 @@ return error(_that.message);case _:
 
 class _SellerProductsInitial implements SellerProductsState {
   const _SellerProductsInitial();
-  
+
 
 
 
@@ -590,7 +628,7 @@ String toString() {
 
 class _SellerProductsLoading implements SellerProductsState {
   const _SellerProductsLoading();
-  
+
 
 
 
@@ -621,8 +659,8 @@ String toString() {
 
 
 class _SellerProductsLoaded implements SellerProductsState {
-  const _SellerProductsLoaded({required final  List<Product> products, final  Set<int> updatingProductIds = const <int>{}, this.message}): _products = products,_updatingProductIds = updatingProductIds;
-  
+  const _SellerProductsLoaded({required final  List<Product> products, final  Set<int> updatingProductIds = const <int>{}, this.message, this.hasMore = false, this.isLoadingMore = false, this.paginationError}): _products = products,_updatingProductIds = updatingProductIds;
+
 
  final  List<Product> _products;
  List<Product> get products {
@@ -639,6 +677,9 @@ class _SellerProductsLoaded implements SellerProductsState {
 }
 
  final  String? message;
+@JsonKey() final  bool hasMore;
+@JsonKey() final  bool isLoadingMore;
+ final  String? paginationError;
 
 /// Create a copy of SellerProductsState
 /// with the given fields replaced by the non-null parameter values.
@@ -650,16 +691,16 @@ _$SellerProductsLoadedCopyWith<_SellerProductsLoaded> get copyWith => __$SellerP
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SellerProductsLoaded&&const DeepCollectionEquality().equals(other._products, _products)&&const DeepCollectionEquality().equals(other._updatingProductIds, _updatingProductIds)&&(identical(other.message, message) || other.message == message));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SellerProductsLoaded&&const DeepCollectionEquality().equals(other._products, _products)&&const DeepCollectionEquality().equals(other._updatingProductIds, _updatingProductIds)&&(identical(other.message, message) || other.message == message)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore)&&(identical(other.isLoadingMore, isLoadingMore) || other.isLoadingMore == isLoadingMore)&&(identical(other.paginationError, paginationError) || other.paginationError == paginationError));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_products),const DeepCollectionEquality().hash(_updatingProductIds),message);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_products),const DeepCollectionEquality().hash(_updatingProductIds),message,hasMore,isLoadingMore,paginationError);
 
 @override
 String toString() {
-  return 'SellerProductsState.loaded(products: $products, updatingProductIds: $updatingProductIds, message: $message)';
+  return 'SellerProductsState.loaded(products: $products, updatingProductIds: $updatingProductIds, message: $message, hasMore: $hasMore, isLoadingMore: $isLoadingMore, paginationError: $paginationError)';
 }
 
 
@@ -670,7 +711,7 @@ abstract mixin class _$SellerProductsLoadedCopyWith<$Res> implements $SellerProd
   factory _$SellerProductsLoadedCopyWith(_SellerProductsLoaded value, $Res Function(_SellerProductsLoaded) _then) = __$SellerProductsLoadedCopyWithImpl;
 @useResult
 $Res call({
- List<Product> products, Set<int> updatingProductIds, String? message
+ List<Product> products, Set<int> updatingProductIds, String? message, bool hasMore, bool isLoadingMore, String? paginationError
 });
 
 
@@ -687,11 +728,14 @@ class __$SellerProductsLoadedCopyWithImpl<$Res>
 
 /// Create a copy of SellerProductsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? products = null,Object? updatingProductIds = null,Object? message = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? products = null,Object? updatingProductIds = null,Object? message = freezed,Object? hasMore = null,Object? isLoadingMore = null,Object? paginationError = freezed,}) {
   return _then(_SellerProductsLoaded(
 products: null == products ? _self._products : products // ignore: cast_nullable_to_non_nullable
 as List<Product>,updatingProductIds: null == updatingProductIds ? _self._updatingProductIds : updatingProductIds // ignore: cast_nullable_to_non_nullable
 as Set<int>,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String?,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
+as bool,isLoadingMore: null == isLoadingMore ? _self.isLoadingMore : isLoadingMore // ignore: cast_nullable_to_non_nullable
+as bool,paginationError: freezed == paginationError ? _self.paginationError : paginationError // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -704,7 +748,7 @@ as String?,
 
 class _SellerProductsError implements SellerProductsState {
   const _SellerProductsError(this.message);
-  
+
 
  final  String message;
 

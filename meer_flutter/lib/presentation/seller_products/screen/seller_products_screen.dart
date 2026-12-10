@@ -51,16 +51,24 @@ class SellerProductsScreen extends StatelessWidget {
             child: BlocConsumer<SellerProductsBloc, SellerProductsState>(
               listener: (context, state) {
                 state.whenOrNull(
-                  loaded: (products, updatingProductIds, message) {
-                    if (message == null) return;
+                  loaded:
+                      (
+                        products,
+                        updatingProductIds,
+                        message,
+                        hasMore,
+                        isLoadingMore,
+                        paginationError,
+                      ) {
+                        if (message == null) return;
 
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(message),
-                        backgroundColor: colors.error,
-                      ),
-                    );
-                  },
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(message),
+                            backgroundColor: colors.error,
+                          ),
+                        );
+                      },
                 );
               },
               builder: (context, state) {
@@ -71,43 +79,59 @@ class SellerProductsScreen extends StatelessWidget {
                   loading: () => const Center(
                     child: CircularProgressIndicator(),
                   ),
-                  loaded: (products, updatingProductIds, message) {
-                    return SellerProductsView(
-                      products: products,
-                      updatingProductIds: updatingProductIds,
-                      onAvailabilityChanged: (productId, isAvailable) {
-                        context.read<SellerProductsBloc>().add(
-                          SellerProductsEvent.availabilityChanged(
-                            productId: productId,
-                            isAvailable: isAvailable,
-                          ),
-                        );
-                      },
-                      onDeleteRequested: (productId) {
-                        context.read<SellerProductsBloc>().add(
-                          SellerProductsEvent.deleteRequested(
-                            productId: productId,
-                          ),
-                        );
-                      },
-
-                      onEdit: (product) async {
-                        final updated = await Navigator.of(context)
-                            .pushNamed<bool>(
-                              AppRoute.productFormScreen,
-                              arguments: product,
+                  loaded:
+                      (
+                        products,
+                        updatingProductIds,
+                        message,
+                        hasMore,
+                        isLoadingMore,
+                        paginationError,
+                      ) {
+                        return SellerProductsView(
+                          products: products,
+                          updatingProductIds: updatingProductIds,
+                          hasMore: hasMore,
+                          isLoadingMore: isLoadingMore,
+                          paginationError: paginationError,
+                          onLoadMore: () {
+                            context.read<SellerProductsBloc>().add(
+                              const SellerProductsEvent.loadMoreRequested(),
                             );
+                          },
+                          onAvailabilityChanged: (productId, isAvailable) {
+                            context.read<SellerProductsBloc>().add(
+                              SellerProductsEvent.availabilityChanged(
+                                productId: productId,
+                                isAvailable: isAvailable,
+                              ),
+                            );
+                          },
+                          onDeleteRequested: (productId) {
+                            context.read<SellerProductsBloc>().add(
+                              SellerProductsEvent.deleteRequested(
+                                productId: productId,
+                              ),
+                            );
+                          },
 
-                        if (!context.mounted) return;
+                          onEdit: (product) async {
+                            final updated = await Navigator.of(context)
+                                .pushNamed<bool>(
+                                  AppRoute.productFormScreen,
+                                  arguments: product,
+                                );
 
-                        if (updated == true) {
-                          context.read<SellerProductsBloc>().add(
-                            const SellerProductsEvent.refreshRequested(),
-                          );
-                        }
+                            if (!context.mounted) return;
+
+                            if (updated == true) {
+                              context.read<SellerProductsBloc>().add(
+                                const SellerProductsEvent.refreshRequested(),
+                              );
+                            }
+                          },
+                        );
                       },
-                    );
-                  },
                   error: (message) => Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),

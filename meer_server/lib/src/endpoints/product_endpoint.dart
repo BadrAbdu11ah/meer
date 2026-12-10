@@ -8,6 +8,9 @@ import 'package:serverpod_auth_idp_server/core.dart';
 
 /// إدارة منتجات الأسر المنتجة في تطبيق مِيْر.
 class ProductEndpoint extends Endpoint {
+  static const defaultPageSize = 20;
+  static const maxPageSize = 50;
+
   /// جميع دوال هذا الـ Endpoint تتطلب تسجيل الدخول.
   @override
   bool get requireLogin => true;
@@ -39,6 +42,32 @@ class ProductEndpoint extends Endpoint {
     }
 
     return profile;
+  }
+
+  int _validateLimit(int limit) {
+    if (limit < 1) {
+      throw ProductErrors.invalidPageLimit();
+    }
+    return limit > maxPageSize ? maxPageSize : limit;
+  }
+
+  int _validateOffset(int offset) {
+    if (offset < 0) {
+      throw ProductErrors.invalidPageOffset();
+    }
+    return offset;
+  }
+
+  ({bool hasMore, int? nextOffset}) _pageMetadata(
+    int offset,
+    int limit,
+    int fetchedLength,
+  ) {
+    final hasMore = fetchedLength > limit;
+    return (
+      hasMore: hasMore,
+      nextOffset: hasMore ? offset + limit : null,
+    );
   }
 
   // --------------------------------------------------
@@ -93,24 +122,44 @@ class ProductEndpoint extends Endpoint {
     };
   }
 
-  Future<List<ProductPresentation>> getAllAvailableProducts(
+  Future<ProductPresentationPage> getAllAvailableProducts(
     Session session,
-    MeerCity city,
-  ) async {
+    MeerCity city, {
+    int limit = defaultPageSize,
+    int offset = 0,
+  }) async {
+    limit = _validateLimit(limit);
+    offset = _validateOffset(offset);
+
     final sellerIds = await _sellerIdsInCity(session, city);
 
     if (sellerIds.isEmpty) {
-      return [];
+      return ProductPresentationPage(
+        items: [],
+        hasMore: false,
+        nextOffset: null,
+      );
     }
 
-    final products = await Product.db.find(
+    final fetched = await Product.db.find(
       session,
       where: (p) => p.isAvailable.equals(true) & p.sellerId.inSet(sellerIds),
+      orderByList: (p) => [p.createdAt.desc(), p.id.desc()],
+      limit: limit + 1,
+      offset: offset,
     );
 
-    return ProductPresentationService().presentProducts(
+    final metadata = _pageMetadata(offset, limit, fetched.length);
+    final products = fetched.take(limit).toList();
+    final items = await ProductPresentationService().presentProducts(
       session,
       products,
+    );
+
+    return ProductPresentationPage(
+      items: items,
+      hasMore: metadata.hasMore,
+      nextOffset: metadata.nextOffset,
     );
   }
 
@@ -118,13 +167,28 @@ class ProductEndpoint extends Endpoint {
   // جلب المنتجات المتاحة لأسرة معينة
   // --------------------------------------------------
 
-  Future<List<Product>> getProductsBySeller(
+  Future<ProductPage> getProductsBySeller(
     Session session,
-    int sellerId,
-  ) async {
-    return await Product.db.find(
+    int sellerId, {
+    int limit = defaultPageSize,
+    int offset = 0,
+  }) async {
+    limit = _validateLimit(limit);
+    offset = _validateOffset(offset);
+
+    final fetched = await Product.db.find(
       session,
       where: (p) => p.sellerId.equals(sellerId) & p.isAvailable.equals(true),
+      orderByList: (p) => [p.createdAt.desc(), p.id.desc()],
+      limit: limit + 1,
+      offset: offset,
+    );
+
+    final metadata = _pageMetadata(offset, limit, fetched.length);
+    return ProductPage(
+      items: fetched.take(limit).toList(),
+      hasMore: metadata.hasMore,
+      nextOffset: metadata.nextOffset,
     );
   }
 
@@ -133,15 +197,29 @@ class ProductEndpoint extends Endpoint {
   // بما فيها المنتجات غير المتاحة
   // --------------------------------------------------
 
-  Future<List<Product>> getMyProducts(
-    Session session,
-  ) async {
+  Future<ProductPage> getMyProducts(
+    Session session, {
+    int limit = defaultPageSize,
+    int offset = 0,
+  }) async {
+    limit = _validateLimit(limit);
+    offset = _validateOffset(offset);
+
     final sellerProfile = await _getCurrentSellerProfile(session);
 
-    return await Product.db.find(
+    final fetched = await Product.db.find(
       session,
       where: (p) => p.sellerId.equals(sellerProfile.id!),
-      orderBy: (p) => p.id,
+      orderByList: (p) => [p.createdAt.desc(), p.id.desc()],
+      limit: limit + 1,
+      offset: offset,
+    );
+
+    final metadata = _pageMetadata(offset, limit, fetched.length);
+    return ProductPage(
+      items: fetched.take(limit).toList(),
+      hasMore: metadata.hasMore,
+      nextOffset: metadata.nextOffset,
     );
   }
 
@@ -185,36 +263,60 @@ class ProductEndpoint extends Endpoint {
   // --------------------------------------------------
 
   /// البحث في أسماء المنتجات وأوصافها.
-  Future<List<ProductPresentation>> searchProducts(
+  Future<ProductPresentationPage> searchProducts(
     Session session,
     String search,
-    MeerCity city,
-  ) async {
+    MeerCity city, {
+    int limit = defaultPageSize,
+    int offset = 0,
+  }) async {
+    limit = _validateLimit(limit);
+    offset = _validateOffset(offset);
+
     final query = search.trim();
 
     if (query.isEmpty) {
-      return [];
+      return ProductPresentationPage(
+        items: [],
+        hasMore: false,
+        nextOffset: null,
+      );
     }
 
     final sellerIds = await _sellerIdsInCity(session, city);
 
     if (sellerIds.isEmpty) {
-      return [];
+      return ProductPresentationPage(
+        items: [],
+        hasMore: false,
+        nextOffset: null,
+      );
     }
 
     final pattern = '%$query%';
 
-    final products = await Product.db.find(
+    final fetched = await Product.db.find(
       session,
       where: (p) =>
           p.isAvailable.equals(true) &
           p.sellerId.inSet(sellerIds) &
           (p.name.ilike(pattern) | p.description.ilike(pattern)),
+      orderByList: (p) => [p.createdAt.desc(), p.id.desc()],
+      limit: limit + 1,
+      offset: offset,
     );
 
-    return ProductPresentationService().presentProducts(
+    final metadata = _pageMetadata(offset, limit, fetched.length);
+    final products = fetched.take(limit).toList();
+    final items = await ProductPresentationService().presentProducts(
       session,
       products,
+    );
+
+    return ProductPresentationPage(
+      items: items,
+      hasMore: metadata.hasMore,
+      nextOffset: metadata.nextOffset,
     );
   }
 

@@ -4,15 +4,73 @@ import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/class/failure.dart';
 import 'package:meer_flutter/core/error/error_mapper.dart';
 
+abstract interface class ProductApi {
+  Future<ProductPresentationPage> getAllAvailableProducts(
+    MeerCity city, {
+    required int limit,
+    required int offset,
+  });
+
+  Future<ProductPage> getProductsBySeller(
+    int sellerId, {
+    required int limit,
+    required int offset,
+  });
+
+  Future<ProductPage> getMyProducts({
+    required int limit,
+    required int offset,
+  });
+}
+
+class _ServerpodProductApi implements ProductApi {
+  @override
+  Future<ProductPresentationPage> getAllAvailableProducts(
+    MeerCity city, {
+    required int limit,
+    required int offset,
+  }) {
+    return client.product.getAllAvailableProducts(
+      city,
+      limit: limit,
+      offset: offset,
+    );
+  }
+
+  @override
+  Future<ProductPage> getProductsBySeller(
+    int sellerId, {
+    required int limit,
+    required int offset,
+  }) {
+    return client.product.getProductsBySeller(
+      sellerId,
+      limit: limit,
+      offset: offset,
+    );
+  }
+
+  @override
+  Future<ProductPage> getMyProducts({
+    required int limit,
+    required int offset,
+  }) {
+    return client.product.getMyProducts(limit: limit, offset: offset);
+  }
+}
+
 class ProductRepository {
   ProductRepository({
+    ProductApi? api,
     Future<bool> Function(int productId)? deleteProductCall,
     Future<bool> Function(int productId, bool isAvailable)?
     toggleProductAvailabilityCall,
-  }) : _deleteProductCall = deleteProductCall ?? _deleteProductOnServer,
+  }) : _api = api ?? _ServerpodProductApi(),
+       _deleteProductCall = deleteProductCall ?? _deleteProductOnServer,
        _toggleProductAvailabilityCall =
            toggleProductAvailabilityCall ?? _toggleProductAvailabilityOnServer;
 
+  final ProductApi _api;
   final Future<bool> Function(int productId) _deleteProductCall;
   final Future<bool> Function(int productId, bool isAvailable)
   _toggleProductAvailabilityCall;
@@ -106,13 +164,19 @@ class ProductRepository {
 
   // 4.
   /// جلب المنتجات المتاحة للمشترين في مدينة محددة.
-  Future<Either<Failure, List<ProductPresentation>>> getAllAvailableProducts(
-    MeerCity city,
-  ) async {
+  Future<Either<Failure, ProductPresentationPage>> getAllAvailableProducts(
+    MeerCity city, {
+    int limit = 20,
+    int offset = 0,
+  }) async {
     try {
-      final products = await client.product.getAllAvailableProducts(city);
+      final page = await _api.getAllAvailableProducts(
+        city,
+        limit: limit,
+        offset: offset,
+      );
 
-      return Right(products);
+      return Right(page);
     } catch (error, stackTrace) {
       return Left(
         mapErrorToFailure(
@@ -126,15 +190,19 @@ class ProductRepository {
 
   // 5.
   /// جلب المنتجات المتاحة لأسرة منتجة محددة.
-  Future<Either<Failure, List<Product>>> getProductsBySeller(
-    int sellerId,
-  ) async {
+  Future<Either<Failure, ProductPage>> getProductsBySeller(
+    int sellerId, {
+    int limit = 20,
+    int offset = 0,
+  }) async {
     try {
-      final products = await client.product.getProductsBySeller(
+      final page = await _api.getProductsBySeller(
         sellerId,
+        limit: limit,
+        offset: offset,
       );
 
-      return Right(products);
+      return Right(page);
     } catch (error, stackTrace) {
       return Left(
         mapErrorToFailure(
@@ -149,11 +217,14 @@ class ProductRepository {
   // 6.
   /// جلب جميع منتجات البائع الحالي،
   /// بما فيها المنتجات غير المتاحة.
-  Future<Either<Failure, List<Product>>> getMyProducts() async {
+  Future<Either<Failure, ProductPage>> getMyProducts({
+    int limit = 20,
+    int offset = 0,
+  }) async {
     try {
-      final products = await client.product.getMyProducts();
+      final page = await _api.getMyProducts(limit: limit, offset: offset);
 
-      return Right(products);
+      return Right(page);
     } catch (error, stackTrace) {
       return Left(
         mapErrorToFailure(
