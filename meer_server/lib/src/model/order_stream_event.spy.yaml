@@ -1,0 +1,6 @@
+class: OrderStreamEvent
+fields:
+  type: String
+  orderId: int
+  status: String
+  updatedAt: DateTime

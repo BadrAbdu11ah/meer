@@ -44,6 +44,7 @@ import 'model/order_info.dart' as _ig93noqx;
 import 'model/order_item.dart' as _iae72vfi;
 import 'model/order_item_request.dart' as _i52izl0k;
 import 'model/order_presentation.dart' as _ipeun42e;
+import 'model/order_stream_event.dart' as _ikhbvwle;
 import 'model/phone_auth_result.dart' as _iu539ble;
 import 'model/product.dart' as _igfqb4xa;
 import 'model/product_page.dart' as _i2cwna2j;
@@ -67,6 +68,7 @@ export 'model/order_info.dart';
 export 'model/order_item.dart';
 export 'model/order_item_request.dart';
 export 'model/order_presentation.dart';
+export 'model/order_stream_event.dart';
 export 'model/phone_auth_result.dart';
 export 'model/product.dart';
 export 'model/product_page.dart';
@@ -158,6 +160,9 @@ class Protocol extends _isc.SerializationManager {
     if (t == _ipeun42e.OrderPresentation) {
       return _ipeun42e.OrderPresentation.fromJson(data) as T;
     }
+    if (t == _ikhbvwle.OrderStreamEvent) {
+      return _ikhbvwle.OrderStreamEvent.fromJson(data) as T;
+    }
     if (t == _iu539ble.PhoneAuthResult) {
       return _iu539ble.PhoneAuthResult.fromJson(data) as T;
     }
@@ -242,6 +247,10 @@ class Protocol extends _isc.SerializationManager {
     }
     if (t == _isc.getType<_ipeun42e.OrderPresentation?>()) {
       return (data != null ? _ipeun42e.OrderPresentation.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_ikhbvwle.OrderStreamEvent?>()) {
+      return (data != null ? _ikhbvwle.OrderStreamEvent.fromJson(data) : null)
           as T;
     }
     if (t == _isc.getType<_iu539ble.PhoneAuthResult?>()) {
@@ -368,6 +377,7 @@ class Protocol extends _isc.SerializationManager {
       _iae72vfi.OrderItem => 'OrderItem',
       _i52izl0k.OrderItemRequest => 'OrderItemRequest',
       _ipeun42e.OrderPresentation => 'OrderPresentation',
+      _ikhbvwle.OrderStreamEvent => 'OrderStreamEvent',
       _iu539ble.PhoneAuthResult => 'PhoneAuthResult',
       _igfqb4xa.Product => 'Product',
       _i2cwna2j.ProductPage => 'ProductPage',
@@ -421,6 +431,8 @@ class Protocol extends _isc.SerializationManager {
         return 'OrderItemRequest';
       case _ipeun42e.OrderPresentation():
         return 'OrderPresentation';
+      case _ikhbvwle.OrderStreamEvent():
+        return 'OrderStreamEvent';
       case _iu539ble.PhoneAuthResult():
         return 'PhoneAuthResult';
       case _igfqb4xa.Product():
@@ -508,6 +520,9 @@ class Protocol extends _isc.SerializationManager {
     }
     if (dataClassName == 'OrderPresentation') {
       return deserialize<_ipeun42e.OrderPresentation>(data['data']);
+    }
+    if (dataClassName == 'OrderStreamEvent') {
+      return deserialize<_ikhbvwle.OrderStreamEvent>(data['data']);
     }
     if (dataClassName == 'PhoneAuthResult') {
       return deserialize<_iu539ble.PhoneAuthResult>(data['data']);

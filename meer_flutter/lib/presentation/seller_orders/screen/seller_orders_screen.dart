@@ -5,52 +5,87 @@ import 'package:meer_flutter/presentation/seller_orders/bloc/seller_orders_bloc.
 import 'package:meer_flutter/presentation/seller_orders/view/seller_orders_view.dart';
 import 'package:meer_flutter/presentation/shared/widgets/app_page_header.dart';
 
-class SellerOrdersScreen extends StatelessWidget {
+class SellerOrdersScreen extends StatefulWidget {
   const SellerOrdersScreen({
     super.key,
     this.initialOrderId,
   });
 
   final int? initialOrderId;
+
   @override
-  Widget build(BuildContext context) {
-    Future<void> refreshOrders() async {
-      final bloc = context.read<SellerOrdersBloc>();
+  State<SellerOrdersScreen> createState() => _SellerOrdersScreenState();
+}
 
-      final completed = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          loaded: (_, _, _) => true,
-          error: (_) => true,
-          orElse: () => false,
-        ),
-      );
+class _SellerOrdersScreenState extends State<SellerOrdersScreen>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
-      bloc.add(
-        const SellerOrdersEvent.refreshRequested(),
-      );
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
-      await completed;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!isCurrentRoute) return;
+
+    context.read<SellerOrdersBloc>().add(
+      const SellerOrdersEvent.resumed(),
+    );
+  }
+
+  Future<void> _refreshOrders() async {
+    final bloc = context.read<SellerOrdersBloc>();
+    if (bloc.isClosed) return;
+
+    final currentState = bloc.state;
+    final alreadyRefreshing =
+        currentState is SellerOrdersLoaded && currentState.isRefreshing;
+
+    final completed = bloc.stream
+        .firstWhere(
+          (state) =>
+              state is SellerOrdersError ||
+              (state is SellerOrdersLoaded && !state.isRefreshing),
+        )
+        .then<void>((_) {}, onError: (_) {});
+
+    if (!alreadyRefreshing) {
+      bloc.add(const SellerOrdersEvent.refreshRequested());
     }
 
+    await completed;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return BlocConsumer<SellerOrdersBloc, SellerOrdersState>(
       listenWhen: (previous, current) {
-        final previousMessage = previous.maybeWhen(
-          loaded: (orders, updatingIds, message) => message,
-          orElse: () => null,
-        );
+        final previousMessage = switch (previous) {
+          SellerOrdersLoaded(:final message) => message,
+          _ => null,
+        };
 
-        final currentMessage = current.maybeWhen(
-          loaded: (orders, updatingIds, message) => message,
-          orElse: () => null,
-        );
+        final currentMessage = switch (current) {
+          SellerOrdersLoaded(:final message) => message,
+          _ => null,
+        };
 
         return currentMessage != null && currentMessage != previousMessage;
       },
       listener: (context, state) {
-        final message = state.maybeWhen(
-          loaded: (orders, updatingIds, message) => message,
-          orElse: () => null,
-        );
+        final message = switch (state) {
+          SellerOrdersLoaded(:final message) => message,
+          _ => null,
+        };
 
         if (message == null) return;
 
@@ -101,11 +136,11 @@ class SellerOrdersScreen extends StatelessWidget {
                   loading: () => const Center(
                     child: CircularProgressIndicator(),
                   ),
-                  loaded: (orders, updatingIds, message) {
+                  loaded: (orders, updatingIds, _, message) {
                     return SellerOrdersView(
                       orders: orders,
-                      targetOrderId: initialOrderId,
-                      onRefreshRequested: refreshOrders,
+                      targetOrderId: widget.initialOrderId,
+                      onRefreshRequested: _refreshOrders,
                     );
                   },
                   error: (message) => Center(

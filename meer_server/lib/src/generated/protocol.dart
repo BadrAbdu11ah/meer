@@ -48,6 +48,7 @@ import 'model/order_info.dart' as _ig93noqx;
 import 'model/order_item.dart' as _iae72vfi;
 import 'model/order_item_request.dart' as _i52izl0k;
 import 'model/order_presentation.dart' as _ipeun42e;
+import 'model/order_stream_event.dart' as _ikhbvwle;
 import 'model/otp_attempt.dart' as _iqg2um0o;
 import 'model/phone_auth_account.dart' as _iv7s17wm;
 import 'model/phone_auth_result.dart' as _iu539ble;
@@ -74,6 +75,7 @@ export 'model/order_info.dart';
 export 'model/order_item.dart';
 export 'model/order_item_request.dart';
 export 'model/order_presentation.dart';
+export 'model/order_stream_event.dart';
 export 'model/otp_attempt.dart';
 export 'model/phone_auth_account.dart';
 export 'model/phone_auth_result.dart';
@@ -1414,6 +1416,9 @@ class Protocol extends _is.DatabaseSerializationManager {
     if (t == _ipeun42e.OrderPresentation) {
       return _ipeun42e.OrderPresentation.fromJson(data) as T;
     }
+    if (t == _ikhbvwle.OrderStreamEvent) {
+      return _ikhbvwle.OrderStreamEvent.fromJson(data) as T;
+    }
     if (t == _iqg2um0o.OtpAttempt) {
       return _iqg2um0o.OtpAttempt.fromJson(data) as T;
     }
@@ -1521,6 +1526,10 @@ class Protocol extends _is.DatabaseSerializationManager {
     }
     if (t == _is.getType<_ipeun42e.OrderPresentation?>()) {
       return (data != null ? _ipeun42e.OrderPresentation.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_ikhbvwle.OrderStreamEvent?>()) {
+      return (data != null ? _ikhbvwle.OrderStreamEvent.fromJson(data) : null)
           as T;
     }
     if (t == _is.getType<_iqg2um0o.OtpAttempt?>()) {
@@ -1666,6 +1675,7 @@ class Protocol extends _is.DatabaseSerializationManager {
       _iae72vfi.OrderItem => 'OrderItem',
       _i52izl0k.OrderItemRequest => 'OrderItemRequest',
       _ipeun42e.OrderPresentation => 'OrderPresentation',
+      _ikhbvwle.OrderStreamEvent => 'OrderStreamEvent',
       _iqg2um0o.OtpAttempt => 'OtpAttempt',
       _iv7s17wm.PhoneAuthAccount => 'PhoneAuthAccount',
       _iu539ble.PhoneAuthResult => 'PhoneAuthResult',
@@ -1725,6 +1735,8 @@ class Protocol extends _is.DatabaseSerializationManager {
         return 'OrderItemRequest';
       case _ipeun42e.OrderPresentation():
         return 'OrderPresentation';
+      case _ikhbvwle.OrderStreamEvent():
+        return 'OrderStreamEvent';
       case _iqg2um0o.OtpAttempt():
         return 'OtpAttempt';
       case _iv7s17wm.PhoneAuthAccount():
@@ -1829,6 +1841,9 @@ class Protocol extends _is.DatabaseSerializationManager {
     }
     if (dataClassName == 'OrderPresentation') {
       return deserialize<_ipeun42e.OrderPresentation>(data['data']);
+    }
+    if (dataClassName == 'OrderStreamEvent') {
+      return deserialize<_ikhbvwle.OrderStreamEvent>(data['data']);
     }
     if (dataClassName == 'OtpAttempt') {
       return deserialize<_iqg2um0o.OtpAttempt>(data['data']);

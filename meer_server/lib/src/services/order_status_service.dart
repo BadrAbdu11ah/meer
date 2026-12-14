@@ -6,6 +6,7 @@ import 'package:meer_server/src/generated/serverpod.dart';
 import 'package:meer_server/src/services/chat_stream_service.dart';
 import 'package:meer_server/src/services/order_access_service.dart';
 import 'package:meer_server/src/services/order_notification_service.dart';
+import 'package:meer_server/src/services/order_stream_service.dart';
 
 class OrderStatusService {
   final OrderAccessService _accessService = OrderAccessService();
@@ -16,6 +17,7 @@ class OrderStatusService {
   ) async {
     final customer = await _accessService.getCurrentProfile(session);
     (int, DateTime)? closureEvent;
+    OrderInfo? cancelledOrder;
 
     await session.db.transaction(
       (transaction) async {
@@ -45,6 +47,7 @@ class OrderStatusService {
           order,
           transaction: transaction,
         );
+        cancelledOrder = order;
 
         closureEvent = await _closeConversationImmediately(
           session,
@@ -69,6 +72,13 @@ class OrderStatusService {
         session,
         event.$1,
         event.$2,
+      );
+    }
+
+    if (cancelledOrder != null) {
+      await OrderStreamService().publishOrderStatusChanged(
+        session,
+        cancelledOrder!,
       );
     }
 
@@ -131,6 +141,7 @@ class OrderStatusService {
   }) async {
     final seller = await _accessService.getCurrentProfile(session);
     (int, DateTime)? closureEvent;
+    var statusChanged = false;
 
     if (!seller.isSeller) {
       throw SellerErrors.permissionRequiredForOrders();
@@ -188,6 +199,7 @@ class OrderStatusService {
           order,
           transaction: transaction,
         );
+        statusChanged = true;
 
         if (newStatus == 'cancelled') {
           closureEvent = await _closeConversationImmediately(
@@ -223,6 +235,13 @@ class OrderStatusService {
         session,
         statusEvent.$1,
         statusEvent.$2,
+      );
+    }
+
+    if (statusChanged) {
+      await OrderStreamService().publishOrderStatusChanged(
+        session,
+        updatedOrder,
       );
     }
 

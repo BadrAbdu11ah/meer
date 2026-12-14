@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:meer_client/meer_client.dart';
@@ -12,7 +14,14 @@ void main() {
     'customer cancellation failure clears its ID and preserves the order',
     () async {
       final order = _presentation(isSellerView: false);
-      final bloc = CustomerOrdersBloc(_FailingOrderRepository(order));
+      final repository = _FailingOrderRepository(order);
+      final bloc = CustomerOrdersBloc(repository);
+
+      addTearDown(() async {
+        await bloc.close();
+        await repository.closeOrderUpdates();
+      });
+
       final initial = bloc.stream.firstWhere(
         (state) => state is CustomerOrdersLoaded,
       );
@@ -34,13 +43,18 @@ void main() {
       expect(failedState.orders, [order]);
       expect(failedState.cancellingOrderIds, isEmpty);
       expect(failedState.message, 'لا يمكن تغيير حالة الطلب في وضعه الحالي.');
-      await bloc.close();
     },
   );
 
   test('seller action failure clears its ID and preserves the order', () async {
     final order = _presentation(isSellerView: true);
-    final bloc = SellerOrdersBloc(_FailingOrderRepository(order));
+    final repository = _FailingOrderRepository(order);
+    final bloc = SellerOrdersBloc(repository);
+
+    addTearDown(() async {
+      await bloc.close();
+      await repository.closeOrderUpdates();
+    });
     final initial = bloc.stream.firstWhere(
       (state) => state is SellerOrdersLoaded,
     );
@@ -60,14 +74,19 @@ void main() {
     expect(failedState.orders, [order]);
     expect(failedState.updatingOrderIds, isEmpty);
     expect(failedState.message, 'لا يمكن تغيير حالة الطلب في وضعه الحالي.');
-    await bloc.close();
   });
 
   test(
     'order-details action failure resets updating and preserves details',
     () async {
       final order = _presentation(isSellerView: false);
-      final bloc = OrderDetailsBloc(_FailingOrderRepository(order));
+      final repository = _FailingOrderRepository(order);
+      final bloc = OrderDetailsBloc(repository);
+
+      addTearDown(() async {
+        await bloc.close();
+        await repository.closeOrderUpdates();
+      });
       final initial = bloc.stream.firstWhere(
         (state) => state is OrderDetailsLoaded,
       );
@@ -89,7 +108,6 @@ void main() {
       expect(failedState.presentation, same(order));
       expect(failedState.isUpdating, isFalse);
       expect(failedState.message, 'لا يمكن تغيير حالة الطلب في وضعه الحالي.');
-      await bloc.close();
     },
   );
 }
@@ -98,11 +116,18 @@ class _FailingOrderRepository extends OrderRepository {
   _FailingOrderRepository(this.order);
 
   final OrderPresentation order;
+  final StreamController<OrderStreamEvent> _orderUpdates =
+      StreamController<OrderStreamEvent>.broadcast();
 
   static const _failure = ServerFailure(
     'لا يمكن تغيير حالة الطلب في وضعه الحالي.',
     code: 'ORDER_INVALID_TRANSITION',
   );
+
+  @override
+  Stream<OrderStreamEvent> watchMyOrderUpdates() => _orderUpdates.stream;
+
+  Future<void> closeOrderUpdates() => _orderUpdates.close();
 
   @override
   Future<Either<Failure, List<OrderPresentation>>> getMyCustomerOrders() async {

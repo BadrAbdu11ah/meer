@@ -34,7 +34,7 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> {
+class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   HomeBloc? _homeBloc;
   // الاحتفاظ بعناصر الصفحات التي أُنشئت بالفعل.
   final Map<int, Widget> _pageCache = {};
@@ -46,6 +46,7 @@ class _MainScreenState extends State<MainScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     final pageToOpen =
         widget.initialPage ?? (widget.initialOrderId != null ? 2 : null);
@@ -71,6 +72,22 @@ class _MainScreenState extends State<MainScreen> {
         sl<NotificationRegistrationService>().handleAfterLogin(),
       );
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!isCurrentRoute) return;
+    if (context.read<MainBloc>().state.currentPage != 2) return;
+
+    _customerOrdersBloc?.add(const CustomerOrdersEvent.resumed());
   }
 
   void _handleBackPressed(bool didPop) {
@@ -175,7 +192,16 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return BlocBuilder<MainBloc, MainState>(
+    return BlocConsumer<MainBloc, MainState>(
+      listenWhen: (previous, current) =>
+          previous.currentPage != current.currentPage,
+      listener: (context, state) {
+        if (state.currentPage == 2) {
+          _customerOrdersBloc?.add(const CustomerOrdersEvent.activated());
+        } else {
+          _customerOrdersBloc?.add(const CustomerOrdersEvent.deactivated());
+        }
+      },
       builder: (context, state) {
         return PopScope<Object?>(
           canPop: false,
@@ -245,12 +271,6 @@ class _MainScreenState extends State<MainScreen> {
                 if (index == 0 && mainBloc.state.currentPage != 0) {
                   _homeBloc?.add(
                     const HomeProductsRequested(),
-                  );
-                }
-
-                if (index == 2 && mainBloc.state.currentPage != 2) {
-                  _customerOrdersBloc?.add(
-                    const CustomerOrdersEvent.refreshRequested(),
                   );
                 }
 

@@ -55,12 +55,16 @@ extension CustomerOrdersEventPatterns on CustomerOrdersEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CustomerOrdersLoadRequested value)?  loadRequested,TResult Function( CustomerOrdersRefreshRequested value)?  refreshRequested,TResult Function( CustomerOrderCancelRequested value)?  cancelRequested,TResult Function( CustomerOrdersMessageCleared value)?  messageCleared,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CustomerOrdersLoadRequested value)?  loadRequested,TResult Function( CustomerOrdersRefreshRequested value)?  refreshRequested,TResult Function( CustomerOrdersActivated value)?  activated,TResult Function( CustomerOrdersDeactivated value)?  deactivated,TResult Function( CustomerOrdersResumed value)?  resumed,TResult Function( CustomerOrdersStreamRefreshRequested value)?  streamRefreshRequested,TResult Function( CustomerOrderCancelRequested value)?  cancelRequested,TResult Function( CustomerOrdersMessageCleared value)?  messageCleared,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case CustomerOrdersLoadRequested() when loadRequested != null:
 return loadRequested(_that);case CustomerOrdersRefreshRequested() when refreshRequested != null:
-return refreshRequested(_that);case CustomerOrderCancelRequested() when cancelRequested != null:
+return refreshRequested(_that);case CustomerOrdersActivated() when activated != null:
+return activated(_that);case CustomerOrdersDeactivated() when deactivated != null:
+return deactivated(_that);case CustomerOrdersResumed() when resumed != null:
+return resumed(_that);case CustomerOrdersStreamRefreshRequested() when streamRefreshRequested != null:
+return streamRefreshRequested(_that);case CustomerOrderCancelRequested() when cancelRequested != null:
 return cancelRequested(_that);case CustomerOrdersMessageCleared() when messageCleared != null:
 return messageCleared(_that);case _:
   return orElse();
@@ -80,12 +84,16 @@ return messageCleared(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CustomerOrdersLoadRequested value)  loadRequested,required TResult Function( CustomerOrdersRefreshRequested value)  refreshRequested,required TResult Function( CustomerOrderCancelRequested value)  cancelRequested,required TResult Function( CustomerOrdersMessageCleared value)  messageCleared,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CustomerOrdersLoadRequested value)  loadRequested,required TResult Function( CustomerOrdersRefreshRequested value)  refreshRequested,required TResult Function( CustomerOrdersActivated value)  activated,required TResult Function( CustomerOrdersDeactivated value)  deactivated,required TResult Function( CustomerOrdersResumed value)  resumed,required TResult Function( CustomerOrdersStreamRefreshRequested value)  streamRefreshRequested,required TResult Function( CustomerOrderCancelRequested value)  cancelRequested,required TResult Function( CustomerOrdersMessageCleared value)  messageCleared,}){
 final _that = this;
 switch (_that) {
 case CustomerOrdersLoadRequested():
 return loadRequested(_that);case CustomerOrdersRefreshRequested():
-return refreshRequested(_that);case CustomerOrderCancelRequested():
+return refreshRequested(_that);case CustomerOrdersActivated():
+return activated(_that);case CustomerOrdersDeactivated():
+return deactivated(_that);case CustomerOrdersResumed():
+return resumed(_that);case CustomerOrdersStreamRefreshRequested():
+return streamRefreshRequested(_that);case CustomerOrderCancelRequested():
 return cancelRequested(_that);case CustomerOrdersMessageCleared():
 return messageCleared(_that);}
 }
@@ -101,12 +109,16 @@ return messageCleared(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CustomerOrdersLoadRequested value)?  loadRequested,TResult? Function( CustomerOrdersRefreshRequested value)?  refreshRequested,TResult? Function( CustomerOrderCancelRequested value)?  cancelRequested,TResult? Function( CustomerOrdersMessageCleared value)?  messageCleared,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CustomerOrdersLoadRequested value)?  loadRequested,TResult? Function( CustomerOrdersRefreshRequested value)?  refreshRequested,TResult? Function( CustomerOrdersActivated value)?  activated,TResult? Function( CustomerOrdersDeactivated value)?  deactivated,TResult? Function( CustomerOrdersResumed value)?  resumed,TResult? Function( CustomerOrdersStreamRefreshRequested value)?  streamRefreshRequested,TResult? Function( CustomerOrderCancelRequested value)?  cancelRequested,TResult? Function( CustomerOrdersMessageCleared value)?  messageCleared,}){
 final _that = this;
 switch (_that) {
 case CustomerOrdersLoadRequested() when loadRequested != null:
 return loadRequested(_that);case CustomerOrdersRefreshRequested() when refreshRequested != null:
-return refreshRequested(_that);case CustomerOrderCancelRequested() when cancelRequested != null:
+return refreshRequested(_that);case CustomerOrdersActivated() when activated != null:
+return activated(_that);case CustomerOrdersDeactivated() when deactivated != null:
+return deactivated(_that);case CustomerOrdersResumed() when resumed != null:
+return resumed(_that);case CustomerOrdersStreamRefreshRequested() when streamRefreshRequested != null:
+return streamRefreshRequested(_that);case CustomerOrderCancelRequested() when cancelRequested != null:
 return cancelRequested(_that);case CustomerOrdersMessageCleared() when messageCleared != null:
 return messageCleared(_that);case _:
   return null;
@@ -125,11 +137,15 @@ return messageCleared(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loadRequested,TResult Function()?  refreshRequested,TResult Function( int orderId)?  cancelRequested,TResult Function()?  messageCleared,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loadRequested,TResult Function()?  refreshRequested,TResult Function()?  activated,TResult Function()?  deactivated,TResult Function()?  resumed,TResult Function()?  streamRefreshRequested,TResult Function( int orderId)?  cancelRequested,TResult Function()?  messageCleared,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case CustomerOrdersLoadRequested() when loadRequested != null:
 return loadRequested();case CustomerOrdersRefreshRequested() when refreshRequested != null:
-return refreshRequested();case CustomerOrderCancelRequested() when cancelRequested != null:
+return refreshRequested();case CustomerOrdersActivated() when activated != null:
+return activated();case CustomerOrdersDeactivated() when deactivated != null:
+return deactivated();case CustomerOrdersResumed() when resumed != null:
+return resumed();case CustomerOrdersStreamRefreshRequested() when streamRefreshRequested != null:
+return streamRefreshRequested();case CustomerOrderCancelRequested() when cancelRequested != null:
 return cancelRequested(_that.orderId);case CustomerOrdersMessageCleared() when messageCleared != null:
 return messageCleared();case _:
   return orElse();
@@ -149,11 +165,15 @@ return messageCleared();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loadRequested,required TResult Function()  refreshRequested,required TResult Function( int orderId)  cancelRequested,required TResult Function()  messageCleared,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loadRequested,required TResult Function()  refreshRequested,required TResult Function()  activated,required TResult Function()  deactivated,required TResult Function()  resumed,required TResult Function()  streamRefreshRequested,required TResult Function( int orderId)  cancelRequested,required TResult Function()  messageCleared,}) {final _that = this;
 switch (_that) {
 case CustomerOrdersLoadRequested():
 return loadRequested();case CustomerOrdersRefreshRequested():
-return refreshRequested();case CustomerOrderCancelRequested():
+return refreshRequested();case CustomerOrdersActivated():
+return activated();case CustomerOrdersDeactivated():
+return deactivated();case CustomerOrdersResumed():
+return resumed();case CustomerOrdersStreamRefreshRequested():
+return streamRefreshRequested();case CustomerOrderCancelRequested():
 return cancelRequested(_that.orderId);case CustomerOrdersMessageCleared():
 return messageCleared();}
 }
@@ -169,11 +189,15 @@ return messageCleared();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loadRequested,TResult? Function()?  refreshRequested,TResult? Function( int orderId)?  cancelRequested,TResult? Function()?  messageCleared,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loadRequested,TResult? Function()?  refreshRequested,TResult? Function()?  activated,TResult? Function()?  deactivated,TResult? Function()?  resumed,TResult? Function()?  streamRefreshRequested,TResult? Function( int orderId)?  cancelRequested,TResult? Function()?  messageCleared,}) {final _that = this;
 switch (_that) {
 case CustomerOrdersLoadRequested() when loadRequested != null:
 return loadRequested();case CustomerOrdersRefreshRequested() when refreshRequested != null:
-return refreshRequested();case CustomerOrderCancelRequested() when cancelRequested != null:
+return refreshRequested();case CustomerOrdersActivated() when activated != null:
+return activated();case CustomerOrdersDeactivated() when deactivated != null:
+return deactivated();case CustomerOrdersResumed() when resumed != null:
+return resumed();case CustomerOrdersStreamRefreshRequested() when streamRefreshRequested != null:
+return streamRefreshRequested();case CustomerOrderCancelRequested() when cancelRequested != null:
 return cancelRequested(_that.orderId);case CustomerOrdersMessageCleared() when messageCleared != null:
 return messageCleared();case _:
   return null;
@@ -188,7 +212,7 @@ return messageCleared();case _:
 
 class CustomerOrdersLoadRequested implements CustomerOrdersEvent {
   const CustomerOrdersLoadRequested();
-  
+
 
 
 
@@ -220,7 +244,7 @@ String toString() {
 
 class CustomerOrdersRefreshRequested implements CustomerOrdersEvent {
   const CustomerOrdersRefreshRequested();
-  
+
 
 
 
@@ -250,9 +274,137 @@ String toString() {
 /// @nodoc
 
 
+class CustomerOrdersActivated implements CustomerOrdersEvent {
+  const CustomerOrdersActivated();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CustomerOrdersActivated);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'CustomerOrdersEvent.activated()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class CustomerOrdersDeactivated implements CustomerOrdersEvent {
+  const CustomerOrdersDeactivated();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CustomerOrdersDeactivated);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'CustomerOrdersEvent.deactivated()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class CustomerOrdersResumed implements CustomerOrdersEvent {
+  const CustomerOrdersResumed();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CustomerOrdersResumed);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'CustomerOrdersEvent.resumed()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class CustomerOrdersStreamRefreshRequested implements CustomerOrdersEvent {
+  const CustomerOrdersStreamRefreshRequested();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CustomerOrdersStreamRefreshRequested);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'CustomerOrdersEvent.streamRefreshRequested()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
 class CustomerOrderCancelRequested implements CustomerOrdersEvent {
   const CustomerOrderCancelRequested({required this.orderId});
-  
+
 
  final  int orderId;
 
@@ -318,7 +470,7 @@ as int,
 
 class CustomerOrdersMessageCleared implements CustomerOrdersEvent {
   const CustomerOrdersMessageCleared();
-  
+
 
 
 
@@ -459,12 +611,12 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<OrderPresentation> orders,  Set<int> cancellingOrderIds,  String? message)?  loaded,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<OrderPresentation> orders,  Set<int> cancellingOrderIds,  bool isRefreshing,  String? message)?  loaded,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case CustomerOrdersInitial() when initial != null:
 return initial();case CustomerOrdersLoading() when loading != null:
 return loading();case CustomerOrdersLoaded() when loaded != null:
-return loaded(_that.orders,_that.cancellingOrderIds,_that.message);case CustomerOrdersError() when error != null:
+return loaded(_that.orders,_that.cancellingOrderIds,_that.isRefreshing,_that.message);case CustomerOrdersError() when error != null:
 return error(_that.message);case _:
   return orElse();
 
@@ -483,12 +635,12 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<OrderPresentation> orders,  Set<int> cancellingOrderIds,  String? message)  loaded,required TResult Function( String message)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<OrderPresentation> orders,  Set<int> cancellingOrderIds,  bool isRefreshing,  String? message)  loaded,required TResult Function( String message)  error,}) {final _that = this;
 switch (_that) {
 case CustomerOrdersInitial():
 return initial();case CustomerOrdersLoading():
 return loading();case CustomerOrdersLoaded():
-return loaded(_that.orders,_that.cancellingOrderIds,_that.message);case CustomerOrdersError():
+return loaded(_that.orders,_that.cancellingOrderIds,_that.isRefreshing,_that.message);case CustomerOrdersError():
 return error(_that.message);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -503,12 +655,12 @@ return error(_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<OrderPresentation> orders,  Set<int> cancellingOrderIds,  String? message)?  loaded,TResult? Function( String message)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<OrderPresentation> orders,  Set<int> cancellingOrderIds,  bool isRefreshing,  String? message)?  loaded,TResult? Function( String message)?  error,}) {final _that = this;
 switch (_that) {
 case CustomerOrdersInitial() when initial != null:
 return initial();case CustomerOrdersLoading() when loading != null:
 return loading();case CustomerOrdersLoaded() when loaded != null:
-return loaded(_that.orders,_that.cancellingOrderIds,_that.message);case CustomerOrdersError() when error != null:
+return loaded(_that.orders,_that.cancellingOrderIds,_that.isRefreshing,_that.message);case CustomerOrdersError() when error != null:
 return error(_that.message);case _:
   return null;
 
@@ -522,7 +674,7 @@ return error(_that.message);case _:
 
 class CustomerOrdersInitial implements CustomerOrdersState {
   const CustomerOrdersInitial();
-  
+
 
 
 
@@ -554,7 +706,7 @@ String toString() {
 
 class CustomerOrdersLoading implements CustomerOrdersState {
   const CustomerOrdersLoading();
-  
+
 
 
 
@@ -585,8 +737,8 @@ String toString() {
 
 
 class CustomerOrdersLoaded implements CustomerOrdersState {
-  const CustomerOrdersLoaded({required final  List<OrderPresentation> orders, final  Set<int> cancellingOrderIds = const <int>{}, this.message}): _orders = orders,_cancellingOrderIds = cancellingOrderIds;
-  
+  const CustomerOrdersLoaded({required final  List<OrderPresentation> orders, final  Set<int> cancellingOrderIds = const <int>{}, this.isRefreshing = false, this.message}): _orders = orders,_cancellingOrderIds = cancellingOrderIds;
+
 
  final  List<OrderPresentation> _orders;
  List<OrderPresentation> get orders {
@@ -602,6 +754,7 @@ class CustomerOrdersLoaded implements CustomerOrdersState {
   return EqualUnmodifiableSetView(_cancellingOrderIds);
 }
 
+@JsonKey() final  bool isRefreshing;
  final  String? message;
 
 /// Create a copy of CustomerOrdersState
@@ -614,16 +767,16 @@ $CustomerOrdersLoadedCopyWith<CustomerOrdersLoaded> get copyWith => _$CustomerOr
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CustomerOrdersLoaded&&const DeepCollectionEquality().equals(other._orders, _orders)&&const DeepCollectionEquality().equals(other._cancellingOrderIds, _cancellingOrderIds)&&(identical(other.message, message) || other.message == message));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CustomerOrdersLoaded&&const DeepCollectionEquality().equals(other._orders, _orders)&&const DeepCollectionEquality().equals(other._cancellingOrderIds, _cancellingOrderIds)&&(identical(other.isRefreshing, isRefreshing) || other.isRefreshing == isRefreshing)&&(identical(other.message, message) || other.message == message));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_orders),const DeepCollectionEquality().hash(_cancellingOrderIds),message);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_orders),const DeepCollectionEquality().hash(_cancellingOrderIds),isRefreshing,message);
 
 @override
 String toString() {
-  return 'CustomerOrdersState.loaded(orders: $orders, cancellingOrderIds: $cancellingOrderIds, message: $message)';
+  return 'CustomerOrdersState.loaded(orders: $orders, cancellingOrderIds: $cancellingOrderIds, isRefreshing: $isRefreshing, message: $message)';
 }
 
 
@@ -634,7 +787,7 @@ abstract mixin class $CustomerOrdersLoadedCopyWith<$Res> implements $CustomerOrd
   factory $CustomerOrdersLoadedCopyWith(CustomerOrdersLoaded value, $Res Function(CustomerOrdersLoaded) _then) = _$CustomerOrdersLoadedCopyWithImpl;
 @useResult
 $Res call({
- List<OrderPresentation> orders, Set<int> cancellingOrderIds, String? message
+ List<OrderPresentation> orders, Set<int> cancellingOrderIds, bool isRefreshing, String? message
 });
 
 
@@ -651,11 +804,12 @@ class _$CustomerOrdersLoadedCopyWithImpl<$Res>
 
 /// Create a copy of CustomerOrdersState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? orders = null,Object? cancellingOrderIds = null,Object? message = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? orders = null,Object? cancellingOrderIds = null,Object? isRefreshing = null,Object? message = freezed,}) {
   return _then(CustomerOrdersLoaded(
 orders: null == orders ? _self._orders : orders // ignore: cast_nullable_to_non_nullable
 as List<OrderPresentation>,cancellingOrderIds: null == cancellingOrderIds ? _self._cancellingOrderIds : cancellingOrderIds // ignore: cast_nullable_to_non_nullable
-as Set<int>,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as Set<int>,isRefreshing: null == isRefreshing ? _self.isRefreshing : isRefreshing // ignore: cast_nullable_to_non_nullable
+as bool,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -668,7 +822,7 @@ as String?,
 
 class CustomerOrdersError implements CustomerOrdersState {
   const CustomerOrdersError(this.message);
-  
+
 
  final  String message;
 

@@ -2,6 +2,7 @@ import 'package:meer_server/src/generated/protocol.dart';
 import 'package:meer_server/src/services/order_creation_service.dart';
 import 'package:meer_server/src/services/order_query_service.dart';
 import 'package:meer_server/src/services/order_status_service.dart';
+import 'package:meer_server/src/services/order_stream_service.dart';
 import 'package:serverpod/serverpod.dart';
 
 class OrderEndpoint extends Endpoint {
@@ -11,6 +12,7 @@ class OrderEndpoint extends Endpoint {
   final OrderCreationService _creationService = OrderCreationService();
   final OrderQueryService _queryService = OrderQueryService();
   final OrderStatusService _statusService = OrderStatusService();
+  final OrderStreamService _streamService = OrderStreamService();
 
   Future<OrderInfo> createOrder(
     Session session,
@@ -87,5 +89,9 @@ class OrderEndpoint extends Endpoint {
     int orderId,
   ) {
     return _statusService.markMyOrderCompleted(session, orderId);
+  }
+
+  Stream<OrderStreamEvent> watchMyOrderUpdates(Session session) {
+    return _streamService.watchMyOrderUpdates(session);
   }
 }

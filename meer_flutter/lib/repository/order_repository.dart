@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fpdart/fpdart.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/client.dart';
@@ -14,7 +16,10 @@ class OrderRepository {
       String fulfillmentMethod,
     )?
     createOrderCall,
-  }) : _createOrderCall = createOrderCall ?? _createOrderOnServer;
+    Stream<OrderStreamEvent> Function()? watchMyOrderUpdatesCall,
+  }) : _createOrderCall = createOrderCall ?? _createOrderOnServer,
+       _watchMyOrderUpdatesCall =
+           watchMyOrderUpdatesCall ?? _watchMyOrderUpdatesOnServer;
 
   final Future<OrderInfo> Function(
     List<OrderItemRequest> items,
@@ -24,6 +29,8 @@ class OrderRepository {
     String fulfillmentMethod,
   )
   _createOrderCall;
+
+  final Stream<OrderStreamEvent> Function() _watchMyOrderUpdatesCall;
 
   static Future<OrderInfo> _createOrderOnServer(
     List<OrderItemRequest> items,
@@ -39,6 +46,38 @@ class OrderRepository {
       deliveryLongitude,
       fulfillmentMethod,
     );
+  }
+
+  static Stream<OrderStreamEvent> _watchMyOrderUpdatesOnServer() {
+    return client.order.watchMyOrderUpdates();
+  }
+
+  /// الاشتراك في تحديثات الطلبات الفورية للمستخدم الحالي.
+  Stream<OrderStreamEvent> watchMyOrderUpdates() {
+    try {
+      return _watchMyOrderUpdatesCall().transform(
+        StreamTransformer<OrderStreamEvent, OrderStreamEvent>.fromHandlers(
+          handleError: (error, stackTrace, sink) {
+            sink.addError(
+              mapErrorToFailure(
+                error,
+                fallbackMessage: 'انقطع الاتصال بتحديثات الطلبات.',
+                stackTrace: stackTrace,
+              ),
+              stackTrace,
+            );
+          },
+        ),
+      );
+    } catch (error, stackTrace) {
+      return Stream<OrderStreamEvent>.error(
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'انقطع الاتصال بتحديثات الطلبات.',
+          stackTrace: stackTrace,
+        ),
+      );
+    }
   }
 
   /// إنشاء طلب جديد للمشتري الحالي.

@@ -12,18 +12,44 @@ class CustomerOrdersScreen extends StatelessWidget {
   });
 
   final int? initialOrderId;
+
+  Future<void> _refreshOrders(BuildContext context) async {
+    final bloc = context.read<CustomerOrdersBloc>();
+    if (bloc.isClosed) return;
+
+    final currentState = bloc.state;
+    final alreadyRefreshing =
+        currentState is CustomerOrdersLoaded && currentState.isRefreshing;
+
+    final completed = bloc.stream
+        .firstWhere(
+          (state) =>
+              state is CustomerOrdersError ||
+              (state is CustomerOrdersLoaded && !state.isRefreshing),
+        )
+        .then<void>((_) {}, onError: (_) {});
+
+    if (!alreadyRefreshing) {
+      bloc.add(const CustomerOrdersEvent.refreshRequested());
+    }
+
+    await completed;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Column(
         children: [
           AppPageHeader(
-            title: 'طلباتي',
-            subtitle: 'تابع طلباتك وحالاتها',
+            title: '\u0637\u0644\u0628\u0627\u062a\u064a',
+            subtitle:
+                '\u062a\u0627\u0628\u0639 \u0637\u0644\u0628\u0627\u062a\u0643 \u0648\u062d\u0627\u0644\u0627\u062a\u0647\u0627',
             actions: [
               IconButton(
                 key: const ValueKey('customer-orders-conversations'),
-                tooltip: 'المحادثات',
+                tooltip:
+                    '\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0627\u062a',
                 onPressed: () {
                   Navigator.of(context).pushNamed(
                     AppRoute.conversationsScreen,
@@ -32,7 +58,8 @@ class CustomerOrdersScreen extends StatelessWidget {
                 icon: const Icon(Icons.chat_bubble_outline),
               ),
               IconButton(
-                tooltip: 'تحديث الطلبات',
+                tooltip:
+                    '\u062a\u062d\u062f\u064a\u062b \u0627\u0644\u0637\u0644\u0628\u0627\u062a',
                 onPressed: () {
                   context.read<CustomerOrdersBloc>().add(
                     const CustomerOrdersEvent.refreshRequested(),
@@ -45,24 +72,24 @@ class CustomerOrdersScreen extends StatelessWidget {
           Expanded(
             child: BlocConsumer<CustomerOrdersBloc, CustomerOrdersState>(
               listenWhen: (previous, current) {
-                final previousMessage = previous.maybeWhen(
-                  loaded: (_, _, message) => message,
-                  orElse: () => null,
-                );
+                final previousMessage = switch (previous) {
+                  CustomerOrdersLoaded(:final message) => message,
+                  _ => null,
+                };
 
-                final currentMessage = current.maybeWhen(
-                  loaded: (_, _, message) => message,
-                  orElse: () => null,
-                );
+                final currentMessage = switch (current) {
+                  CustomerOrdersLoaded(:final message) => message,
+                  _ => null,
+                };
 
                 return currentMessage != null &&
                     currentMessage != previousMessage;
               },
               listener: (context, state) {
-                final message = state.maybeWhen(
-                  loaded: (_, _, message) => message,
-                  orElse: () => null,
-                );
+                final message = switch (state) {
+                  CustomerOrdersLoaded(:final message) => message,
+                  _ => null,
+                };
 
                 if (message == null) return;
 
@@ -84,10 +111,11 @@ class CustomerOrdersScreen extends StatelessWidget {
                   loading: () => const Center(
                     child: CircularProgressIndicator(),
                   ),
-                  loaded: (orders, _, message) {
+                  loaded: (orders, _, _, _) {
                     return CustomerOrdersView(
                       orders: orders,
                       targetOrderId: initialOrderId,
+                      onRefreshRequested: () => _refreshOrders(context),
                     );
                   },
                   error: (message) => Center(
@@ -110,7 +138,9 @@ class CustomerOrdersScreen extends StatelessWidget {
                               );
                             },
                             icon: const Icon(Icons.refresh),
-                            label: const Text('إعادة المحاولة'),
+                            label: const Text(
+                              '\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629',
+                            ),
                           ),
                         ],
                       ),

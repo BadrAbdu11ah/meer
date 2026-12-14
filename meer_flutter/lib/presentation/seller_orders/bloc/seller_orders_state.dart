@@ -9,6 +9,7 @@ sealed class SellerOrdersState with _$SellerOrdersState {
   const factory SellerOrdersState.loaded({
     required List<OrderPresentation> orders,
     @Default(<int>{}) Set<int> updatingOrderIds,
+    @Default(false) bool isRefreshing,
     String? message,
   }) = SellerOrdersLoaded;
 

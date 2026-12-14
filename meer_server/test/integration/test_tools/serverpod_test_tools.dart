@@ -38,6 +38,8 @@ import 'package:meer_server/src/generated/model/order_item_request.dart'
     as _i4g4bzck;
 import 'package:meer_server/src/generated/model/order_presentation.dart'
     as _is56wy8u;
+import 'package:meer_server/src/generated/model/order_stream_event.dart'
+    as _ibxal1qk;
 import 'package:meer_server/src/generated/model/product.dart' as _iq8dxf2n;
 import 'package:meer_server/src/generated/model/product_page.dart' as _iswxqvvb;
 import 'package:meer_server/src/generated/model/product_presentation.dart'
@@ -1624,6 +1626,38 @@ class _OrderEndpoint {
         await _localUniqueSession.close();
       }
     });
+  }
+
+  _ida.Stream<_ibxal1qk.OrderStreamEvent> watchMyOrderUpdates(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) {
+    var _localTestStreamManager =
+        _ist.TestStreamManager<_ibxal1qk.OrderStreamEvent>();
+    _ist.callStreamFunctionAndHandleExceptions(
+      () async {
+        var _localUniqueSession =
+            (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+              endpoint: 'order',
+              method: 'watchMyOrderUpdates',
+            );
+        var _localCallContext = await _endpointDispatch
+            .getMethodStreamCallContext(
+              createSessionCallback: (_) => _localUniqueSession,
+              endpointPath: 'order',
+              methodName: 'watchMyOrderUpdates',
+              arguments: {},
+              requestedInputStreams: [],
+              serializationManager: _serializationManager,
+            );
+        await _localTestStreamManager.callStreamMethod(
+          _localCallContext,
+          _localUniqueSession,
+          {},
+        );
+      },
+      _localTestStreamManager.outputStreamController,
+    );
+    return _localTestStreamManager.outputStreamController.stream;
   }
 }
 

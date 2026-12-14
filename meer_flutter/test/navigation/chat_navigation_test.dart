@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -74,6 +76,7 @@ void main() {
 
   tearDown(() async {
     await sl.reset();
+    await orderRepository.dispose();
     profileStore.dispose();
     authChanges.dispose();
   });
@@ -306,6 +309,13 @@ class _FakeSellerRepository extends SellerRepository {}
 
 class _FakeOrderRepository extends OrderRepository {
   OrderPresentation? orderDetails;
+  final StreamController<OrderStreamEvent> _orderUpdates =
+      StreamController<OrderStreamEvent>.broadcast();
+
+  @override
+  Stream<OrderStreamEvent> watchMyOrderUpdates() => _orderUpdates.stream;
+
+  Future<void> dispose() => _orderUpdates.close();
 
   @override
   Future<Either<Failure, List<OrderPresentation>>> getMyCustomerOrders() async {

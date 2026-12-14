@@ -3,6 +3,7 @@ import 'package:meer_server/src/errors/order_errors.dart';
 import 'package:meer_server/src/errors/seller_errors.dart';
 import 'package:meer_server/src/services/order_access_service.dart';
 import 'package:meer_server/src/services/order_notification_service.dart';
+import 'package:meer_server/src/services/order_stream_service.dart';
 import 'package:serverpod/serverpod.dart';
 
 class OrderCreationService {
@@ -253,6 +254,8 @@ class OrderCreationService {
         isolationLevel: IsolationLevel.serializable,
       ),
     );
+
+    await OrderStreamService().publishOrderCreated(session, createdOrder);
 
     return createdOrder;
   }

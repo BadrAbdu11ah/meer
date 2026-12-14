@@ -920,6 +920,19 @@ class Endpoints extends _is.EndpointDispatch {
                     params['orderId'],
                   ),
         ),
+        'watchMyOrderUpdates': _is.MethodStreamConnector(
+          name: 'watchMyOrderUpdates',
+          params: {},
+          streamParams: {},
+          returnType: _is.MethodStreamReturnType.streamType,
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+                Map<String, Stream> streamParams,
+              ) => (endpoints['order'] as _itwfdqvf.OrderEndpoint)
+                  .watchMyOrderUpdates(session),
+        ),
       },
     );
     connectors['product'] = _is.EndpointConnector(

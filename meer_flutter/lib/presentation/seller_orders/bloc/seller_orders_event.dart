@@ -7,6 +7,11 @@ sealed class SellerOrdersEvent with _$SellerOrdersEvent {
   const factory SellerOrdersEvent.refreshRequested() =
       SellerOrdersRefreshRequested;
 
+  const factory SellerOrdersEvent.resumed() = SellerOrdersResumed;
+
+  const factory SellerOrdersEvent.streamRefreshRequested() =
+      SellerOrdersStreamRefreshRequested;
+
   const factory SellerOrdersEvent.acceptRequested({
     required int orderId,
   }) = SellerOrderAcceptRequested;

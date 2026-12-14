@@ -34,6 +34,8 @@ import 'package:meer_client/src/protocol/model/order_item_request.dart'
     as _ix7syfm6;
 import 'package:meer_client/src/protocol/model/order_presentation.dart'
     as _izvi99z2;
+import 'package:meer_client/src/protocol/model/order_stream_event.dart'
+    as _i0bmm5rq;
 import 'package:meer_client/src/protocol/model/product.dart' as _i90cwas4;
 import 'package:meer_client/src/protocol/model/product_page.dart' as _ihxijtql;
 import 'package:meer_client/src/protocol/model/product_presentation.dart'
@@ -523,6 +525,17 @@ class EndpointOrder extends _isc.EndpointRef {
         'order',
         'markMyOrderCompleted',
         {'orderId': orderId},
+      );
+
+  _ida.Stream<_i0bmm5rq.OrderStreamEvent> watchMyOrderUpdates() =>
+      caller.callStreamingServerEndpoint<
+        _ida.Stream<_i0bmm5rq.OrderStreamEvent>,
+        _i0bmm5rq.OrderStreamEvent
+      >(
+        'order',
+        'watchMyOrderUpdates',
+        {},
+        {},
       );
 }
 
