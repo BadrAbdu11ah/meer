@@ -55,12 +55,13 @@ extension OrderDetailsEventPatterns on OrderDetailsEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( OrderDetailsLoadRequested value)?  loadRequested,TResult Function( OrderDetailsRefreshRequested value)?  refreshRequested,TResult Function( OrderDetailsCancelRequested value)?  cancelRequested,TResult Function( OrderDetailsAcceptRequested value)?  acceptRequested,TResult Function( OrderDetailsRejectRequested value)?  rejectRequested,TResult Function( OrderDetailsMarkReadyRequested value)?  markReadyRequested,TResult Function( OrderDetailsMarkCompletedRequested value)?  markCompletedRequested,TResult Function( OrderDetailsMessageCleared value)?  messageCleared,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( OrderDetailsLoadRequested value)?  loadRequested,TResult Function( OrderDetailsRefreshRequested value)?  refreshRequested,TResult Function( OrderDetailsStreamRefreshRequested value)?  streamRefreshRequested,TResult Function( OrderDetailsCancelRequested value)?  cancelRequested,TResult Function( OrderDetailsAcceptRequested value)?  acceptRequested,TResult Function( OrderDetailsRejectRequested value)?  rejectRequested,TResult Function( OrderDetailsMarkReadyRequested value)?  markReadyRequested,TResult Function( OrderDetailsMarkCompletedRequested value)?  markCompletedRequested,TResult Function( OrderDetailsMessageCleared value)?  messageCleared,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case OrderDetailsLoadRequested() when loadRequested != null:
 return loadRequested(_that);case OrderDetailsRefreshRequested() when refreshRequested != null:
-return refreshRequested(_that);case OrderDetailsCancelRequested() when cancelRequested != null:
+return refreshRequested(_that);case OrderDetailsStreamRefreshRequested() when streamRefreshRequested != null:
+return streamRefreshRequested(_that);case OrderDetailsCancelRequested() when cancelRequested != null:
 return cancelRequested(_that);case OrderDetailsAcceptRequested() when acceptRequested != null:
 return acceptRequested(_that);case OrderDetailsRejectRequested() when rejectRequested != null:
 return rejectRequested(_that);case OrderDetailsMarkReadyRequested() when markReadyRequested != null:
@@ -84,12 +85,13 @@ return messageCleared(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( OrderDetailsLoadRequested value)  loadRequested,required TResult Function( OrderDetailsRefreshRequested value)  refreshRequested,required TResult Function( OrderDetailsCancelRequested value)  cancelRequested,required TResult Function( OrderDetailsAcceptRequested value)  acceptRequested,required TResult Function( OrderDetailsRejectRequested value)  rejectRequested,required TResult Function( OrderDetailsMarkReadyRequested value)  markReadyRequested,required TResult Function( OrderDetailsMarkCompletedRequested value)  markCompletedRequested,required TResult Function( OrderDetailsMessageCleared value)  messageCleared,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( OrderDetailsLoadRequested value)  loadRequested,required TResult Function( OrderDetailsRefreshRequested value)  refreshRequested,required TResult Function( OrderDetailsStreamRefreshRequested value)  streamRefreshRequested,required TResult Function( OrderDetailsCancelRequested value)  cancelRequested,required TResult Function( OrderDetailsAcceptRequested value)  acceptRequested,required TResult Function( OrderDetailsRejectRequested value)  rejectRequested,required TResult Function( OrderDetailsMarkReadyRequested value)  markReadyRequested,required TResult Function( OrderDetailsMarkCompletedRequested value)  markCompletedRequested,required TResult Function( OrderDetailsMessageCleared value)  messageCleared,}){
 final _that = this;
 switch (_that) {
 case OrderDetailsLoadRequested():
 return loadRequested(_that);case OrderDetailsRefreshRequested():
-return refreshRequested(_that);case OrderDetailsCancelRequested():
+return refreshRequested(_that);case OrderDetailsStreamRefreshRequested():
+return streamRefreshRequested(_that);case OrderDetailsCancelRequested():
 return cancelRequested(_that);case OrderDetailsAcceptRequested():
 return acceptRequested(_that);case OrderDetailsRejectRequested():
 return rejectRequested(_that);case OrderDetailsMarkReadyRequested():
@@ -109,12 +111,13 @@ return messageCleared(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( OrderDetailsLoadRequested value)?  loadRequested,TResult? Function( OrderDetailsRefreshRequested value)?  refreshRequested,TResult? Function( OrderDetailsCancelRequested value)?  cancelRequested,TResult? Function( OrderDetailsAcceptRequested value)?  acceptRequested,TResult? Function( OrderDetailsRejectRequested value)?  rejectRequested,TResult? Function( OrderDetailsMarkReadyRequested value)?  markReadyRequested,TResult? Function( OrderDetailsMarkCompletedRequested value)?  markCompletedRequested,TResult? Function( OrderDetailsMessageCleared value)?  messageCleared,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( OrderDetailsLoadRequested value)?  loadRequested,TResult? Function( OrderDetailsRefreshRequested value)?  refreshRequested,TResult? Function( OrderDetailsStreamRefreshRequested value)?  streamRefreshRequested,TResult? Function( OrderDetailsCancelRequested value)?  cancelRequested,TResult? Function( OrderDetailsAcceptRequested value)?  acceptRequested,TResult? Function( OrderDetailsRejectRequested value)?  rejectRequested,TResult? Function( OrderDetailsMarkReadyRequested value)?  markReadyRequested,TResult? Function( OrderDetailsMarkCompletedRequested value)?  markCompletedRequested,TResult? Function( OrderDetailsMessageCleared value)?  messageCleared,}){
 final _that = this;
 switch (_that) {
 case OrderDetailsLoadRequested() when loadRequested != null:
 return loadRequested(_that);case OrderDetailsRefreshRequested() when refreshRequested != null:
-return refreshRequested(_that);case OrderDetailsCancelRequested() when cancelRequested != null:
+return refreshRequested(_that);case OrderDetailsStreamRefreshRequested() when streamRefreshRequested != null:
+return streamRefreshRequested(_that);case OrderDetailsCancelRequested() when cancelRequested != null:
 return cancelRequested(_that);case OrderDetailsAcceptRequested() when acceptRequested != null:
 return acceptRequested(_that);case OrderDetailsRejectRequested() when rejectRequested != null:
 return rejectRequested(_that);case OrderDetailsMarkReadyRequested() when markReadyRequested != null:
@@ -137,11 +140,12 @@ return messageCleared(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int orderId,  bool isSellerView)?  loadRequested,TResult Function()?  refreshRequested,TResult Function()?  cancelRequested,TResult Function()?  acceptRequested,TResult Function()?  rejectRequested,TResult Function()?  markReadyRequested,TResult Function()?  markCompletedRequested,TResult Function()?  messageCleared,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int orderId,  bool isSellerView)?  loadRequested,TResult Function()?  refreshRequested,TResult Function()?  streamRefreshRequested,TResult Function()?  cancelRequested,TResult Function()?  acceptRequested,TResult Function()?  rejectRequested,TResult Function()?  markReadyRequested,TResult Function()?  markCompletedRequested,TResult Function()?  messageCleared,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case OrderDetailsLoadRequested() when loadRequested != null:
 return loadRequested(_that.orderId,_that.isSellerView);case OrderDetailsRefreshRequested() when refreshRequested != null:
-return refreshRequested();case OrderDetailsCancelRequested() when cancelRequested != null:
+return refreshRequested();case OrderDetailsStreamRefreshRequested() when streamRefreshRequested != null:
+return streamRefreshRequested();case OrderDetailsCancelRequested() when cancelRequested != null:
 return cancelRequested();case OrderDetailsAcceptRequested() when acceptRequested != null:
 return acceptRequested();case OrderDetailsRejectRequested() when rejectRequested != null:
 return rejectRequested();case OrderDetailsMarkReadyRequested() when markReadyRequested != null:
@@ -165,11 +169,12 @@ return messageCleared();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int orderId,  bool isSellerView)  loadRequested,required TResult Function()  refreshRequested,required TResult Function()  cancelRequested,required TResult Function()  acceptRequested,required TResult Function()  rejectRequested,required TResult Function()  markReadyRequested,required TResult Function()  markCompletedRequested,required TResult Function()  messageCleared,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int orderId,  bool isSellerView)  loadRequested,required TResult Function()  refreshRequested,required TResult Function()  streamRefreshRequested,required TResult Function()  cancelRequested,required TResult Function()  acceptRequested,required TResult Function()  rejectRequested,required TResult Function()  markReadyRequested,required TResult Function()  markCompletedRequested,required TResult Function()  messageCleared,}) {final _that = this;
 switch (_that) {
 case OrderDetailsLoadRequested():
 return loadRequested(_that.orderId,_that.isSellerView);case OrderDetailsRefreshRequested():
-return refreshRequested();case OrderDetailsCancelRequested():
+return refreshRequested();case OrderDetailsStreamRefreshRequested():
+return streamRefreshRequested();case OrderDetailsCancelRequested():
 return cancelRequested();case OrderDetailsAcceptRequested():
 return acceptRequested();case OrderDetailsRejectRequested():
 return rejectRequested();case OrderDetailsMarkReadyRequested():
@@ -189,11 +194,12 @@ return messageCleared();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int orderId,  bool isSellerView)?  loadRequested,TResult? Function()?  refreshRequested,TResult? Function()?  cancelRequested,TResult? Function()?  acceptRequested,TResult? Function()?  rejectRequested,TResult? Function()?  markReadyRequested,TResult? Function()?  markCompletedRequested,TResult? Function()?  messageCleared,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int orderId,  bool isSellerView)?  loadRequested,TResult? Function()?  refreshRequested,TResult? Function()?  streamRefreshRequested,TResult? Function()?  cancelRequested,TResult? Function()?  acceptRequested,TResult? Function()?  rejectRequested,TResult? Function()?  markReadyRequested,TResult? Function()?  markCompletedRequested,TResult? Function()?  messageCleared,}) {final _that = this;
 switch (_that) {
 case OrderDetailsLoadRequested() when loadRequested != null:
 return loadRequested(_that.orderId,_that.isSellerView);case OrderDetailsRefreshRequested() when refreshRequested != null:
-return refreshRequested();case OrderDetailsCancelRequested() when cancelRequested != null:
+return refreshRequested();case OrderDetailsStreamRefreshRequested() when streamRefreshRequested != null:
+return streamRefreshRequested();case OrderDetailsCancelRequested() when cancelRequested != null:
 return cancelRequested();case OrderDetailsAcceptRequested() when acceptRequested != null:
 return acceptRequested();case OrderDetailsRejectRequested() when rejectRequested != null:
 return rejectRequested();case OrderDetailsMarkReadyRequested() when markReadyRequested != null:
@@ -299,6 +305,38 @@ int get hashCode => runtimeType.hashCode;
 @override
 String toString() {
   return 'OrderDetailsEvent.refreshRequested()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class OrderDetailsStreamRefreshRequested implements OrderDetailsEvent {
+  const OrderDetailsStreamRefreshRequested();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OrderDetailsStreamRefreshRequested);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'OrderDetailsEvent.streamRefreshRequested()';
 }
 
 

@@ -46,7 +46,7 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
   bool _isFetchInProgress = false;
   bool _pendingStreamRefresh = false;
 
-  void _handleStreamOrderUpdate() {
+  void _handleStreamOrderUpdate(Map<int, OrderStreamEvent> _) {
     if (isClosed) return;
     add(const SellerOrdersEvent.streamRefreshRequested());
   }

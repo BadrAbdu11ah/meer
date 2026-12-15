@@ -10,6 +10,9 @@ sealed class OrderDetailsEvent with _$OrderDetailsEvent {
   const factory OrderDetailsEvent.refreshRequested() =
       OrderDetailsRefreshRequested;
 
+  const factory OrderDetailsEvent.streamRefreshRequested() =
+      OrderDetailsStreamRefreshRequested;
+
   const factory OrderDetailsEvent.cancelRequested() =
       OrderDetailsCancelRequested;
 

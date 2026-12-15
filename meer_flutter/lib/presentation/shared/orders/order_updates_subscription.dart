@@ -5,6 +5,10 @@ import 'package:meer_flutter/core/class/failure.dart';
 
 /// Manages a single active [OrderStreamEvent] subscription with bounded
 /// exponential-backoff reconnection and microtask-coalesced event delivery.
+///
+/// Events are coalesced by order ID. The latest event received for each order
+/// in a microtask burst is delivered, while events for different orders are
+/// preserved.
 class OrderUpdatesSubscription {
   OrderUpdatesSubscription({
     required this.watchOrders,
@@ -20,7 +24,7 @@ class OrderUpdatesSubscription {
   static const Duration defaultMaxRetryDelay = Duration(seconds: 30);
 
   final Stream<OrderStreamEvent> Function() watchOrders;
-  final void Function() onOrderUpdate;
+  final void Function(Map<int, OrderStreamEvent> eventsByOrderId) onOrderUpdate;
   final int maxRetryAttempts;
   final Duration initialRetryDelay;
   final Duration maxRetryDelay;
@@ -32,7 +36,7 @@ class OrderUpdatesSubscription {
   int _retryAttempt = 0;
   bool _isActive = false;
   bool _isDisposed = false;
-  bool _updateQueued = false;
+  _PendingOrderUpdateBatch? _pendingBatch;
 
   bool get isActive => _isActive;
   bool get hasSubscription => _subscription != null;
@@ -58,7 +62,7 @@ class OrderUpdatesSubscription {
 
   Future<void> stop() async {
     _isActive = false;
-    _updateQueued = false;
+    _pendingBatch = null;
     _generation++;
     _cancelRetryTimer();
     await _cancelSubscription();
@@ -81,10 +85,10 @@ class OrderUpdatesSubscription {
 
       var terminatedSynchronously = false;
       final subscription = stream.listen(
-        (_) {
+        (event) {
           if (_isDisposed || !_isActive || generation != _generation) return;
           _retryAttempt = 0;
-          _scheduleOrderUpdate(generation);
+          _scheduleOrderUpdate(event, generation);
         },
         onError: (Object error, StackTrace stackTrace) {
           terminatedSynchronously = true;
@@ -125,14 +129,34 @@ class OrderUpdatesSubscription {
     }
   }
 
-  void _scheduleOrderUpdate(int generation) {
-    if (_updateQueued) return;
-    _updateQueued = true;
-    scheduleMicrotask(() {
-      _updateQueued = false;
-      if (_isDisposed || !_isActive || generation != _generation) return;
-      onOrderUpdate();
-    });
+  void _scheduleOrderUpdate(OrderStreamEvent event, int generation) {
+    var batch = _pendingBatch;
+
+    if (batch == null || batch.generation != generation) {
+      final newBatch = _PendingOrderUpdateBatch(generation);
+      _pendingBatch = newBatch;
+      batch = newBatch;
+
+      // Capture this exact batch. A callback from an old subscription
+      // generation must never take or clear events accumulated by a newer one.
+      scheduleMicrotask(() {
+        if (!identical(_pendingBatch, newBatch)) return;
+        _pendingBatch = null;
+
+        if (_isDisposed || !_isActive || generation != _generation) return;
+        if (newBatch.eventsByOrderId.isEmpty) return;
+
+        onOrderUpdate(
+          Map<int, OrderStreamEvent>.unmodifiable(newBatch.eventsByOrderId),
+        );
+      });
+    }
+
+    final previous = batch.eventsByOrderId[event.orderId];
+    if (previous == null ||
+        !event.updatedAt.toUtc().isBefore(previous.updatedAt.toUtc())) {
+      batch.eventsByOrderId[event.orderId] = event;
+    }
   }
 
   void _handleDisconnect({
@@ -157,9 +181,7 @@ class OrderUpdatesSubscription {
       _retryAttempt = 0;
     }
 
-    if (_retryAttempt >= maxRetryAttempts) {
-      return;
-    }
+    if (_retryAttempt >= maxRetryAttempts) return;
 
     final delay = _delayForAttempt(_retryAttempt);
     _retryAttempt++;
@@ -174,9 +196,8 @@ class OrderUpdatesSubscription {
 
   Duration _delayForAttempt(int attempt) {
     final builder = retryDelayBuilder;
-    if (builder != null) {
-      return builder(attempt);
-    }
+    if (builder != null) return builder(attempt);
+
     final multiplier = 1 << attempt.clamp(0, 10);
     final raw = initialRetryDelay * multiplier;
     return raw > maxRetryDelay ? maxRetryDelay : raw;
@@ -192,4 +213,11 @@ class OrderUpdatesSubscription {
     _subscription = null;
     await subscription?.cancel();
   }
+}
+
+class _PendingOrderUpdateBatch {
+  _PendingOrderUpdateBatch(this.generation);
+
+  final int generation;
+  final Map<int, OrderStreamEvent> eventsByOrderId = {};
 }

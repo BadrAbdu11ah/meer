@@ -38,7 +38,7 @@ class CustomerOrdersBloc
   bool _isFetchInProgress = false;
   bool _pendingStreamRefresh = false;
 
-  void _handleStreamOrderUpdate() {
+  void _handleStreamOrderUpdate(Map<int, OrderStreamEvent> _) {
     if (isClosed || !_isActive) return;
     add(const CustomerOrdersEvent.streamRefreshRequested());
   }

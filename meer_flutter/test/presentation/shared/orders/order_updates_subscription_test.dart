@@ -19,7 +19,7 @@ void main() {
           watchCalls++;
           return controller.stream;
         },
-        onOrderUpdate: () {},
+        onOrderUpdate: (_) {},
       );
 
       subscription.start();
@@ -42,7 +42,7 @@ void main() {
 
       final subscription = OrderUpdatesSubscription(
         watchOrders: () => controller.stream,
-        onOrderUpdate: () => updateCalls++,
+        onOrderUpdate: (_) => updateCalls++,
       );
 
       subscription.start();
@@ -62,6 +62,77 @@ void main() {
       await controller.close();
     });
 
+    test(
+      'burst with multiple distinct orderIds delivers all IDs in one callback',
+      () async {
+        final controller = StreamController<OrderStreamEvent>.broadcast(
+          sync: true,
+        );
+
+        final receivedEvents = <Map<int, OrderStreamEvent>>[];
+
+        final subscription = OrderUpdatesSubscription(
+          watchOrders: () => controller.stream,
+          onOrderUpdate: (events) {
+            receivedEvents.add(Map<int, OrderStreamEvent>.from(events));
+          },
+        );
+
+        subscription.start();
+
+        // Three events: orders 1, 2, and 1 again.
+        controller
+          ..add(_orderEventForId(1))
+          ..add(_orderEventForId(2))
+          ..add(_orderEventForId(1));
+
+        await Future<void>.delayed(Duration.zero);
+
+        // Must fire exactly once with both distinct IDs.
+        expect(receivedEvents, hasLength(1));
+        expect(receivedEvents.single.keys, {1, 2});
+
+        await subscription.dispose();
+        await controller.close();
+      },
+    );
+
+    test(
+      'callback receives the event associated with its orderId',
+      () async {
+        final controller = StreamController<OrderStreamEvent>.broadcast(
+          sync: true,
+        );
+
+        Map<int, OrderStreamEvent>? receivedEvents;
+
+        final subscription = OrderUpdatesSubscription(
+          watchOrders: () => controller.stream,
+          onOrderUpdate: (events) {
+            receivedEvents = Map<int, OrderStreamEvent>.from(events);
+          },
+        );
+
+        subscription.start();
+
+        final event = _event(
+          orderId: 42,
+          status: 'ready',
+        );
+
+        controller.add(event);
+
+        await Future<void>.delayed(Duration.zero);
+
+        expect(receivedEvents?.keys, {42});
+        expect(receivedEvents?[42]?.orderId, 42);
+        expect(receivedEvents?[42]?.status, 'ready');
+
+        await subscription.dispose();
+        await controller.close();
+      },
+    );
+
     test('stop cancels subscription and ignores pending updates', () async {
       final controller = StreamController<OrderStreamEvent>.broadcast(
         sync: true,
@@ -71,7 +142,7 @@ void main() {
 
       final subscription = OrderUpdatesSubscription(
         watchOrders: () => controller.stream,
-        onOrderUpdate: () => updateCalls++,
+        onOrderUpdate: (_) => updateCalls++,
       );
 
       subscription.start();
@@ -116,7 +187,7 @@ void main() {
 
           return watchCalls == 1 ? oldController.stream : newController.stream;
         },
-        onOrderUpdate: () => updateCalls++,
+        onOrderUpdate: (_) => updateCalls++,
       );
 
       subscription.start();
@@ -167,7 +238,7 @@ void main() {
                 ? oldController.stream
                 : newController.stream;
           },
-          onOrderUpdate: () => updateCalls++,
+          onOrderUpdate: (_) => updateCalls++,
         );
 
         subscription.start();
@@ -193,6 +264,104 @@ void main() {
       },
     );
 
+    test(
+      'a new generation keeps its event when stop and start happen before the old microtask',
+      () async {
+        final oldController = StreamController<OrderStreamEvent>.broadcast(
+          sync: true,
+        );
+
+        final newController = StreamController<OrderStreamEvent>.broadcast(
+          sync: true,
+        );
+
+        var watchCalls = 0;
+        final delivered = <Map<int, OrderStreamEvent>>[];
+
+        final subscription = OrderUpdatesSubscription(
+          watchOrders: () {
+            watchCalls++;
+
+            return watchCalls == 1
+                ? oldController.stream
+                : newController.stream;
+          },
+          onOrderUpdate: (events) {
+            delivered.add(Map<int, OrderStreamEvent>.from(events));
+          },
+        );
+
+        subscription.start();
+
+        oldController.add(
+          _event(orderId: 10, status: 'preparing'),
+        );
+
+        // stop() invalidates the first generation synchronously before its
+        // cancellation future completes. Start a new generation immediately,
+        // while the old event's microtask is still pending.
+        final stopFuture = subscription.stop();
+
+        subscription.start();
+
+        newController.add(
+          _event(orderId: 20, status: 'ready'),
+        );
+
+        await stopFuture;
+        await Future<void>.delayed(Duration.zero);
+
+        expect(watchCalls, 2);
+        expect(delivered, hasLength(1));
+        expect(delivered.single.keys, {20});
+        expect(delivered.single[20]?.status, 'ready');
+
+        await subscription.dispose();
+
+        await oldController.close();
+        await newController.close();
+      },
+    );
+
+    test(
+      'preserves distinct order IDs in one burst and keeps the latest event',
+      () async {
+        final controller = StreamController<OrderStreamEvent>.broadcast(
+          sync: true,
+        );
+
+        final delivered = <Map<int, OrderStreamEvent>>[];
+
+        final subscription = OrderUpdatesSubscription(
+          watchOrders: () => controller.stream,
+          onOrderUpdate: (events) {
+            delivered.add(Map<int, OrderStreamEvent>.from(events));
+          },
+        );
+
+        subscription.start();
+
+        controller
+          ..add(_event(orderId: 10, status: 'preparing'))
+          ..add(_event(orderId: 10, status: 'ready'))
+          ..add(_event(orderId: 20, status: 'preparing'));
+
+        await Future<void>.delayed(Duration.zero);
+
+        expect(delivered, hasLength(1));
+        expect(delivered.single.keys, {10, 20});
+
+        // The latest event for order 10 must be preserved.
+        expect(delivered.single[10]?.status, 'ready');
+
+        // The event for order 20 must not be lost.
+        expect(delivered.single[20]?.status, 'preparing');
+
+        await subscription.dispose();
+        await controller.close();
+      },
+    );
+
     test('retries are bounded by maxRetryAttempts', () async {
       final controllers = List.generate(
         3,
@@ -208,7 +377,7 @@ void main() {
           watchCalls++;
           return controller.stream;
         },
-        onOrderUpdate: () {},
+        onOrderUpdate: (_) {},
         maxRetryAttempts: 2,
         retryDelayBuilder: (attempt) {
           retryAttempts.add(attempt);
@@ -260,7 +429,7 @@ void main() {
             watchCalls++;
             return controller.stream;
           },
-          onOrderUpdate: () {},
+          onOrderUpdate: (_) {},
           retryDelayBuilder: (attempt) {
             retryAttempts.add(attempt);
             return Duration.zero;
@@ -293,6 +462,27 @@ OrderStreamEvent _orderEvent() {
     orderId: 10,
     status: 'preparing',
     updatedAt: DateTime.utc(2026, 12, 14),
+  );
+}
+
+OrderStreamEvent _orderEventForId(int orderId) {
+  return OrderStreamEvent(
+    type: 'status_changed',
+    orderId: orderId,
+    status: 'preparing',
+    updatedAt: DateTime.utc(2026, 12, 14),
+  );
+}
+
+OrderStreamEvent _event({
+  required int orderId,
+  required String status,
+}) {
+  return OrderStreamEvent(
+    type: 'status_changed',
+    orderId: orderId,
+    status: status,
+    updatedAt: DateTime.now().toUtc(),
   );
 }
 
