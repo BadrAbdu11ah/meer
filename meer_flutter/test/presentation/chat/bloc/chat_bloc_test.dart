@@ -101,6 +101,87 @@ void main() {
       await bloc.close();
     });
 
+    test(
+      'ignores a queued stream failure from the previous conversation',
+      () async {
+        final firstStream = StreamController<ChatStreamEvent>.broadcast(
+          sync: true,
+        );
+        final secondStream = StreamController<ChatStreamEvent>.broadcast(
+          sync: true,
+        );
+
+        final firstMessage = makeChatMessage(
+          id: 101,
+          message: 'First conversation message',
+        );
+
+        final secondMessage = makeChatMessage(
+          id: 202,
+          message: 'Second conversation message',
+        );
+
+        api.getMyConversationHandler = (orderId) async =>
+            makeConversationPresentation(orderId: orderId).conversation;
+
+        api.getMessagesHandler = (orderId, _, _, _) async {
+          return orderId == 101 ? [firstMessage] : [secondMessage];
+        };
+
+        api.watchConversationHandler = (orderId) {
+          return orderId == 101 ? firstStream.stream : secondStream.stream;
+        };
+
+        final bloc = ChatBloc(ChatRepository(api: api));
+
+        final firstLoadedFuture = waitForState(
+          bloc.stream,
+          (state) =>
+              state is ChatLoaded &&
+              state.messages.any((message) => message.id == 101),
+        );
+
+        bloc.add(const ChatEvent.loadRequested(orderId: 101));
+
+        await firstLoadedFuture;
+
+        final secondLoadedFuture = waitForState(
+          bloc.stream,
+          (state) =>
+              state is ChatLoaded &&
+              state.messages.any((message) => message.id == 202),
+        );
+
+        // Queue the new conversation request first.
+        bloc.add(const ChatEvent.loadRequested(orderId: 202));
+
+        // Immediately deliver an error from the previous stream.
+        // Its failure event is queued after the new load request.
+        firstStream.addError(
+          StateError('late failure from previous conversation'),
+        );
+
+        final secondLoaded = await secondLoadedFuture as ChatLoaded;
+
+        expect(secondLoaded.messages, [secondMessage]);
+        expect(secondLoaded.error, isNull);
+        expect(secondLoaded.isStreamDisconnected, isFalse);
+        expect(secondLoaded.isReconnecting, isFalse);
+
+        // The previous subscription must be cancelled.
+        expect(firstStream.hasListener, isFalse);
+
+        // The new subscription must remain active.
+        expect(secondStream.hasListener, isTrue);
+
+        expect(api.watchedConversationIds, [101, 202]);
+
+        await bloc.close();
+        await firstStream.close();
+        await secondStream.close();
+      },
+    );
+
     test('emits an error when conversation loading fails', () async {
       api.getMyConversationHandler = (_) =>
           Future.error(StateError('conversation unavailable'));
@@ -797,6 +878,111 @@ void main() {
       await bloc.close();
       await stream.close();
     });
+
+    test(
+      'queues the new conversation read and ignores the previous conversation result',
+      () async {
+        final firstReadStarted = Completer<void>();
+        final firstReadResponse = Completer<int>();
+
+        final secondReadStarted = Completer<void>();
+        final secondReadResponse = Completer<int>();
+
+        final firstConversation = makeConversationPresentation(
+          orderId: 61,
+        ).conversation;
+        final secondConversation = makeConversationPresentation(
+          orderId: 62,
+        ).conversation;
+
+        api.getMyConversationHandler = (orderId) async {
+          return orderId == 61 ? firstConversation : secondConversation;
+        };
+
+        api.getMessagesHandler = (_, _, _, _) async => [];
+
+        api.watchConversationHandler = (_) =>
+            const Stream<ChatStreamEvent>.empty();
+
+        api.markMessagesAsReadHandler = (orderId) {
+          if (orderId == 61) {
+            firstReadStarted.complete();
+            return firstReadResponse.future;
+          }
+
+          if (orderId == 62) {
+            secondReadStarted.complete();
+            return secondReadResponse.future;
+          }
+
+          return Future.value(0);
+        };
+
+        final bloc = ChatBloc(ChatRepository(api: api));
+        addTearDown(bloc.close);
+
+        // Open the first conversation.
+        final firstLoadedFuture = waitForState(
+          bloc.stream,
+          (state) =>
+              state is ChatLoaded &&
+              identical(state.conversation, firstConversation),
+        );
+
+        bloc.add(
+          const ChatEvent.loadRequested(
+            orderId: 61,
+            currentUserProfileId: 17,
+          ),
+        );
+
+        await firstLoadedFuture;
+        await firstReadStarted.future.timeout(const Duration(seconds: 2));
+
+        // Open the second conversation while the first read request is running.
+        final secondLoadedFuture = waitForState(
+          bloc.stream,
+          (state) =>
+              state is ChatLoaded &&
+              identical(state.conversation, secondConversation),
+        );
+
+        bloc.add(
+          const ChatEvent.loadRequested(
+            orderId: 62,
+            currentUserProfileId: 17,
+          ),
+        );
+
+        final secondLoaded = await secondLoadedFuture;
+
+        // The second read request must wait for the first request.
+        expect(api.readRequests, [61]);
+
+        // Complete the old request with a result that must be ignored.
+        firstReadResponse.complete(99);
+
+        await secondReadStarted.future.timeout(const Duration(seconds: 2));
+
+        expect(api.readRequests, [61, 62]);
+
+        // The old request must not update the second conversation's state.
+        expect(bloc.state, same(secondLoaded));
+
+        // Complete the second conversation's read request.
+        secondReadResponse.complete(2);
+
+        await waitForState(
+          bloc.stream,
+          (state) =>
+              state is ChatLoaded &&
+              identical(state.conversation, secondConversation) &&
+              state.markedReadCount == 2,
+        );
+
+        expect(api.readRequests, [61, 62]);
+      },
+    );
 
     test(
       'does not lose read requests received while marking is in progress',
