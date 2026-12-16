@@ -6,6 +6,9 @@ import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/core/class/failure.dart';
 import 'package:meer_flutter/core/error/error_mapper.dart';
 import 'package:meer_flutter/presentation/chat/logic/chat_message_buffer.dart';
+import 'package:meer_flutter/presentation/chat/logic/chat_message_recovery.dart';
+import 'package:meer_flutter/presentation/chat/logic/chat_read_coordinator.dart';
+import 'package:meer_flutter/presentation/chat/logic/chat_stream_coordinator.dart';
 import 'package:meer_flutter/repository/chat_repository.dart';
 
 part 'chat_event.dart';
@@ -22,6 +25,37 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       throw ArgumentError.value(pageSize, 'pageSize', 'Must be from 1 to 200.');
     }
 
+    _streamCoordinator = ChatStreamCoordinator();
+
+    _readCoordinator = ChatReadCoordinator(
+      onRequestReady: (request) {
+        add(
+          ChatEvent.markMessagesAsReadRequested(
+            orderId: request.orderId,
+            generation: request.generation,
+          ),
+        );
+      },
+    );
+
+    _messageRecovery = ChatMessageRecovery(
+      pageSize: _pageSize,
+      loadPage:
+          ({
+            required int orderId,
+            required int limit,
+            DateTime? afterCreatedAt,
+            int? afterMessageId,
+          }) {
+            return _chatRepository.getMessagesAfter(
+              orderId,
+              limit: limit,
+              afterCreatedAt: afterCreatedAt,
+              afterMessageId: afterMessageId,
+            );
+          },
+    );
+
     on<ChatLoadRequested>(_onLoadRequested);
     on<ChatLoadOlderRequested>(_onLoadOlderRequested);
     on<ChatSendMessageRequested>(_onSendMessageRequested);
@@ -33,15 +67,18 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     on<ChatReconnectRequested>(_onReconnectRequested);
   }
 
+  late final ChatStreamCoordinator _streamCoordinator;
+  late final ChatReadCoordinator _readCoordinator;
+  late final ChatMessageRecovery _messageRecovery;
   final ChatRepository _chatRepository;
   final int _pageSize;
 
-  StreamSubscription<ChatStreamEvent>? _streamSubscription;
   final ChatMessageBuffer _messageBuffer = ChatMessageBuffer();
 
   int _loadGeneration = 0;
   int? _activeOrderId;
   int? _activeConversationId;
+  int? _currentUserProfileId;
   int _reconnectAttemptId = 0;
   bool _isLoadingMessages = false;
   bool _isLoadingOlder = false;
@@ -49,25 +86,8 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   bool _pendingClosedEventReceived = false;
   DateTime? _pendingClosedAt;
   String? _pendingStreamError;
-  int _streamGeneration = 0;
   bool _isReconnecting = false;
   bool _pendingStreamDisconnected = false;
-
-  Future<void> _pendingStreamCancellation = Future<void>.value();
-
-  static const Duration _markReadThrottle = Duration(
-    milliseconds: 500,
-  );
-
-  Timer? _markReadTimer;
-
-  int? _currentUserProfileId;
-
-  bool _isMarkingMessagesAsRead = false;
-  bool _hasPendingMarkRead = false;
-
-  int? _pendingMarkReadOrderId;
-  int? _pendingMarkReadGeneration;
 
   Future<void> _onLoadRequested(
     ChatLoadRequested event,
@@ -77,7 +97,6 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     _cancelScheduledMarkRead();
 
     _currentUserProfileId = event.currentUserProfileId;
-    ++_streamGeneration;
     _isReconnecting = false;
     _pendingStreamDisconnected = false;
     _activeOrderId = event.orderId;
@@ -91,7 +110,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     _messageBuffer.clear();
     emit(const ChatState.loading());
 
-    await _cancelStreamSubscription();
+    await _streamCoordinator.cancel();
     if (generation != _loadGeneration || emit.isDone) return;
 
     final conversationResult = await _chatRepository.getMyConversation(
@@ -133,7 +152,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     );
     if (messages == null) {
       _isLoadingMessages = false;
-      await _cancelStreamSubscription();
+      await _streamCoordinator.cancel();
       if (generation != _loadGeneration || emit.isDone) return;
       emit(
         ChatState.error(
@@ -356,6 +375,13 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     ChatMarkMessagesAsReadRequested event,
     Emitter<ChatState> emit,
   ) async {
+    final isScheduledRequest = _readCoordinator.acceptScheduledRequest(
+      orderId: event.orderId,
+      generation: event.generation,
+    );
+
+    if (!isScheduledRequest) return;
+
     if (event.generation != _loadGeneration ||
         event.orderId != _activeOrderId) {
       return;
@@ -383,12 +409,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       return;
     }
 
-    if (_isMarkingMessagesAsRead) {
-      _queuePendingMarkRead(orderId, generation);
+    if (!_readCoordinator.tryStartRequest(
+      orderId: orderId,
+      generation: generation,
+    )) {
       return;
     }
-
-    _isMarkingMessagesAsRead = true;
 
     try {
       final result = await _chatRepository.markMessagesAsRead(orderId);
@@ -432,123 +458,68 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
       emit(loaded.copyWith(error: failure.message));
     } finally {
-      _isMarkingMessagesAsRead = false;
-      _schedulePendingMarkRead();
+      _readCoordinator.completeRequest();
     }
-  }
-
-  void _queuePendingMarkRead(int orderId, int generation) {
-    _hasPendingMarkRead = true;
-    _pendingMarkReadOrderId = orderId;
-    _pendingMarkReadGeneration = generation;
-  }
-
-  void _schedulePendingMarkRead() {
-    if (!_hasPendingMarkRead) return;
-
-    final orderId = _pendingMarkReadOrderId;
-    final generation = _pendingMarkReadGeneration;
-
-    _hasPendingMarkRead = false;
-    _pendingMarkReadOrderId = null;
-    _pendingMarkReadGeneration = null;
-
-    if (orderId == null ||
-        generation == null ||
-        generation != _loadGeneration ||
-        orderId != _activeOrderId ||
-        _currentLoaded()?.isClosed == true) {
-      return;
-    }
-
-    _scheduleMarkMessagesAsRead(
-      orderId: orderId,
-      generation: generation,
-    );
   }
 
   void _cancelScheduledMarkRead() {
-    _markReadTimer?.cancel();
-    _markReadTimer = null;
-
-    _hasPendingMarkRead = false;
-    _pendingMarkReadOrderId = null;
-    _pendingMarkReadGeneration = null;
+    _readCoordinator.cancel();
   }
 
-  void _subscribeToConversation(int orderId, int generation) {
-    final streamGeneration = ++_streamGeneration;
+  int _subscribeToConversation(int orderId, int generation) {
+    return _streamCoordinator.subscribe(
+      createStream: () => _chatRepository.watchConversation(orderId),
+      onEvent: (event, streamGeneration) {
+        if (generation != _loadGeneration ||
+            _pendingStreamDisconnected ||
+            event.conversationId != _activeConversationId) {
+          return;
+        }
 
-    try {
-      _streamSubscription = _chatRepository
-          .watchConversation(orderId)
-          .listen(
-            (event) {
-              if (generation != _loadGeneration ||
-                  streamGeneration != _streamGeneration ||
-                  _pendingStreamDisconnected ||
-                  event.conversationId != _activeConversationId) {
-                return;
-              }
+        final message = event.message;
 
-              final message = event.message;
-
-              if (event.type == 'message' && message != null) {
-                final isRegistered = _messageBuffer.registerStreamMessage(
-                  message,
-                  bufferWhileLoading: _isLoadingMessages || _isLoadingOlder,
-                );
-
-                if (!isRegistered) return;
-
-                final isIncomingUnreadMessage =
-                    _currentUserProfileId != null &&
-                    message.senderId != _currentUserProfileId &&
-                    message.readAt == null;
-
-                if (isIncomingUnreadMessage && !_isLoadingMessages) {
-                  _scheduleMarkMessagesAsRead(
-                    orderId: orderId,
-                    generation: generation,
-                  );
-                }
-              }
-
-              add(
-                ChatEvent.streamEventReceived(
-                  event: event,
-                  generation: generation,
-                  streamGeneration: streamGeneration,
-                ),
-              );
-            },
-            onError: (Object error, StackTrace stackTrace) {
-              if (generation == _loadGeneration &&
-                  streamGeneration == _streamGeneration) {
-                add(
-                  ChatEvent.streamFailed(
-                    error: error,
-                    stackTrace: stackTrace,
-                    generation: generation,
-                    streamGeneration: streamGeneration,
-                  ),
-                );
-              }
-            },
+        if (event.type == 'message' && message != null) {
+          final isRegistered = _messageBuffer.registerStreamMessage(
+            message,
+            bufferWhileLoading: _isLoadingMessages || _isLoadingOlder,
           );
-    } catch (error, stackTrace) {
-      if (generation == _loadGeneration &&
-          streamGeneration == _streamGeneration) {
+
+          if (!isRegistered) return;
+
+          final isIncomingUnreadMessage =
+              _currentUserProfileId != null &&
+              message.senderId != _currentUserProfileId &&
+              message.readAt == null;
+
+          if (isIncomingUnreadMessage && !_isLoadingMessages) {
+            _scheduleMarkMessagesAsRead(
+              orderId: orderId,
+              generation: generation,
+            );
+          }
+        }
+
         add(
-          ChatEvent.streamFailed(
-            error: error,
-            stackTrace: stackTrace,
+          ChatEvent.streamEventReceived(
+            event: event,
             generation: generation,
             streamGeneration: streamGeneration,
           ),
         );
-      }
-    }
+      },
+      onError: (error, stackTrace, streamGeneration) {
+        if (generation == _loadGeneration) {
+          add(
+            ChatEvent.streamFailed(
+              error: error,
+              stackTrace: stackTrace,
+              generation: generation,
+              streamGeneration: streamGeneration,
+            ),
+          );
+        }
+      },
+    );
   }
 
   void _onStreamEventReceived(
@@ -556,7 +527,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     Emitter<ChatState> emit,
   ) {
     if (event.generation != _loadGeneration ||
-        event.streamGeneration != _streamGeneration ||
+        !_streamCoordinator.isCurrent(event.streamGeneration) ||
         _pendingStreamDisconnected ||
         event.event.conversationId != _activeConversationId) {
       return;
@@ -568,10 +539,8 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       _pendingStreamError = null;
       _isReconnecting = false;
 
-      ++_streamGeneration;
-
       unawaited(
-        _cancelStreamSubscription().catchError((Object _) {}),
+        _streamCoordinator.cancel().catchError((Object _) {}),
       );
       _pendingClosedEventReceived = true;
       _pendingClosedAt = event.event.closedAt;
@@ -616,15 +585,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     Emitter<ChatState> emit,
   ) {
     if (event.generation != _loadGeneration ||
-        event.streamGeneration != _streamGeneration) {
+        !_streamCoordinator.isCurrent(event.streamGeneration)) {
       return;
     }
 
-    // Invalidate and cancel the failed subscription.
-    ++_streamGeneration;
-
     unawaited(
-      _cancelStreamSubscription().catchError((Object _) {}),
+      _streamCoordinator.cancel().catchError((Object _) {}),
     );
 
     addError(event.error, event.stackTrace);
@@ -705,11 +671,8 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       ),
     );
 
-    // Invalidate events from the previous subscription.
-    ++_streamGeneration;
-
     try {
-      await _cancelStreamSubscription();
+      await _streamCoordinator.cancel();
 
       if (generation != _loadGeneration ||
           emit.isDone ||
@@ -725,9 +688,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       _pendingStreamError = null;
 
       // Subscribe before recovery to avoid missing new messages.
-      _subscribeToConversation(orderId, generation);
-
-      final streamGeneration = _streamGeneration;
+      final streamGeneration = _subscribeToConversation(
+        orderId,
+        generation,
+      );
 
       // Recover all messages received while disconnected.
       final recoveryFailure = await _recoverMessagesAfterReconnect(
@@ -738,7 +702,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       );
 
       if (generation != _loadGeneration ||
-          streamGeneration != _streamGeneration ||
+          !_streamCoordinator.isCurrent(streamGeneration) ||
           emit.isDone) {
         return;
       }
@@ -756,7 +720,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         _isReconnecting = false;
 
         // Invalidate and cancel the new subscription.
-        ++_streamGeneration;
+        final cancellation = _streamCoordinator.cancel();
 
         emit(
           refreshed.copyWith(
@@ -766,7 +730,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           ),
         );
 
-        await _cancelStreamSubscription();
+        await cancellation;
         return;
       }
 
@@ -794,7 +758,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       _pendingStreamError = message;
       _isReconnecting = false;
 
-      ++_streamGeneration;
+      final cancellation = _streamCoordinator.cancel();
 
       emit(
         current.copyWith(
@@ -804,7 +768,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         ),
       );
 
-      await _cancelStreamSubscription();
+      await cancellation;
+
+      await _streamCoordinator.cancel();
     } finally {
       if (generation == _loadGeneration &&
           reconnectAttemptId == _reconnectAttemptId) {
@@ -827,16 +793,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
     _isLoadingMessages = true;
 
-    final recoveredMessages = <ChatMessage>[];
-
-    DateTime? cursorCreatedAt;
-    int? cursorMessageId;
-
     bool canContinueRecovery() {
       final current = _currentLoaded();
 
       return generation == _loadGeneration &&
-          streamGeneration == _streamGeneration &&
+          _streamCoordinator.isCurrent(streamGeneration) &&
           !_pendingStreamDisconnected &&
           !emit.isDone &&
           current != null &&
@@ -844,66 +805,32 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     }
 
     try {
-      // Begin after the latest message already displayed.
-      if (initialLoaded.messages.isNotEmpty) {
-        final latestMessage = initialLoaded.messages.last;
+      final recoveryResult = await _messageRecovery.recover(
+        orderId: orderId,
+        existingMessages: initialLoaded.messages,
+        canContinue: canContinueRecovery,
+      );
 
-        if (latestMessage.id == null) {
-          throw StateError(
-            'The latest displayed message has no persisted ID.',
-          );
-        }
-
-        cursorCreatedAt = latestMessage.createdAt;
-        cursorMessageId = latestMessage.id;
+      if (recoveryResult == null || !canContinueRecovery()) {
+        return null;
       }
 
-      while (true) {
-        if (!canContinueRecovery()) return null;
+      final recoveryFailure = recoveryResult.fold<Failure?>(
+        (failure) => failure,
+        (_) => null,
+      );
 
-        final result = await _chatRepository.getMessagesAfter(
-          orderId,
-          limit: _pageSize,
-          afterCreatedAt: cursorCreatedAt,
-          afterMessageId: cursorMessageId,
-        );
-
-        if (!canContinueRecovery()) return null;
-
-        final failure = result.fold<Failure?>(
-          (failure) => failure,
-          (_) => null,
-        );
-
-        if (failure != null) return failure;
-
-        final page = result.fold(
-          (_) => const <ChatMessage>[],
-          (messages) => messages,
-        );
-
-        if (page.isEmpty) break;
-
-        // Register server messages to prevent later stream duplicates.
-        _messageBuffer.registerMessages(page);
-        recoveredMessages.addAll(page);
-
-        final lastMessage = page.last;
-
-        if (lastMessage.id == null) {
-          throw StateError(
-            'A recovered message has no persisted ID.',
-          );
-        }
-
-        cursorCreatedAt = lastMessage.createdAt;
-        cursorMessageId = lastMessage.id;
-
-        // A full page may have more messages after it.
-        if (page.length < _pageSize) break;
+      if (recoveryFailure != null) {
+        return recoveryFailure;
       }
 
-      if (!canContinueRecovery()) return null;
+      final recoveredMessages = recoveryResult.fold(
+        (_) => const <ChatMessage>[],
+        (messages) => messages,
+      );
+
+      // Register recovered messages to prevent stream duplicates.
+      _messageBuffer.registerMessages(recoveredMessages);
 
       // Stream messages received during recovery were buffered.
       final pendingMessages = _messageBuffer.takePendingMessages();
@@ -969,30 +896,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       return;
     }
 
-    // If a request is already running, remember that another
-    // request is needed after it completes.
-    if (_isMarkingMessagesAsRead) {
-      _queuePendingMarkRead(orderId, generation);
-      return;
-    }
-
-    // Several messages within the same 500ms window share one request.
-    if (_markReadTimer?.isActive == true) return;
-
-    _markReadTimer = Timer(_markReadThrottle, () {
-      _markReadTimer = null;
-
-      if (generation != _loadGeneration || orderId != _activeOrderId) {
-        return;
-      }
-
-      add(
-        ChatEvent.markMessagesAsReadRequested(
-          orderId: orderId,
-          generation: generation,
-        ),
-      );
-    });
+    _readCoordinator.schedule(
+      orderId: orderId,
+      generation: generation,
+    );
   }
 
   void _emitFailureToLoaded(
@@ -1039,30 +946,14 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     };
   }
 
-  Future<void> _cancelStreamSubscription() {
-    final subscription = _streamSubscription;
-    _streamSubscription = null;
-
-    if (subscription == null) {
-      return _pendingStreamCancellation;
-    }
-
-    _pendingStreamCancellation = _pendingStreamCancellation
-        .catchError((_) {})
-        .then((_) => subscription.cancel());
-
-    return _pendingStreamCancellation;
-  }
-
   @override
   Future<void> close() async {
     _loadGeneration++;
-    _streamGeneration++;
 
-    _cancelScheduledMarkRead();
+    _readCoordinator.dispose();
 
     try {
-      await _cancelStreamSubscription();
+      await _streamCoordinator.dispose();
     } finally {
       await super.close();
     }
