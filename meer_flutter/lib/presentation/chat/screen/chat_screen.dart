@@ -22,7 +22,12 @@ class ChatScreen extends StatelessWidget {
     return BlocProvider<ChatBloc>(
       create: (_) {
         final chatBloc = bloc ?? sl<ChatBloc>();
-        chatBloc.add(ChatEvent.loadRequested(orderId: orderId));
+        chatBloc.add(
+          ChatEvent.loadRequested(
+            orderId: orderId,
+            currentUserProfileId: currentUserProfileId,
+          ),
+        );
         return chatBloc;
       },
       child: Builder(
@@ -53,7 +58,10 @@ class ChatScreen extends StatelessWidget {
                           message: state.message,
                           onRetry: () {
                             context.read<ChatBloc>().add(
-                              ChatEvent.loadRequested(orderId: orderId),
+                              ChatEvent.loadRequested(
+                                orderId: orderId,
+                                currentUserProfileId: currentUserProfileId,
+                              ),
                             );
                           },
                         );

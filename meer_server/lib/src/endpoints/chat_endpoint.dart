@@ -48,6 +48,22 @@ class ChatEndpoint extends Endpoint {
     );
   }
 
+  Future<List<ChatMessage>> getMessagesAfter(
+    Session session,
+    int orderId, {
+    int limit = 30,
+    DateTime? afterCreatedAt,
+    int? afterMessageId,
+  }) {
+    return _messageService.getMessagesAfter(
+      session,
+      orderId,
+      limit: limit,
+      afterCreatedAt: afterCreatedAt,
+      afterMessageId: afterMessageId,
+    );
+  }
+
   Future<ChatMessage> sendMessage(
     Session session,
     int orderId,

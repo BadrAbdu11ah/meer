@@ -914,6 +914,45 @@ class _ChatEndpoint {
     });
   }
 
+  _ida.Future<List<_ifpe7sex.ChatMessage>> getMessagesAfter(
+    _ist.TestSessionBuilder sessionBuilder,
+    int orderId, {
+    required int limit,
+    DateTime? afterCreatedAt,
+    int? afterMessageId,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'chat',
+            method: 'getMessagesAfter',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'chat',
+          methodName: 'getMessagesAfter',
+          parameters: _ist.testObjectToJson({
+            'orderId': orderId,
+            'limit': limit,
+            'afterCreatedAt': afterCreatedAt,
+            'afterMessageId': afterMessageId,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_ifpe7sex.ChatMessage>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Future<_ifpe7sex.ChatMessage> sendMessage(
     _ist.TestSessionBuilder sessionBuilder,
     int orderId,

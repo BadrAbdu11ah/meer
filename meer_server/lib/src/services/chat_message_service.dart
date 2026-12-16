@@ -60,6 +60,73 @@ class ChatMessageService {
     return page.reversed.toList();
   }
 
+  Future<List<ChatMessage>> getMessagesAfter(
+    Session session,
+    int orderId, {
+    int limit = 30,
+    DateTime? afterCreatedAt,
+    int? afterMessageId,
+  }) async {
+    // Validate page size.
+    if (limit < 1 || limit > 200) {
+      throw ChatErrors.invalidMessagesPageLimit();
+    }
+
+    // Both cursor fields must be provided together.
+    if ((afterCreatedAt == null) != (afterMessageId == null)) {
+      throw ChatErrors.invalidMessageCursor();
+    }
+
+    // Validate the current user and conversation access.
+    final profile = await _accessService.getCurrentProfile(session);
+
+    await _accessService.getAuthorizedOrder(
+      session,
+      profile,
+      orderId,
+      lock: false,
+    );
+
+    final conversation = await _accessService.getConversationForOrder(
+      session,
+      orderId,
+    );
+
+    if (conversation == null || conversation.id == null) {
+      throw ChatErrors.conversationNotFound();
+    }
+
+    final conversationId = conversation.id!;
+
+    // Without a cursor, start from the oldest messages.
+    if (afterCreatedAt == null) {
+      return ChatMessage.db.find(
+        session,
+        where: (message) => message.conversationId.equals(conversationId),
+        orderByList: (message) => [
+          message.createdAt.asc(),
+          message.id.asc(),
+        ],
+        limit: limit,
+      );
+    }
+
+    // With a cursor, retrieve messages strictly newer than it.
+    return ChatMessage.db.find(
+      session,
+      where: (message) =>
+          message.conversationId.equals(conversationId) &
+          ((message.createdAt > afterCreatedAt) |
+              (message.createdAt.equals(afterCreatedAt) &
+                  (message.id > afterMessageId!))),
+      orderByList: (message) => [
+        message.createdAt.asc(),
+        message.id.asc(),
+      ],
+      limit: limit,
+    );
+  }
+
   Future<ChatMessage> sendMessage(
     Session session,
     int orderId,

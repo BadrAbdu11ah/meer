@@ -494,6 +494,43 @@ class Endpoints extends _is.EndpointDispatch {
                     cursorMessageId: params['cursorMessageId'],
                   ),
         ),
+        'getMessagesAfter': _is.MethodConnector(
+          name: 'getMessagesAfter',
+          params: {
+            'orderId': _is.ParameterDescription(
+              name: 'orderId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'limit': _is.ParameterDescription(
+              name: 'limit',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'afterCreatedAt': _is.ParameterDescription(
+              name: 'afterCreatedAt',
+              type: _is.getType<DateTime?>(),
+              nullable: true,
+            ),
+            'afterMessageId': _is.ParameterDescription(
+              name: 'afterMessageId',
+              type: _is.getType<int?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['chat'] as _ihc7hrsa.ChatEndpoint)
+                  .getMessagesAfter(
+                    session,
+                    params['orderId'],
+                    limit: params['limit'],
+                    afterCreatedAt: params['afterCreatedAt'],
+                    afterMessageId: params['afterMessageId'],
+                  ),
+        ),
         'sendMessage': _is.MethodConnector(
           name: 'sendMessage',
           params: {

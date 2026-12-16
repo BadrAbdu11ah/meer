@@ -55,13 +55,15 @@ extension ChatEventPatterns on ChatEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ChatLoadRequested value)?  loadRequested,TResult Function( ChatLoadOlderRequested value)?  loadOlderRequested,TResult Function( ChatSendMessageRequested value)?  sendMessageRequested,TResult Function( ChatStreamEventReceived value)?  streamEventReceived,TResult Function( ChatStreamFailed value)?  streamFailed,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ChatLoadRequested value)?  loadRequested,TResult Function( ChatLoadOlderRequested value)?  loadOlderRequested,TResult Function( ChatSendMessageRequested value)?  sendMessageRequested,TResult Function( ChatReconnectRequested value)?  reconnectRequested,TResult Function( ChatMarkMessagesAsReadRequested value)?  markMessagesAsReadRequested,TResult Function( ChatStreamEventReceived value)?  streamEventReceived,TResult Function( ChatStreamFailed value)?  streamFailed,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case ChatLoadRequested() when loadRequested != null:
 return loadRequested(_that);case ChatLoadOlderRequested() when loadOlderRequested != null:
 return loadOlderRequested(_that);case ChatSendMessageRequested() when sendMessageRequested != null:
-return sendMessageRequested(_that);case ChatStreamEventReceived() when streamEventReceived != null:
+return sendMessageRequested(_that);case ChatReconnectRequested() when reconnectRequested != null:
+return reconnectRequested(_that);case ChatMarkMessagesAsReadRequested() when markMessagesAsReadRequested != null:
+return markMessagesAsReadRequested(_that);case ChatStreamEventReceived() when streamEventReceived != null:
 return streamEventReceived(_that);case ChatStreamFailed() when streamFailed != null:
 return streamFailed(_that);case _:
   return orElse();
@@ -81,13 +83,15 @@ return streamFailed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ChatLoadRequested value)  loadRequested,required TResult Function( ChatLoadOlderRequested value)  loadOlderRequested,required TResult Function( ChatSendMessageRequested value)  sendMessageRequested,required TResult Function( ChatStreamEventReceived value)  streamEventReceived,required TResult Function( ChatStreamFailed value)  streamFailed,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ChatLoadRequested value)  loadRequested,required TResult Function( ChatLoadOlderRequested value)  loadOlderRequested,required TResult Function( ChatSendMessageRequested value)  sendMessageRequested,required TResult Function( ChatReconnectRequested value)  reconnectRequested,required TResult Function( ChatMarkMessagesAsReadRequested value)  markMessagesAsReadRequested,required TResult Function( ChatStreamEventReceived value)  streamEventReceived,required TResult Function( ChatStreamFailed value)  streamFailed,}){
 final _that = this;
 switch (_that) {
 case ChatLoadRequested():
 return loadRequested(_that);case ChatLoadOlderRequested():
 return loadOlderRequested(_that);case ChatSendMessageRequested():
-return sendMessageRequested(_that);case ChatStreamEventReceived():
+return sendMessageRequested(_that);case ChatReconnectRequested():
+return reconnectRequested(_that);case ChatMarkMessagesAsReadRequested():
+return markMessagesAsReadRequested(_that);case ChatStreamEventReceived():
 return streamEventReceived(_that);case ChatStreamFailed():
 return streamFailed(_that);}
 }
@@ -103,13 +107,15 @@ return streamFailed(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ChatLoadRequested value)?  loadRequested,TResult? Function( ChatLoadOlderRequested value)?  loadOlderRequested,TResult? Function( ChatSendMessageRequested value)?  sendMessageRequested,TResult? Function( ChatStreamEventReceived value)?  streamEventReceived,TResult? Function( ChatStreamFailed value)?  streamFailed,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ChatLoadRequested value)?  loadRequested,TResult? Function( ChatLoadOlderRequested value)?  loadOlderRequested,TResult? Function( ChatSendMessageRequested value)?  sendMessageRequested,TResult? Function( ChatReconnectRequested value)?  reconnectRequested,TResult? Function( ChatMarkMessagesAsReadRequested value)?  markMessagesAsReadRequested,TResult? Function( ChatStreamEventReceived value)?  streamEventReceived,TResult? Function( ChatStreamFailed value)?  streamFailed,}){
 final _that = this;
 switch (_that) {
 case ChatLoadRequested() when loadRequested != null:
 return loadRequested(_that);case ChatLoadOlderRequested() when loadOlderRequested != null:
 return loadOlderRequested(_that);case ChatSendMessageRequested() when sendMessageRequested != null:
-return sendMessageRequested(_that);case ChatStreamEventReceived() when streamEventReceived != null:
+return sendMessageRequested(_that);case ChatReconnectRequested() when reconnectRequested != null:
+return reconnectRequested(_that);case ChatMarkMessagesAsReadRequested() when markMessagesAsReadRequested != null:
+return markMessagesAsReadRequested(_that);case ChatStreamEventReceived() when streamEventReceived != null:
 return streamEventReceived(_that);case ChatStreamFailed() when streamFailed != null:
 return streamFailed(_that);case _:
   return null;
@@ -128,14 +134,16 @@ return streamFailed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int orderId)?  loadRequested,TResult Function()?  loadOlderRequested,TResult Function( String message)?  sendMessageRequested,TResult Function( ChatStreamEvent event,  int generation)?  streamEventReceived,TResult Function( Object error,  StackTrace stackTrace,  int generation)?  streamFailed,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int orderId,  int? currentUserProfileId)?  loadRequested,TResult Function()?  loadOlderRequested,TResult Function( String message)?  sendMessageRequested,TResult Function()?  reconnectRequested,TResult Function( int orderId,  int generation)?  markMessagesAsReadRequested,TResult Function( ChatStreamEvent event,  int generation,  int streamGeneration)?  streamEventReceived,TResult Function( Object error,  StackTrace stackTrace,  int generation,  int streamGeneration)?  streamFailed,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ChatLoadRequested() when loadRequested != null:
-return loadRequested(_that.orderId);case ChatLoadOlderRequested() when loadOlderRequested != null:
+return loadRequested(_that.orderId,_that.currentUserProfileId);case ChatLoadOlderRequested() when loadOlderRequested != null:
 return loadOlderRequested();case ChatSendMessageRequested() when sendMessageRequested != null:
-return sendMessageRequested(_that.message);case ChatStreamEventReceived() when streamEventReceived != null:
-return streamEventReceived(_that.event,_that.generation);case ChatStreamFailed() when streamFailed != null:
-return streamFailed(_that.error,_that.stackTrace,_that.generation);case _:
+return sendMessageRequested(_that.message);case ChatReconnectRequested() when reconnectRequested != null:
+return reconnectRequested();case ChatMarkMessagesAsReadRequested() when markMessagesAsReadRequested != null:
+return markMessagesAsReadRequested(_that.orderId,_that.generation);case ChatStreamEventReceived() when streamEventReceived != null:
+return streamEventReceived(_that.event,_that.generation,_that.streamGeneration);case ChatStreamFailed() when streamFailed != null:
+return streamFailed(_that.error,_that.stackTrace,_that.generation,_that.streamGeneration);case _:
   return orElse();
 
 }
@@ -153,14 +161,16 @@ return streamFailed(_that.error,_that.stackTrace,_that.generation);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int orderId)  loadRequested,required TResult Function()  loadOlderRequested,required TResult Function( String message)  sendMessageRequested,required TResult Function( ChatStreamEvent event,  int generation)  streamEventReceived,required TResult Function( Object error,  StackTrace stackTrace,  int generation)  streamFailed,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int orderId,  int? currentUserProfileId)  loadRequested,required TResult Function()  loadOlderRequested,required TResult Function( String message)  sendMessageRequested,required TResult Function()  reconnectRequested,required TResult Function( int orderId,  int generation)  markMessagesAsReadRequested,required TResult Function( ChatStreamEvent event,  int generation,  int streamGeneration)  streamEventReceived,required TResult Function( Object error,  StackTrace stackTrace,  int generation,  int streamGeneration)  streamFailed,}) {final _that = this;
 switch (_that) {
 case ChatLoadRequested():
-return loadRequested(_that.orderId);case ChatLoadOlderRequested():
+return loadRequested(_that.orderId,_that.currentUserProfileId);case ChatLoadOlderRequested():
 return loadOlderRequested();case ChatSendMessageRequested():
-return sendMessageRequested(_that.message);case ChatStreamEventReceived():
-return streamEventReceived(_that.event,_that.generation);case ChatStreamFailed():
-return streamFailed(_that.error,_that.stackTrace,_that.generation);}
+return sendMessageRequested(_that.message);case ChatReconnectRequested():
+return reconnectRequested();case ChatMarkMessagesAsReadRequested():
+return markMessagesAsReadRequested(_that.orderId,_that.generation);case ChatStreamEventReceived():
+return streamEventReceived(_that.event,_that.generation,_that.streamGeneration);case ChatStreamFailed():
+return streamFailed(_that.error,_that.stackTrace,_that.generation,_that.streamGeneration);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -174,14 +184,16 @@ return streamFailed(_that.error,_that.stackTrace,_that.generation);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int orderId)?  loadRequested,TResult? Function()?  loadOlderRequested,TResult? Function( String message)?  sendMessageRequested,TResult? Function( ChatStreamEvent event,  int generation)?  streamEventReceived,TResult? Function( Object error,  StackTrace stackTrace,  int generation)?  streamFailed,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int orderId,  int? currentUserProfileId)?  loadRequested,TResult? Function()?  loadOlderRequested,TResult? Function( String message)?  sendMessageRequested,TResult? Function()?  reconnectRequested,TResult? Function( int orderId,  int generation)?  markMessagesAsReadRequested,TResult? Function( ChatStreamEvent event,  int generation,  int streamGeneration)?  streamEventReceived,TResult? Function( Object error,  StackTrace stackTrace,  int generation,  int streamGeneration)?  streamFailed,}) {final _that = this;
 switch (_that) {
 case ChatLoadRequested() when loadRequested != null:
-return loadRequested(_that.orderId);case ChatLoadOlderRequested() when loadOlderRequested != null:
+return loadRequested(_that.orderId,_that.currentUserProfileId);case ChatLoadOlderRequested() when loadOlderRequested != null:
 return loadOlderRequested();case ChatSendMessageRequested() when sendMessageRequested != null:
-return sendMessageRequested(_that.message);case ChatStreamEventReceived() when streamEventReceived != null:
-return streamEventReceived(_that.event,_that.generation);case ChatStreamFailed() when streamFailed != null:
-return streamFailed(_that.error,_that.stackTrace,_that.generation);case _:
+return sendMessageRequested(_that.message);case ChatReconnectRequested() when reconnectRequested != null:
+return reconnectRequested();case ChatMarkMessagesAsReadRequested() when markMessagesAsReadRequested != null:
+return markMessagesAsReadRequested(_that.orderId,_that.generation);case ChatStreamEventReceived() when streamEventReceived != null:
+return streamEventReceived(_that.event,_that.generation,_that.streamGeneration);case ChatStreamFailed() when streamFailed != null:
+return streamFailed(_that.error,_that.stackTrace,_that.generation,_that.streamGeneration);case _:
   return null;
 
 }
@@ -193,10 +205,11 @@ return streamFailed(_that.error,_that.stackTrace,_that.generation);case _:
 
 
 class ChatLoadRequested implements ChatEvent {
-  const ChatLoadRequested({required this.orderId});
+  const ChatLoadRequested({required this.orderId, this.currentUserProfileId});
 
 
  final  int orderId;
+ final  int? currentUserProfileId;
 
 /// Create a copy of ChatEvent
 /// with the given fields replaced by the non-null parameter values.
@@ -208,16 +221,16 @@ $ChatLoadRequestedCopyWith<ChatLoadRequested> get copyWith => _$ChatLoadRequeste
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatLoadRequested&&(identical(other.orderId, orderId) || other.orderId == orderId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatLoadRequested&&(identical(other.orderId, orderId) || other.orderId == orderId)&&(identical(other.currentUserProfileId, currentUserProfileId) || other.currentUserProfileId == currentUserProfileId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,orderId);
+int get hashCode => Object.hash(runtimeType,orderId,currentUserProfileId);
 
 @override
 String toString() {
-  return 'ChatEvent.loadRequested(orderId: $orderId)';
+  return 'ChatEvent.loadRequested(orderId: $orderId, currentUserProfileId: $currentUserProfileId)';
 }
 
 
@@ -228,7 +241,7 @@ abstract mixin class $ChatLoadRequestedCopyWith<$Res> implements $ChatEventCopyW
   factory $ChatLoadRequestedCopyWith(ChatLoadRequested value, $Res Function(ChatLoadRequested) _then) = _$ChatLoadRequestedCopyWithImpl;
 @useResult
 $Res call({
- int orderId
+ int orderId, int? currentUserProfileId
 });
 
 
@@ -245,10 +258,11 @@ class _$ChatLoadRequestedCopyWithImpl<$Res>
 
 /// Create a copy of ChatEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? orderId = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? orderId = null,Object? currentUserProfileId = freezed,}) {
   return _then(ChatLoadRequested(
 orderId: null == orderId ? _self.orderId : orderId // ignore: cast_nullable_to_non_nullable
-as int,
+as int,currentUserProfileId: freezed == currentUserProfileId ? _self.currentUserProfileId : currentUserProfileId // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -356,12 +370,113 @@ as String,
 /// @nodoc
 
 
+class ChatReconnectRequested implements ChatEvent {
+  const ChatReconnectRequested();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatReconnectRequested);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'ChatEvent.reconnectRequested()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class ChatMarkMessagesAsReadRequested implements ChatEvent {
+  const ChatMarkMessagesAsReadRequested({required this.orderId, required this.generation});
+
+
+ final  int orderId;
+ final  int generation;
+
+/// Create a copy of ChatEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ChatMarkMessagesAsReadRequestedCopyWith<ChatMarkMessagesAsReadRequested> get copyWith => _$ChatMarkMessagesAsReadRequestedCopyWithImpl<ChatMarkMessagesAsReadRequested>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatMarkMessagesAsReadRequested&&(identical(other.orderId, orderId) || other.orderId == orderId)&&(identical(other.generation, generation) || other.generation == generation));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,orderId,generation);
+
+@override
+String toString() {
+  return 'ChatEvent.markMessagesAsReadRequested(orderId: $orderId, generation: $generation)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ChatMarkMessagesAsReadRequestedCopyWith<$Res> implements $ChatEventCopyWith<$Res> {
+  factory $ChatMarkMessagesAsReadRequestedCopyWith(ChatMarkMessagesAsReadRequested value, $Res Function(ChatMarkMessagesAsReadRequested) _then) = _$ChatMarkMessagesAsReadRequestedCopyWithImpl;
+@useResult
+$Res call({
+ int orderId, int generation
+});
+
+
+
+
+}
+/// @nodoc
+class _$ChatMarkMessagesAsReadRequestedCopyWithImpl<$Res>
+    implements $ChatMarkMessagesAsReadRequestedCopyWith<$Res> {
+  _$ChatMarkMessagesAsReadRequestedCopyWithImpl(this._self, this._then);
+
+  final ChatMarkMessagesAsReadRequested _self;
+  final $Res Function(ChatMarkMessagesAsReadRequested) _then;
+
+/// Create a copy of ChatEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? orderId = null,Object? generation = null,}) {
+  return _then(ChatMarkMessagesAsReadRequested(
+orderId: null == orderId ? _self.orderId : orderId // ignore: cast_nullable_to_non_nullable
+as int,generation: null == generation ? _self.generation : generation // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
 class ChatStreamEventReceived implements ChatEvent {
-  const ChatStreamEventReceived({required this.event, required this.generation});
+  const ChatStreamEventReceived({required this.event, required this.generation, required this.streamGeneration});
 
 
  final  ChatStreamEvent event;
  final  int generation;
+ final  int streamGeneration;
 
 /// Create a copy of ChatEvent
 /// with the given fields replaced by the non-null parameter values.
@@ -373,16 +488,16 @@ $ChatStreamEventReceivedCopyWith<ChatStreamEventReceived> get copyWith => _$Chat
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatStreamEventReceived&&(identical(other.event, event) || other.event == event)&&(identical(other.generation, generation) || other.generation == generation));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatStreamEventReceived&&(identical(other.event, event) || other.event == event)&&(identical(other.generation, generation) || other.generation == generation)&&(identical(other.streamGeneration, streamGeneration) || other.streamGeneration == streamGeneration));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,event,generation);
+int get hashCode => Object.hash(runtimeType,event,generation,streamGeneration);
 
 @override
 String toString() {
-  return 'ChatEvent.streamEventReceived(event: $event, generation: $generation)';
+  return 'ChatEvent.streamEventReceived(event: $event, generation: $generation, streamGeneration: $streamGeneration)';
 }
 
 
@@ -393,7 +508,7 @@ abstract mixin class $ChatStreamEventReceivedCopyWith<$Res> implements $ChatEven
   factory $ChatStreamEventReceivedCopyWith(ChatStreamEventReceived value, $Res Function(ChatStreamEventReceived) _then) = _$ChatStreamEventReceivedCopyWithImpl;
 @useResult
 $Res call({
- ChatStreamEvent event, int generation
+ ChatStreamEvent event, int generation, int streamGeneration
 });
 
 
@@ -410,10 +525,11 @@ class _$ChatStreamEventReceivedCopyWithImpl<$Res>
 
 /// Create a copy of ChatEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? event = null,Object? generation = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? event = null,Object? generation = null,Object? streamGeneration = null,}) {
   return _then(ChatStreamEventReceived(
 event: null == event ? _self.event : event // ignore: cast_nullable_to_non_nullable
 as ChatStreamEvent,generation: null == generation ? _self.generation : generation // ignore: cast_nullable_to_non_nullable
+as int,streamGeneration: null == streamGeneration ? _self.streamGeneration : streamGeneration // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }
@@ -425,12 +541,13 @@ as int,
 
 
 class ChatStreamFailed implements ChatEvent {
-  const ChatStreamFailed({required this.error, required this.stackTrace, required this.generation});
+  const ChatStreamFailed({required this.error, required this.stackTrace, required this.generation, required this.streamGeneration});
 
 
  final  Object error;
  final  StackTrace stackTrace;
  final  int generation;
+ final  int streamGeneration;
 
 /// Create a copy of ChatEvent
 /// with the given fields replaced by the non-null parameter values.
@@ -442,16 +559,16 @@ $ChatStreamFailedCopyWith<ChatStreamFailed> get copyWith => _$ChatStreamFailedCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatStreamFailed&&const DeepCollectionEquality().equals(other.error, error)&&(identical(other.stackTrace, stackTrace) || other.stackTrace == stackTrace)&&(identical(other.generation, generation) || other.generation == generation));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatStreamFailed&&const DeepCollectionEquality().equals(other.error, error)&&(identical(other.stackTrace, stackTrace) || other.stackTrace == stackTrace)&&(identical(other.generation, generation) || other.generation == generation)&&(identical(other.streamGeneration, streamGeneration) || other.streamGeneration == streamGeneration));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(error),stackTrace,generation);
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(error),stackTrace,generation,streamGeneration);
 
 @override
 String toString() {
-  return 'ChatEvent.streamFailed(error: $error, stackTrace: $stackTrace, generation: $generation)';
+  return 'ChatEvent.streamFailed(error: $error, stackTrace: $stackTrace, generation: $generation, streamGeneration: $streamGeneration)';
 }
 
 
@@ -462,7 +579,7 @@ abstract mixin class $ChatStreamFailedCopyWith<$Res> implements $ChatEventCopyWi
   factory $ChatStreamFailedCopyWith(ChatStreamFailed value, $Res Function(ChatStreamFailed) _then) = _$ChatStreamFailedCopyWithImpl;
 @useResult
 $Res call({
- Object error, StackTrace stackTrace, int generation
+ Object error, StackTrace stackTrace, int generation, int streamGeneration
 });
 
 
@@ -479,10 +596,11 @@ class _$ChatStreamFailedCopyWithImpl<$Res>
 
 /// Create a copy of ChatEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? error = null,Object? stackTrace = null,Object? generation = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? error = null,Object? stackTrace = null,Object? generation = null,Object? streamGeneration = null,}) {
   return _then(ChatStreamFailed(
 error: null == error ? _self.error : error ,stackTrace: null == stackTrace ? _self.stackTrace : stackTrace // ignore: cast_nullable_to_non_nullable
 as StackTrace,generation: null == generation ? _self.generation : generation // ignore: cast_nullable_to_non_nullable
+as int,streamGeneration: null == streamGeneration ? _self.streamGeneration : streamGeneration // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }
@@ -604,12 +722,12 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( OrderConversation conversation,  List<ChatMessage> messages,  bool hasMoreMessages,  bool isClosed,  bool isLoadingOlder,  bool isSending,  int markedReadCount,  String? error)?  loaded,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( OrderConversation conversation,  List<ChatMessage> messages,  bool hasMoreMessages,  bool isClosed,  bool isLoadingOlder,  bool isSending,  bool isStreamDisconnected,  bool isReconnecting,  int markedReadCount,  String? error)?  loaded,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ChatInitial() when initial != null:
 return initial();case ChatLoading() when loading != null:
 return loading();case ChatLoaded() when loaded != null:
-return loaded(_that.conversation,_that.messages,_that.hasMoreMessages,_that.isClosed,_that.isLoadingOlder,_that.isSending,_that.markedReadCount,_that.error);case ChatError() when error != null:
+return loaded(_that.conversation,_that.messages,_that.hasMoreMessages,_that.isClosed,_that.isLoadingOlder,_that.isSending,_that.isStreamDisconnected,_that.isReconnecting,_that.markedReadCount,_that.error);case ChatError() when error != null:
 return error(_that.message);case _:
   return orElse();
 
@@ -628,12 +746,12 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( OrderConversation conversation,  List<ChatMessage> messages,  bool hasMoreMessages,  bool isClosed,  bool isLoadingOlder,  bool isSending,  int markedReadCount,  String? error)  loaded,required TResult Function( String message)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( OrderConversation conversation,  List<ChatMessage> messages,  bool hasMoreMessages,  bool isClosed,  bool isLoadingOlder,  bool isSending,  bool isStreamDisconnected,  bool isReconnecting,  int markedReadCount,  String? error)  loaded,required TResult Function( String message)  error,}) {final _that = this;
 switch (_that) {
 case ChatInitial():
 return initial();case ChatLoading():
 return loading();case ChatLoaded():
-return loaded(_that.conversation,_that.messages,_that.hasMoreMessages,_that.isClosed,_that.isLoadingOlder,_that.isSending,_that.markedReadCount,_that.error);case ChatError():
+return loaded(_that.conversation,_that.messages,_that.hasMoreMessages,_that.isClosed,_that.isLoadingOlder,_that.isSending,_that.isStreamDisconnected,_that.isReconnecting,_that.markedReadCount,_that.error);case ChatError():
 return error(_that.message);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -648,12 +766,12 @@ return error(_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( OrderConversation conversation,  List<ChatMessage> messages,  bool hasMoreMessages,  bool isClosed,  bool isLoadingOlder,  bool isSending,  int markedReadCount,  String? error)?  loaded,TResult? Function( String message)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( OrderConversation conversation,  List<ChatMessage> messages,  bool hasMoreMessages,  bool isClosed,  bool isLoadingOlder,  bool isSending,  bool isStreamDisconnected,  bool isReconnecting,  int markedReadCount,  String? error)?  loaded,TResult? Function( String message)?  error,}) {final _that = this;
 switch (_that) {
 case ChatInitial() when initial != null:
 return initial();case ChatLoading() when loading != null:
 return loading();case ChatLoaded() when loaded != null:
-return loaded(_that.conversation,_that.messages,_that.hasMoreMessages,_that.isClosed,_that.isLoadingOlder,_that.isSending,_that.markedReadCount,_that.error);case ChatError() when error != null:
+return loaded(_that.conversation,_that.messages,_that.hasMoreMessages,_that.isClosed,_that.isLoadingOlder,_that.isSending,_that.isStreamDisconnected,_that.isReconnecting,_that.markedReadCount,_that.error);case ChatError() when error != null:
 return error(_that.message);case _:
   return null;
 
@@ -730,7 +848,7 @@ String toString() {
 
 
 class ChatLoaded implements ChatState {
-  const ChatLoaded({required this.conversation, required final  List<ChatMessage> messages, required this.hasMoreMessages, required this.isClosed, this.isLoadingOlder = false, this.isSending = false, this.markedReadCount = 0, this.error}): _messages = messages;
+  const ChatLoaded({required this.conversation, required final  List<ChatMessage> messages, required this.hasMoreMessages, required this.isClosed, this.isLoadingOlder = false, this.isSending = false, this.isStreamDisconnected = false, this.isReconnecting = false, this.markedReadCount = 0, this.error}): _messages = messages;
 
 
  final  OrderConversation conversation;
@@ -745,6 +863,8 @@ class ChatLoaded implements ChatState {
  final  bool isClosed;
 @JsonKey() final  bool isLoadingOlder;
 @JsonKey() final  bool isSending;
+@JsonKey() final  bool isStreamDisconnected;
+@JsonKey() final  bool isReconnecting;
 @JsonKey() final  int markedReadCount;
  final  String? error;
 
@@ -758,16 +878,16 @@ $ChatLoadedCopyWith<ChatLoaded> get copyWith => _$ChatLoadedCopyWithImpl<ChatLoa
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatLoaded&&(identical(other.conversation, conversation) || other.conversation == conversation)&&const DeepCollectionEquality().equals(other._messages, _messages)&&(identical(other.hasMoreMessages, hasMoreMessages) || other.hasMoreMessages == hasMoreMessages)&&(identical(other.isClosed, isClosed) || other.isClosed == isClosed)&&(identical(other.isLoadingOlder, isLoadingOlder) || other.isLoadingOlder == isLoadingOlder)&&(identical(other.isSending, isSending) || other.isSending == isSending)&&(identical(other.markedReadCount, markedReadCount) || other.markedReadCount == markedReadCount)&&(identical(other.error, error) || other.error == error));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatLoaded&&(identical(other.conversation, conversation) || other.conversation == conversation)&&const DeepCollectionEquality().equals(other._messages, _messages)&&(identical(other.hasMoreMessages, hasMoreMessages) || other.hasMoreMessages == hasMoreMessages)&&(identical(other.isClosed, isClosed) || other.isClosed == isClosed)&&(identical(other.isLoadingOlder, isLoadingOlder) || other.isLoadingOlder == isLoadingOlder)&&(identical(other.isSending, isSending) || other.isSending == isSending)&&(identical(other.isStreamDisconnected, isStreamDisconnected) || other.isStreamDisconnected == isStreamDisconnected)&&(identical(other.isReconnecting, isReconnecting) || other.isReconnecting == isReconnecting)&&(identical(other.markedReadCount, markedReadCount) || other.markedReadCount == markedReadCount)&&(identical(other.error, error) || other.error == error));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,conversation,const DeepCollectionEquality().hash(_messages),hasMoreMessages,isClosed,isLoadingOlder,isSending,markedReadCount,error);
+int get hashCode => Object.hash(runtimeType,conversation,const DeepCollectionEquality().hash(_messages),hasMoreMessages,isClosed,isLoadingOlder,isSending,isStreamDisconnected,isReconnecting,markedReadCount,error);
 
 @override
 String toString() {
-  return 'ChatState.loaded(conversation: $conversation, messages: $messages, hasMoreMessages: $hasMoreMessages, isClosed: $isClosed, isLoadingOlder: $isLoadingOlder, isSending: $isSending, markedReadCount: $markedReadCount, error: $error)';
+  return 'ChatState.loaded(conversation: $conversation, messages: $messages, hasMoreMessages: $hasMoreMessages, isClosed: $isClosed, isLoadingOlder: $isLoadingOlder, isSending: $isSending, isStreamDisconnected: $isStreamDisconnected, isReconnecting: $isReconnecting, markedReadCount: $markedReadCount, error: $error)';
 }
 
 
@@ -778,7 +898,7 @@ abstract mixin class $ChatLoadedCopyWith<$Res> implements $ChatStateCopyWith<$Re
   factory $ChatLoadedCopyWith(ChatLoaded value, $Res Function(ChatLoaded) _then) = _$ChatLoadedCopyWithImpl;
 @useResult
 $Res call({
- OrderConversation conversation, List<ChatMessage> messages, bool hasMoreMessages, bool isClosed, bool isLoadingOlder, bool isSending, int markedReadCount, String? error
+ OrderConversation conversation, List<ChatMessage> messages, bool hasMoreMessages, bool isClosed, bool isLoadingOlder, bool isSending, bool isStreamDisconnected, bool isReconnecting, int markedReadCount, String? error
 });
 
 
@@ -795,7 +915,7 @@ class _$ChatLoadedCopyWithImpl<$Res>
 
 /// Create a copy of ChatState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? conversation = null,Object? messages = null,Object? hasMoreMessages = null,Object? isClosed = null,Object? isLoadingOlder = null,Object? isSending = null,Object? markedReadCount = null,Object? error = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? conversation = null,Object? messages = null,Object? hasMoreMessages = null,Object? isClosed = null,Object? isLoadingOlder = null,Object? isSending = null,Object? isStreamDisconnected = null,Object? isReconnecting = null,Object? markedReadCount = null,Object? error = freezed,}) {
   return _then(ChatLoaded(
 conversation: null == conversation ? _self.conversation : conversation // ignore: cast_nullable_to_non_nullable
 as OrderConversation,messages: null == messages ? _self._messages : messages // ignore: cast_nullable_to_non_nullable
@@ -803,6 +923,8 @@ as List<ChatMessage>,hasMoreMessages: null == hasMoreMessages ? _self.hasMoreMes
 as bool,isClosed: null == isClosed ? _self.isClosed : isClosed // ignore: cast_nullable_to_non_nullable
 as bool,isLoadingOlder: null == isLoadingOlder ? _self.isLoadingOlder : isLoadingOlder // ignore: cast_nullable_to_non_nullable
 as bool,isSending: null == isSending ? _self.isSending : isSending // ignore: cast_nullable_to_non_nullable
+as bool,isStreamDisconnected: null == isStreamDisconnected ? _self.isStreamDisconnected : isStreamDisconnected // ignore: cast_nullable_to_non_nullable
+as bool,isReconnecting: null == isReconnecting ? _self.isReconnecting : isReconnecting // ignore: cast_nullable_to_non_nullable
 as bool,markedReadCount: null == markedReadCount ? _self.markedReadCount : markedReadCount // ignore: cast_nullable_to_non_nullable
 as int,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
 as String?,

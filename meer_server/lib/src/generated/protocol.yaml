@@ -21,6 +21,7 @@ chat:
   - getMyConversations:
   - getMyConversation:
   - getMessages:
+  - getMessagesAfter:
   - sendMessage:
   - watchConversation:
   - markMessagesAsRead:

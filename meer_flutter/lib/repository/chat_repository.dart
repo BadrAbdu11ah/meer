@@ -21,6 +21,13 @@ abstract interface class ChatApi {
     required int? cursorMessageId,
   });
 
+  Future<List<ChatMessage>> getMessagesAfter(
+    int orderId, {
+    required int limit,
+    DateTime? afterCreatedAt,
+    int? afterMessageId,
+  });
+
   Future<ChatMessage> sendMessage(int orderId, String message);
 
   Future<int> markMessagesAsRead(int orderId);
@@ -64,6 +71,23 @@ class ChatRepository {
         cursorMessageId: cursorMessageId,
       ),
       'تعذر تحميل الرسائل. حاول مرة أخرى.',
+    );
+  }
+
+  Future<Either<Failure, List<ChatMessage>>> getMessagesAfter(
+    int orderId, {
+    int limit = 30,
+    DateTime? afterCreatedAt,
+    int? afterMessageId,
+  }) {
+    return _call(
+      () => _api.getMessagesAfter(
+        orderId,
+        limit: limit,
+        afterCreatedAt: afterCreatedAt,
+        afterMessageId: afterMessageId,
+      ),
+      'تعذر استعادة رسائل المحادثة. حاول مرة أخرى.',
     );
   }
 
@@ -165,6 +189,21 @@ class _ServerpodChatApi implements ChatApi {
       limit: limit,
       cursorCreatedAt: cursorCreatedAt,
       cursorMessageId: cursorMessageId,
+    );
+  }
+
+  @override
+  Future<List<ChatMessage>> getMessagesAfter(
+    int orderId, {
+    required int limit,
+    DateTime? afterCreatedAt,
+    int? afterMessageId,
+  }) {
+    return client.chat.getMessagesAfter(
+      orderId,
+      limit: limit,
+      afterCreatedAt: afterCreatedAt,
+      afterMessageId: afterMessageId,
     );
   }
 

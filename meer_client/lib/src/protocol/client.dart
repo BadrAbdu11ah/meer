@@ -303,6 +303,22 @@ class EndpointChat extends _isc.EndpointRef {
     },
   );
 
+  _ida.Future<List<_iblaphoj.ChatMessage>> getMessagesAfter(
+    int orderId, {
+    required int limit,
+    DateTime? afterCreatedAt,
+    int? afterMessageId,
+  }) => caller.callServerEndpoint<List<_iblaphoj.ChatMessage>>(
+    'chat',
+    'getMessagesAfter',
+    {
+      'orderId': orderId,
+      'limit': limit,
+      'afterCreatedAt': afterCreatedAt,
+      'afterMessageId': afterMessageId,
+    },
+  );
+
   _ida.Future<_iblaphoj.ChatMessage> sendMessage(
     int orderId,
     String message,

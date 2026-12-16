@@ -5,6 +5,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/core/class/failure.dart';
 import 'package:meer_flutter/core/error/error_mapper.dart';
+import 'package:meer_flutter/presentation/chat/logic/chat_message_buffer.dart';
 import 'package:meer_flutter/repository/chat_repository.dart';
 
 part 'chat_event.dart';
@@ -24,32 +25,61 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     on<ChatLoadRequested>(_onLoadRequested);
     on<ChatLoadOlderRequested>(_onLoadOlderRequested);
     on<ChatSendMessageRequested>(_onSendMessageRequested);
+    on<ChatMarkMessagesAsReadRequested>(
+      _onMarkMessagesAsReadRequested,
+    );
     on<ChatStreamEventReceived>(_onStreamEventReceived);
     on<ChatStreamFailed>(_onStreamFailed);
+    on<ChatReconnectRequested>(_onReconnectRequested);
   }
 
   final ChatRepository _chatRepository;
   final int _pageSize;
 
   StreamSubscription<ChatStreamEvent>? _streamSubscription;
-  final Set<String> _knownMessageKeys = {};
-  final Map<String, ChatMessage> _pendingStreamMessages = {};
+  final ChatMessageBuffer _messageBuffer = ChatMessageBuffer();
 
   int _loadGeneration = 0;
   int? _activeOrderId;
   int? _activeConversationId;
+  int _reconnectAttemptId = 0;
   bool _isLoadingMessages = false;
   bool _isLoadingOlder = false;
   bool _isSending = false;
   bool _pendingClosedEventReceived = false;
   DateTime? _pendingClosedAt;
   String? _pendingStreamError;
+  int _streamGeneration = 0;
+  bool _isReconnecting = false;
+  bool _pendingStreamDisconnected = false;
+
+  Future<void> _pendingStreamCancellation = Future<void>.value();
+
+  static const Duration _markReadThrottle = Duration(
+    milliseconds: 500,
+  );
+
+  Timer? _markReadTimer;
+
+  int? _currentUserProfileId;
+
+  bool _isMarkingMessagesAsRead = false;
+  bool _hasPendingMarkRead = false;
+
+  int? _pendingMarkReadOrderId;
+  int? _pendingMarkReadGeneration;
 
   Future<void> _onLoadRequested(
     ChatLoadRequested event,
     Emitter<ChatState> emit,
   ) async {
     final generation = ++_loadGeneration;
+    _cancelScheduledMarkRead();
+
+    _currentUserProfileId = event.currentUserProfileId;
+    ++_streamGeneration;
+    _isReconnecting = false;
+    _pendingStreamDisconnected = false;
     _activeOrderId = event.orderId;
     _activeConversationId = null;
     _isLoadingMessages = false;
@@ -58,8 +88,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     _pendingClosedEventReceived = false;
     _pendingClosedAt = null;
     _pendingStreamError = null;
-    _knownMessageKeys.clear();
-    _pendingStreamMessages.clear();
+    _messageBuffer.clear();
     emit(const ChatState.loading());
 
     await _cancelStreamSubscription();
@@ -117,14 +146,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       return;
     }
 
-    final messageKeys = messages.map(_messageKey).toSet();
-    final pendingMessages = _pendingStreamMessages.entries
-        .where((entry) => !messageKeys.contains(entry.key))
-        .map((entry) => entry.value)
-        .toList();
-    _knownMessageKeys.addAll(messageKeys);
+    final pendingMessages = _messageBuffer.takePendingMessagesExcluding(
+      messages,
+    );
+
+    _messageBuffer.registerMessages(messages);
     _isLoadingMessages = false;
-    _pendingStreamMessages.clear();
 
     var currentConversation = conversation;
     final closedAt = _pendingClosedEventReceived
@@ -144,28 +171,21 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     emit(
       ChatState.loaded(
         conversation: currentConversation,
-        messages: _mergeMessages([
+        messages: _messageBuffer.merge([
           ...messages,
           ...pendingMessages,
         ]),
         hasMoreMessages: messages.length >= _pageSize,
+        isStreamDisconnected: _pendingStreamDisconnected,
         isClosed: isClosed,
         error: _pendingStreamError,
       ),
     );
 
-    final readResult = await _chatRepository.markMessagesAsRead(event.orderId);
-    if (generation != _loadGeneration || emit.isDone) return;
-
-    final loaded = _currentLoaded();
-    if (loaded == null) return;
-    readResult.fold(
-      (failure) {
-        emit(loaded.copyWith(error: failure.message));
-      },
-      (markedReadCount) {
-        emit(loaded.copyWith(markedReadCount: markedReadCount));
-      },
+    await _markMessagesAsReadNow(
+      event.orderId,
+      generation,
+      emit,
     );
   }
 
@@ -213,11 +233,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       result.fold(
         (failure) {
           final current = _currentLoaded() ?? loaded;
-          final pending = _takePendingMessages();
+          final pending = _messageBuffer.takePendingMessages();
           _isLoadingOlder = false;
           emit(
             current.copyWith(
-              messages: _mergeMessages([...current.messages, ...pending]),
+              messages: _messageBuffer.merge([...current.messages, ...pending]),
               isLoadingOlder: false,
               error: failure.message,
             ),
@@ -225,12 +245,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         },
         (page) {
           final current = _currentLoaded() ?? loaded;
-          _knownMessageKeys.addAll(page.map(_messageKey));
-          final pending = _takePendingMessages();
+          _messageBuffer.registerMessages(page);
+          final pending = _messageBuffer.takePendingMessages();
           _isLoadingOlder = false;
           emit(
             current.copyWith(
-              messages: _mergeMessages([
+              messages: _messageBuffer.merge([
                 ...page,
                 ...current.messages,
                 ...pending,
@@ -245,7 +265,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       addError(error, stackTrace);
       if (generation != _loadGeneration || emit.isDone) return;
       final current = _currentLoaded() ?? loaded;
-      final pending = _takePendingMessages();
+      final pending = _messageBuffer.takePendingMessages();
       _isLoadingOlder = false;
       final failure = mapErrorToFailure(
         error,
@@ -254,7 +274,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       );
       emit(
         current.copyWith(
-          messages: _mergeMessages([...current.messages, ...pending]),
+          messages: _messageBuffer.merge([...current.messages, ...pending]),
           isLoadingOlder: false,
           error: failure.message,
         ),
@@ -305,10 +325,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           _emitFailureToLoaded(current, failure, emit);
         },
         (message) {
-          _knownMessageKeys.add(_messageKey(message));
+          _messageBuffer.registerMessages([message]);
           emit(
             current.copyWith(
-              messages: _mergeMessages([...current.messages, message]),
+              messages: _messageBuffer.merge([...current.messages, message]),
               isSending: false,
               error: null,
             ),
@@ -332,43 +352,203 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     }
   }
 
-  void _subscribeToConversation(int orderId, int generation) {
-    _streamSubscription = _chatRepository
-        .watchConversation(orderId)
-        .listen(
-          (event) {
-            if (generation != _loadGeneration ||
-                event.conversationId != _activeConversationId) {
-              return;
-            }
+  Future<void> _onMarkMessagesAsReadRequested(
+    ChatMarkMessagesAsReadRequested event,
+    Emitter<ChatState> emit,
+  ) async {
+    if (event.generation != _loadGeneration ||
+        event.orderId != _activeOrderId) {
+      return;
+    }
 
-            final message = event.message;
-            if (event.type == 'message' && message != null) {
-              final key = _messageKey(message);
-              if (!_knownMessageKeys.add(key)) return;
-              if (_isLoadingMessages || _isLoadingOlder) {
-                _pendingStreamMessages[key] = message;
+    final loaded = _currentLoaded();
+
+    if (loaded == null || loaded.isClosed) return;
+
+    await _markMessagesAsReadNow(
+      event.orderId,
+      event.generation,
+      emit,
+    );
+  }
+
+  Future<void> _markMessagesAsReadNow(
+    int orderId,
+    int generation,
+    Emitter<ChatState> emit,
+  ) async {
+    if (generation != _loadGeneration ||
+        orderId != _activeOrderId ||
+        emit.isDone) {
+      return;
+    }
+
+    if (_isMarkingMessagesAsRead) {
+      _queuePendingMarkRead(orderId, generation);
+      return;
+    }
+
+    _isMarkingMessagesAsRead = true;
+
+    try {
+      final result = await _chatRepository.markMessagesAsRead(orderId);
+
+      if (generation != _loadGeneration ||
+          orderId != _activeOrderId ||
+          emit.isDone) {
+        return;
+      }
+
+      final loaded = _currentLoaded();
+
+      if (loaded == null || loaded.isClosed) return;
+
+      result.fold(
+        (failure) {
+          emit(loaded.copyWith(error: failure.message));
+        },
+        (markedReadCount) {
+          emit(loaded.copyWith(markedReadCount: markedReadCount));
+        },
+      );
+    } catch (error, stackTrace) {
+      addError(error, stackTrace);
+
+      if (generation != _loadGeneration ||
+          orderId != _activeOrderId ||
+          emit.isDone) {
+        return;
+      }
+
+      final loaded = _currentLoaded();
+
+      if (loaded == null || loaded.isClosed) return;
+
+      final failure = mapErrorToFailure(
+        error,
+        fallbackMessage: 'تعذر تحديث حالة قراءة الرسائل.',
+        stackTrace: stackTrace,
+      );
+
+      emit(loaded.copyWith(error: failure.message));
+    } finally {
+      _isMarkingMessagesAsRead = false;
+      _schedulePendingMarkRead();
+    }
+  }
+
+  void _queuePendingMarkRead(int orderId, int generation) {
+    _hasPendingMarkRead = true;
+    _pendingMarkReadOrderId = orderId;
+    _pendingMarkReadGeneration = generation;
+  }
+
+  void _schedulePendingMarkRead() {
+    if (!_hasPendingMarkRead) return;
+
+    final orderId = _pendingMarkReadOrderId;
+    final generation = _pendingMarkReadGeneration;
+
+    _hasPendingMarkRead = false;
+    _pendingMarkReadOrderId = null;
+    _pendingMarkReadGeneration = null;
+
+    if (orderId == null ||
+        generation == null ||
+        generation != _loadGeneration ||
+        orderId != _activeOrderId ||
+        _currentLoaded()?.isClosed == true) {
+      return;
+    }
+
+    _scheduleMarkMessagesAsRead(
+      orderId: orderId,
+      generation: generation,
+    );
+  }
+
+  void _cancelScheduledMarkRead() {
+    _markReadTimer?.cancel();
+    _markReadTimer = null;
+
+    _hasPendingMarkRead = false;
+    _pendingMarkReadOrderId = null;
+    _pendingMarkReadGeneration = null;
+  }
+
+  void _subscribeToConversation(int orderId, int generation) {
+    final streamGeneration = ++_streamGeneration;
+
+    try {
+      _streamSubscription = _chatRepository
+          .watchConversation(orderId)
+          .listen(
+            (event) {
+              if (generation != _loadGeneration ||
+                  streamGeneration != _streamGeneration ||
+                  _pendingStreamDisconnected ||
+                  event.conversationId != _activeConversationId) {
+                return;
               }
-            }
-            add(
-              ChatEvent.streamEventReceived(
-                event: event,
-                generation: generation,
-              ),
-            );
-          },
-          onError: (Object error, StackTrace stackTrace) {
-            if (generation == _loadGeneration) {
+
+              final message = event.message;
+
+              if (event.type == 'message' && message != null) {
+                final isRegistered = _messageBuffer.registerStreamMessage(
+                  message,
+                  bufferWhileLoading: _isLoadingMessages || _isLoadingOlder,
+                );
+
+                if (!isRegistered) return;
+
+                final isIncomingUnreadMessage =
+                    _currentUserProfileId != null &&
+                    message.senderId != _currentUserProfileId &&
+                    message.readAt == null;
+
+                if (isIncomingUnreadMessage && !_isLoadingMessages) {
+                  _scheduleMarkMessagesAsRead(
+                    orderId: orderId,
+                    generation: generation,
+                  );
+                }
+              }
+
               add(
-                ChatEvent.streamFailed(
-                  error: error,
-                  stackTrace: stackTrace,
+                ChatEvent.streamEventReceived(
+                  event: event,
                   generation: generation,
+                  streamGeneration: streamGeneration,
                 ),
               );
-            }
-          },
+            },
+            onError: (Object error, StackTrace stackTrace) {
+              if (generation == _loadGeneration &&
+                  streamGeneration == _streamGeneration) {
+                add(
+                  ChatEvent.streamFailed(
+                    error: error,
+                    stackTrace: stackTrace,
+                    generation: generation,
+                    streamGeneration: streamGeneration,
+                  ),
+                );
+              }
+            },
+          );
+    } catch (error, stackTrace) {
+      if (generation == _loadGeneration &&
+          streamGeneration == _streamGeneration) {
+        add(
+          ChatEvent.streamFailed(
+            error: error,
+            stackTrace: stackTrace,
+            generation: generation,
+            streamGeneration: streamGeneration,
+          ),
         );
+      }
+    }
   }
 
   void _onStreamEventReceived(
@@ -376,11 +556,23 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     Emitter<ChatState> emit,
   ) {
     if (event.generation != _loadGeneration ||
+        event.streamGeneration != _streamGeneration ||
+        _pendingStreamDisconnected ||
         event.event.conversationId != _activeConversationId) {
       return;
     }
 
     if (event.event.type == 'closed') {
+      _cancelScheduledMarkRead();
+      _pendingStreamDisconnected = false;
+      _pendingStreamError = null;
+      _isReconnecting = false;
+
+      ++_streamGeneration;
+
+      unawaited(
+        _cancelStreamSubscription().catchError((Object _) {}),
+      );
       _pendingClosedEventReceived = true;
       _pendingClosedAt = event.event.closedAt;
       final loaded = _currentLoaded();
@@ -392,6 +584,8 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
               status: 'closed',
               closedAt: closedAt,
             ),
+            isStreamDisconnected: false,
+            isReconnecting: false,
             isClosed: true,
           ),
         );
@@ -411,7 +605,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     if (loaded == null) return;
     emit(
       loaded.copyWith(
-        messages: _mergeMessages([...loaded.messages, message]),
+        messages: _messageBuffer.merge([...loaded.messages, message]),
         error: null,
       ),
     );
@@ -421,8 +615,20 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     ChatStreamFailed event,
     Emitter<ChatState> emit,
   ) {
-    if (event.generation != _loadGeneration) return;
+    if (event.generation != _loadGeneration ||
+        event.streamGeneration != _streamGeneration) {
+      return;
+    }
+
+    // Invalidate and cancel the failed subscription.
+    ++_streamGeneration;
+
+    unawaited(
+      _cancelStreamSubscription().catchError((Object _) {}),
+    );
+
     addError(event.error, event.stackTrace);
+
     final failure = event.error is Failure
         ? event.error as Failure
         : mapErrorToFailure(
@@ -430,24 +636,363 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
             fallbackMessage: 'انقطع الاتصال',
             stackTrace: event.stackTrace,
           );
+
+    // A closed conversation is not a connection failure.
     if (failure.code == 'CHAT_CLOSED') {
+      _cancelScheduledMarkRead();
       _pendingClosedEventReceived = true;
+      _pendingStreamDisconnected = false;
+      _isReconnecting = false;
+
       final loaded = _currentLoaded();
+
       if (loaded == null) {
         _pendingStreamError = failure.message;
       } else {
         _emitClosedFailure(loaded, failure, emit);
       }
+
       return;
     }
 
     const message = 'انقطع الاتصال';
+
+    _pendingStreamDisconnected = true;
+    _pendingStreamError = message;
+    _isReconnecting = false;
+
     final loaded = _currentLoaded();
+
     if (loaded == null) {
-      _pendingStreamError = message;
-    } else {
-      emit(loaded.copyWith(error: message));
+      return;
     }
+
+    emit(
+      loaded.copyWith(
+        error: message,
+        isStreamDisconnected: true,
+        isReconnecting: false,
+      ),
+    );
+  }
+
+  Future<void> _onReconnectRequested(
+    ChatReconnectRequested event,
+    Emitter<ChatState> emit,
+  ) async {
+    final loaded = _currentLoaded();
+    final orderId = _activeOrderId;
+    final conversationId = _activeConversationId;
+    final generation = _loadGeneration;
+
+    if (loaded == null ||
+        orderId == null ||
+        conversationId == null ||
+        loaded.isClosed ||
+        !loaded.isStreamDisconnected ||
+        _isReconnecting) {
+      return;
+    }
+
+    final reconnectAttemptId = ++_reconnectAttemptId;
+
+    _isReconnecting = true;
+
+    emit(
+      loaded.copyWith(
+        isReconnecting: true,
+        error: null,
+      ),
+    );
+
+    // Invalidate events from the previous subscription.
+    ++_streamGeneration;
+
+    try {
+      await _cancelStreamSubscription();
+
+      if (generation != _loadGeneration ||
+          emit.isDone ||
+          orderId != _activeOrderId ||
+          conversationId != _activeConversationId) {
+        return;
+      }
+
+      final current = _currentLoaded();
+      if (current == null || current.isClosed) return;
+
+      _pendingStreamDisconnected = false;
+      _pendingStreamError = null;
+
+      // Subscribe before recovery to avoid missing new messages.
+      _subscribeToConversation(orderId, generation);
+
+      final streamGeneration = _streamGeneration;
+
+      // Recover all messages received while disconnected.
+      final recoveryFailure = await _recoverMessagesAfterReconnect(
+        orderId: orderId,
+        generation: generation,
+        streamGeneration: streamGeneration,
+        emit: emit,
+      );
+
+      if (generation != _loadGeneration ||
+          streamGeneration != _streamGeneration ||
+          emit.isDone) {
+        return;
+      }
+
+      // A new stream failure or a closed event may have occurred
+      // while the recovery requests were running.
+      if (_pendingStreamDisconnected) return;
+
+      final refreshed = _currentLoaded();
+      if (refreshed == null || refreshed.isClosed) return;
+
+      if (recoveryFailure != null) {
+        _pendingStreamDisconnected = true;
+        _pendingStreamError = recoveryFailure.message;
+        _isReconnecting = false;
+
+        // Invalidate and cancel the new subscription.
+        ++_streamGeneration;
+
+        emit(
+          refreshed.copyWith(
+            isStreamDisconnected: true,
+            isReconnecting: false,
+            error: recoveryFailure.message,
+          ),
+        );
+
+        await _cancelStreamSubscription();
+        return;
+      }
+
+      _pendingStreamDisconnected = false;
+      _pendingStreamError = null;
+
+      emit(
+        refreshed.copyWith(
+          isStreamDisconnected: false,
+          isReconnecting: false,
+          error: null,
+        ),
+      );
+    } catch (error, stackTrace) {
+      addError(error, stackTrace);
+
+      if (generation != _loadGeneration || emit.isDone) return;
+
+      final current = _currentLoaded();
+      if (current == null || current.isClosed) return;
+
+      const message = 'انقطع الاتصال';
+
+      _pendingStreamDisconnected = true;
+      _pendingStreamError = message;
+      _isReconnecting = false;
+
+      ++_streamGeneration;
+
+      emit(
+        current.copyWith(
+          isStreamDisconnected: true,
+          isReconnecting: false,
+          error: message,
+        ),
+      );
+
+      await _cancelStreamSubscription();
+    } finally {
+      if (generation == _loadGeneration &&
+          reconnectAttemptId == _reconnectAttemptId) {
+        _isReconnecting = false;
+      }
+    }
+  }
+
+  Future<Failure?> _recoverMessagesAfterReconnect({
+    required int orderId,
+    required int generation,
+    required int streamGeneration,
+    required Emitter<ChatState> emit,
+  }) async {
+    final initialLoaded = _currentLoaded();
+
+    if (initialLoaded == null || initialLoaded.isClosed) {
+      return null;
+    }
+
+    _isLoadingMessages = true;
+
+    final recoveredMessages = <ChatMessage>[];
+
+    DateTime? cursorCreatedAt;
+    int? cursorMessageId;
+
+    bool canContinueRecovery() {
+      final current = _currentLoaded();
+
+      return generation == _loadGeneration &&
+          streamGeneration == _streamGeneration &&
+          !_pendingStreamDisconnected &&
+          !emit.isDone &&
+          current != null &&
+          !current.isClosed;
+    }
+
+    try {
+      // Begin after the latest message already displayed.
+      if (initialLoaded.messages.isNotEmpty) {
+        final latestMessage = initialLoaded.messages.last;
+
+        if (latestMessage.id == null) {
+          throw StateError(
+            'The latest displayed message has no persisted ID.',
+          );
+        }
+
+        cursorCreatedAt = latestMessage.createdAt;
+        cursorMessageId = latestMessage.id;
+      }
+
+      while (true) {
+        if (!canContinueRecovery()) return null;
+
+        final result = await _chatRepository.getMessagesAfter(
+          orderId,
+          limit: _pageSize,
+          afterCreatedAt: cursorCreatedAt,
+          afterMessageId: cursorMessageId,
+        );
+
+        if (!canContinueRecovery()) return null;
+
+        final failure = result.fold<Failure?>(
+          (failure) => failure,
+          (_) => null,
+        );
+
+        if (failure != null) return failure;
+
+        final page = result.fold(
+          (_) => const <ChatMessage>[],
+          (messages) => messages,
+        );
+
+        if (page.isEmpty) break;
+
+        // Register server messages to prevent later stream duplicates.
+        _messageBuffer.registerMessages(page);
+        recoveredMessages.addAll(page);
+
+        final lastMessage = page.last;
+
+        if (lastMessage.id == null) {
+          throw StateError(
+            'A recovered message has no persisted ID.',
+          );
+        }
+
+        cursorCreatedAt = lastMessage.createdAt;
+        cursorMessageId = lastMessage.id;
+
+        // A full page may have more messages after it.
+        if (page.length < _pageSize) break;
+      }
+
+      if (!canContinueRecovery()) return null;
+
+      // Stream messages received during recovery were buffered.
+      final pendingMessages = _messageBuffer.takePendingMessages();
+
+      final current = _currentLoaded();
+
+      if (current == null || current.isClosed) return null;
+
+      final newMessages = [
+        ...recoveredMessages,
+        ...pendingMessages,
+      ];
+
+      emit(
+        current.copyWith(
+          messages: _messageBuffer.merge([
+            ...current.messages,
+            ...newMessages,
+          ]),
+        ),
+      );
+
+      // Mark recovered incoming unread messages as read.
+      final hasUnreadIncomingMessages =
+          _currentUserProfileId != null &&
+          newMessages.any(
+            (message) =>
+                message.senderId != _currentUserProfileId &&
+                message.readAt == null,
+          );
+
+      if (hasUnreadIncomingMessages) {
+        _scheduleMarkMessagesAsRead(
+          orderId: orderId,
+          generation: generation,
+        );
+      }
+
+      return null;
+    } catch (error, stackTrace) {
+      addError(error, stackTrace);
+
+      return mapErrorToFailure(
+        error,
+        fallbackMessage: 'تعذر استعادة رسائل المحادثة. حاول مرة أخرى.',
+        stackTrace: stackTrace,
+      );
+    } finally {
+      // Do not overwrite the loading state of a newer conversation.
+      if (generation == _loadGeneration) {
+        _isLoadingMessages = false;
+      }
+    }
+  }
+
+  void _scheduleMarkMessagesAsRead({
+    required int orderId,
+    required int generation,
+  }) {
+    if (generation != _loadGeneration ||
+        orderId != _activeOrderId ||
+        _currentLoaded()?.isClosed == true) {
+      return;
+    }
+
+    // If a request is already running, remember that another
+    // request is needed after it completes.
+    if (_isMarkingMessagesAsRead) {
+      _queuePendingMarkRead(orderId, generation);
+      return;
+    }
+
+    // Several messages within the same 500ms window share one request.
+    if (_markReadTimer?.isActive == true) return;
+
+    _markReadTimer = Timer(_markReadThrottle, () {
+      _markReadTimer = null;
+
+      if (generation != _loadGeneration || orderId != _activeOrderId) {
+        return;
+      }
+
+      add(
+        ChatEvent.markMessagesAsReadRequested(
+          orderId: orderId,
+          generation: generation,
+        ),
+      );
+    });
   }
 
   void _emitFailureToLoaded(
@@ -474,42 +1019,17 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     Failure failure,
     Emitter<ChatState> emit,
   ) {
+    _cancelScheduledMarkRead();
     emit(
       loaded.copyWith(
         conversation: loaded.conversation.copyWith(status: 'closed'),
+        isStreamDisconnected: false,
+        isReconnecting: false,
         isClosed: true,
         isSending: false,
         error: failure.message,
       ),
     );
-  }
-
-  List<ChatMessage> _takePendingMessages() {
-    final messages = _pendingStreamMessages.values.toList();
-    _pendingStreamMessages.clear();
-    return messages;
-  }
-
-  List<ChatMessage> _mergeMessages(Iterable<ChatMessage> messages) {
-    final byKey = <String, ChatMessage>{};
-    for (final message in messages) {
-      byKey.putIfAbsent(_messageKey(message), () => message);
-    }
-    final result = byKey.values.toList()
-      ..sort((first, second) {
-        final byCreationTime = first.createdAt.compareTo(second.createdAt);
-        if (byCreationTime != 0) return byCreationTime;
-        if (first.id == null || second.id == null) return 0;
-        return first.id!.compareTo(second.id!);
-      });
-    return result;
-  }
-
-  String _messageKey(ChatMessage message) {
-    final id = message.id;
-    if (id != null) return 'id:$id';
-    return 'message:${message.conversationId}:${message.senderId}:'
-        '${message.createdAt.microsecondsSinceEpoch}:${message.message}';
   }
 
   ChatLoaded? _currentLoaded() {
@@ -519,15 +1039,32 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     };
   }
 
-  Future<void> _cancelStreamSubscription() async {
-    await _streamSubscription?.cancel();
+  Future<void> _cancelStreamSubscription() {
+    final subscription = _streamSubscription;
     _streamSubscription = null;
+
+    if (subscription == null) {
+      return _pendingStreamCancellation;
+    }
+
+    _pendingStreamCancellation = _pendingStreamCancellation
+        .catchError((_) {})
+        .then((_) => subscription.cancel());
+
+    return _pendingStreamCancellation;
   }
 
   @override
   Future<void> close() async {
     _loadGeneration++;
-    await _cancelStreamSubscription();
-    return super.close();
+    _streamGeneration++;
+
+    _cancelScheduledMarkRead();
+
+    try {
+      await _cancelStreamSubscription();
+    } finally {
+      await super.close();
+    }
   }
 }

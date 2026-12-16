@@ -416,6 +416,143 @@ void main() {
     );
 
     test(
+      'when recovering messages then forward cursor pagination returns every message once',
+      () async {
+        final order = await createPickupOrder();
+
+        final conversation = await endpoints.chat.getMyConversation(
+          customerSession,
+          order.id!,
+        );
+
+        final firstTimestamp = DateTime.utc(2026, 1, 1);
+        final tiedTimestamp = DateTime.utc(2026, 1, 2);
+        final lastTimestamp = DateTime.utc(2026, 1, 3);
+
+        final inserted = <ChatMessage>[];
+
+        final timestamps = [
+          firstTimestamp,
+          tiedTimestamp,
+          tiedTimestamp,
+          tiedTimestamp,
+          lastTimestamp,
+        ];
+
+        for (var index = 0; index < timestamps.length; index++) {
+          inserted.add(
+            await ChatMessage.db.insertRow(
+              customerSession.build(),
+              ChatMessage(
+                conversationId: conversation.id!,
+                senderId: seller.id!,
+                message: 'recovery-$index',
+                createdAt: timestamps[index],
+              ),
+            ),
+          );
+        }
+
+        // First page: no cursor, so recovery starts from the oldest message.
+        final firstPage = await endpoints.chat.getMessagesAfter(
+          customerSession,
+          order.id!,
+          limit: 2,
+        );
+
+        expect(
+          firstPage.map((message) => message.message).toList(),
+          ['recovery-0', 'recovery-1'],
+        );
+
+        // Second page: multiple messages share the cursor timestamp.
+        final secondPage = await endpoints.chat.getMessagesAfter(
+          customerSession,
+          order.id!,
+          limit: 2,
+          afterCreatedAt: firstPage.last.createdAt,
+          afterMessageId: firstPage.last.id,
+        );
+
+        expect(
+          secondPage.map((message) => message.message).toList(),
+          ['recovery-2', 'recovery-3'],
+        );
+
+        // Third page: retrieves the final message.
+        final thirdPage = await endpoints.chat.getMessagesAfter(
+          customerSession,
+          order.id!,
+          limit: 2,
+          afterCreatedAt: secondPage.last.createdAt,
+          afterMessageId: secondPage.last.id,
+        );
+
+        expect(
+          thirdPage.map((message) => message.message).toList(),
+          ['recovery-4'],
+        );
+
+        final recovered = [
+          ...firstPage,
+          ...secondPage,
+          ...thirdPage,
+        ];
+
+        expect(recovered, hasLength(5));
+        expect(
+          recovered.map((message) => message.id).toSet(),
+          hasLength(5),
+        );
+
+        expect(
+          recovered.map((message) => message.id),
+          inserted.map((message) => message.id),
+        );
+
+        // A partial cursor must be rejected.
+        await expectLater(
+          endpoints.chat.getMessagesAfter(
+            customerSession,
+            order.id!,
+            limit: 30,
+            afterCreatedAt: firstPage.last.createdAt,
+          ),
+          throwsMeerException('CHAT_INVALID_CURSOR'),
+        );
+
+        await expectLater(
+          endpoints.chat.getMessagesAfter(
+            customerSession,
+            order.id!,
+            limit: 30,
+            afterMessageId: firstPage.last.id,
+          ),
+          throwsMeerException('CHAT_INVALID_CURSOR'),
+        );
+
+        // Limits must retain the same validation as getMessages.
+        await expectLater(
+          endpoints.chat.getMessagesAfter(
+            customerSession,
+            order.id!,
+            limit: 0,
+          ),
+          throwsMeerException('CHAT_INVALID_PAGE_LIMIT'),
+        );
+
+        await expectLater(
+          endpoints.chat.getMessagesAfter(
+            customerSession,
+            order.id!,
+            limit: 201,
+          ),
+          throwsMeerException('CHAT_INVALID_PAGE_LIMIT'),
+        );
+      },
+    );
+
+    test(
       'when an order is cancelled or unrelated then chat enforces closure and authorization',
       () async {
         final order = await endpoints.order.createOrder(
@@ -459,6 +596,24 @@ void main() {
             'رسالة بعد الإغلاق',
           ),
           throwsMeerException('CHAT_CLOSED'),
+        );
+
+        await expectLater(
+          endpoints.chat.getMessagesAfter(
+            unrelatedSession,
+            order.id!,
+            limit: 50,
+          ),
+          throwsMeerException('CHAT_CONVERSATION_NOT_FOUND'),
+        );
+
+        await expectLater(
+          endpoints.chat.getMessagesAfter(
+            customerSession,
+            2147483647,
+            limit: 50,
+          ),
+          throwsMeerException('CHAT_CONVERSATION_NOT_FOUND'),
         );
       },
     );

@@ -566,6 +566,8 @@ void main() {
 
       expect(state.error, 'انقطع الاتصال');
       expect(state.error, isNot(contains('connection lost')));
+      expect(state.isStreamDisconnected, isTrue);
+      expect(state.isReconnecting, isFalse);
       expect(state.isClosed, isFalse);
       await bloc.close();
       await stream.close();
@@ -604,6 +606,525 @@ void main() {
         expect(closedState.isSending, isFalse);
         await bloc.close();
         await stream.close();
+      },
+    );
+
+    test(
+      'reconnects after stream failure without reloading messages',
+      () async {
+        final firstStream = StreamController<ChatStreamEvent>.broadcast();
+        final secondStream = StreamController<ChatStreamEvent>.broadcast();
+
+        final existing = makeChatMessage(
+          id: 1,
+          conversationId: 16,
+          message: 'Existing message',
+        );
+
+        var watchCalls = 0;
+
+        api.getMyConversationHandler = (_) async =>
+            makeConversationPresentation(orderId: 16).conversation;
+
+        api.getMessagesHandler = (_, _, _, _) async => [existing];
+
+        api.watchConversationHandler = (_) {
+          watchCalls++;
+          return watchCalls == 1 ? firstStream.stream : secondStream.stream;
+        };
+
+        final bloc = ChatBloc(ChatRepository(api: api));
+
+        final loadedFuture = waitForState(
+          bloc.stream,
+          (state) => state is ChatLoaded,
+        );
+
+        bloc.add(const ChatEvent.loadRequested(orderId: 16));
+
+        await loadedFuture;
+
+        final disconnectedFuture = waitForState(
+          bloc.stream,
+          (state) => state is ChatLoaded && state.isStreamDisconnected,
+        );
+
+        firstStream.addError(StateError('connection lost'));
+
+        final disconnected = await disconnectedFuture as ChatLoaded;
+
+        expect(disconnected.isClosed, isFalse);
+        expect(disconnected.messages, [existing]);
+
+        final reconnectedFuture = waitForState(
+          bloc.stream,
+          (state) =>
+              state is ChatLoaded &&
+              !state.isStreamDisconnected &&
+              !state.isReconnecting,
+        );
+
+        bloc.add(const ChatEvent.reconnectRequested());
+
+        final reconnected = await reconnectedFuture as ChatLoaded;
+
+        expect(watchCalls, 2);
+        expect(api.messageRequests, hasLength(1));
+        expect(reconnected.messages, [existing]);
+
+        // Events from the old stream must no longer be received.
+        firstStream.add(
+          ChatStreamEvent(
+            type: 'message',
+            conversationId: 16,
+            message: makeChatMessage(
+              id: 2,
+              conversationId: 16,
+              message: 'Old stream message',
+            ),
+          ),
+        );
+
+        await Future<void>.delayed(Duration.zero);
+
+        expect((bloc.state as ChatLoaded).messages, [existing]);
+
+        // The new stream must deliver messages normally.
+        final newMessageFuture = waitForState(
+          bloc.stream,
+          (state) => state is ChatLoaded && state.messages.length == 2,
+        );
+
+        secondStream.add(
+          ChatStreamEvent(
+            type: 'message',
+            conversationId: 16,
+            message: makeChatMessage(
+              id: 3,
+              conversationId: 16,
+              message: 'New stream message',
+            ),
+          ),
+        );
+
+        final updated = await newMessageFuture as ChatLoaded;
+
+        expect(updated.messages.map((message) => message.id), [1, 3]);
+        expect(api.messageRequests, hasLength(1));
+
+        await bloc.close();
+        await firstStream.close();
+        await secondStream.close();
+      },
+    );
+
+    test('marks incoming messages as read once per throttle window', () async {
+      final stream = StreamController<ChatStreamEvent>.broadcast();
+
+      api.getMyConversationHandler = (_) async =>
+          makeConversationPresentation(orderId: 51).conversation;
+      api.getMessagesHandler = (_, _, _, _) async => [];
+      api.watchConversationHandler = (_) => stream.stream;
+
+      final bloc = ChatBloc(ChatRepository(api: api));
+
+      final loadedFuture = waitForState(
+        bloc.stream,
+        (state) => state is ChatLoaded,
+      );
+
+      bloc.add(
+        const ChatEvent.loadRequested(
+          orderId: 51,
+          currentUserProfileId: 17,
+        ),
+      );
+
+      await loadedFuture;
+
+      // Initial read request.
+      expect(api.readRequests, [51]);
+
+      stream.add(
+        ChatStreamEvent(
+          type: 'message',
+          conversationId: 51,
+          message: makeChatMessage(
+            id: 1,
+            conversationId: 51,
+            senderId: 17,
+            message: 'My own message',
+          ),
+        ),
+      );
+
+      stream
+        ..add(
+          ChatStreamEvent(
+            type: 'message',
+            conversationId: 51,
+            message: makeChatMessage(
+              id: 2,
+              conversationId: 51,
+              senderId: 52,
+              message: 'Incoming first',
+            ),
+          ),
+        )
+        ..add(
+          ChatStreamEvent(
+            type: 'message',
+            conversationId: 51,
+            message: makeChatMessage(
+              id: 3,
+              conversationId: 51,
+              senderId: 52,
+              message: 'Incoming second',
+            ),
+          ),
+        );
+
+      await waitForState(
+        bloc.stream,
+        (state) => state is ChatLoaded && state.messages.length == 3,
+      );
+
+      await Future<void>.delayed(const Duration(milliseconds: 650));
+
+      // The initial request plus one throttled request for both incoming messages.
+      expect(api.readRequests, [51, 51]);
+
+      await bloc.close();
+      await stream.close();
+    });
+
+    test(
+      'does not lose read requests received while marking is in progress',
+      () async {
+        final stream = StreamController<ChatStreamEvent>.broadcast();
+        final secondReadStarted = Completer<void>();
+        final secondReadResponse = Completer<int>();
+
+        var readCallCount = 0;
+
+        api.getMyConversationHandler = (_) async =>
+            makeConversationPresentation(orderId: 52).conversation;
+        api.getMessagesHandler = (_, _, _, _) async => [];
+        api.watchConversationHandler = (_) => stream.stream;
+
+        api.markMessagesAsReadHandler = (_) {
+          readCallCount++;
+
+          if (readCallCount == 2) {
+            secondReadStarted.complete();
+            return secondReadResponse.future;
+          }
+
+          return Future.value(readCallCount);
+        };
+
+        final bloc = ChatBloc(ChatRepository(api: api));
+
+        final loadedFuture = waitForState(
+          bloc.stream,
+          (state) => state is ChatLoaded,
+        );
+
+        bloc.add(
+          const ChatEvent.loadRequested(
+            orderId: 52,
+            currentUserProfileId: 17,
+          ),
+        );
+
+        await loadedFuture;
+
+        stream.add(
+          ChatStreamEvent(
+            type: 'message',
+            conversationId: 52,
+            message: makeChatMessage(
+              id: 1,
+              conversationId: 52,
+              senderId: 52,
+              message: 'First incoming message',
+            ),
+          ),
+        );
+
+        await secondReadStarted.future.timeout(const Duration(seconds: 2));
+
+        // This message arrives while the second read request is still running.
+        final thirdMessageReceived = waitForState(
+          bloc.stream,
+          (state) => state is ChatLoaded && state.messages.length == 2,
+        );
+
+        stream.add(
+          ChatStreamEvent(
+            type: 'message',
+            conversationId: 52,
+            message: makeChatMessage(
+              id: 2,
+              conversationId: 52,
+              senderId: 52,
+              message: 'Second incoming message',
+            ),
+          ),
+        );
+
+        await thirdMessageReceived;
+
+        secondReadResponse.complete(2);
+
+        await Future<void>.delayed(const Duration(milliseconds: 650));
+
+        // Initial request + active request + queued follow-up request.
+        expect(readCallCount, 3);
+        expect(api.readRequests, [52, 52, 52]);
+
+        await bloc.close();
+        await stream.close();
+      },
+    );
+
+    test('recovers all missed messages across multiple pages', () async {
+      final firstStream = StreamController<ChatStreamEvent>.broadcast();
+      final secondStream = StreamController<ChatStreamEvent>.broadcast();
+
+      final existing = makeChatMessage(
+        id: 1,
+        conversationId: 56,
+        message: 'Existing message',
+      );
+
+      final missedMessages = [
+        for (var id = 2; id <= 5; id++)
+          makeChatMessage(
+            id: id,
+            conversationId: 56,
+            senderId: 52,
+            message: 'Recovered $id',
+          ),
+      ];
+
+      var watchCalls = 0;
+
+      api.getMyConversationHandler = (_) async =>
+          makeConversationPresentation(orderId: 56).conversation;
+
+      api.getMessagesHandler = (_, _, _, _) async => [existing];
+
+      api.watchConversationHandler = (_) {
+        watchCalls++;
+        return watchCalls == 1 ? firstStream.stream : secondStream.stream;
+      };
+
+      api.getMessagesAfterHandler =
+          (
+            orderId,
+            limit,
+            afterCreatedAt,
+            afterMessageId,
+          ) async {
+            if (afterMessageId == 1) {
+              return missedMessages.sublist(0, 2);
+            }
+
+            if (afterMessageId == 3) {
+              return missedMessages.sublist(2, 4);
+            }
+
+            if (afterMessageId == 5) {
+              return [];
+            }
+
+            throw StateError('Unexpected recovery cursor: $afterMessageId');
+          };
+
+      final bloc = ChatBloc(
+        ChatRepository(api: api),
+        pageSize: 2,
+      );
+
+      final loadedFuture = waitForState(
+        bloc.stream,
+        (state) => state is ChatLoaded,
+      );
+
+      bloc.add(
+        const ChatEvent.loadRequested(
+          orderId: 56,
+          currentUserProfileId: 17,
+        ),
+      );
+
+      await loadedFuture;
+
+      final disconnectedFuture = waitForState(
+        bloc.stream,
+        (state) => state is ChatLoaded && state.isStreamDisconnected,
+      );
+
+      firstStream.addError(StateError('connection lost'));
+
+      await disconnectedFuture;
+
+      final recoveredFuture = waitForState(
+        bloc.stream,
+        (state) =>
+            state is ChatLoaded &&
+            state.messages.length == 5 &&
+            !state.isStreamDisconnected &&
+            !state.isReconnecting,
+      );
+
+      bloc.add(const ChatEvent.reconnectRequested());
+
+      final recovered = await recoveredFuture as ChatLoaded;
+
+      // The initial conversation load marks messages as read once.
+      expect(api.readRequests, [56]);
+
+      // Recovered incoming messages should be marked as read once,
+      // even though they arrived across multiple pages.
+      await Future<void>.delayed(const Duration(milliseconds: 650));
+
+      expect(api.readRequests, [56, 56]);
+
+      expect(
+        recovered.messages.map((message) => message.id),
+        [1, 2, 3, 4, 5],
+      );
+
+      expect(watchCalls, 2);
+
+      expect(
+        api.messagesAfterRequests,
+        [
+          (56, 2, existing.createdAt, existing.id),
+          (56, 2, missedMessages[1].createdAt, missedMessages[1].id),
+          (56, 2, missedMessages[3].createdAt, missedMessages[3].id),
+        ],
+      );
+
+      // Reconnection must not reload the original message page.
+      expect(api.messageRequests, hasLength(1));
+
+      await bloc.close();
+      await firstStream.close();
+      await secondStream.close();
+    });
+
+    test(
+      'does not duplicate messages received through both stream and recovery',
+      () async {
+        final firstStream = StreamController<ChatStreamEvent>.broadcast();
+        final secondStream = StreamController<ChatStreamEvent>.broadcast();
+
+        final existing = makeChatMessage(
+          id: 1,
+          conversationId: 57,
+          message: 'Existing message',
+        );
+
+        final incoming = makeChatMessage(
+          id: 2,
+          conversationId: 57,
+          senderId: 52,
+          message: 'Message received during recovery',
+        );
+
+        final recoveryResponse = Completer<List<ChatMessage>>();
+        final recoveryStarted = Completer<void>();
+
+        var watchCalls = 0;
+
+        api.getMyConversationHandler = (_) async =>
+            makeConversationPresentation(orderId: 57).conversation;
+
+        api.getMessagesHandler = (_, _, _, _) async => [existing];
+
+        api.watchConversationHandler = (_) {
+          watchCalls++;
+          return watchCalls == 1 ? firstStream.stream : secondStream.stream;
+        };
+
+        api.getMessagesAfterHandler = (_, _, _, _) {
+          recoveryStarted.complete();
+          return recoveryResponse.future;
+        };
+
+        final bloc = ChatBloc(ChatRepository(api: api));
+
+        final loadedFuture = waitForState(
+          bloc.stream,
+          (state) => state is ChatLoaded,
+        );
+
+        bloc.add(
+          const ChatEvent.loadRequested(
+            orderId: 57,
+            currentUserProfileId: 17,
+          ),
+        );
+
+        await loadedFuture;
+
+        final disconnectedFuture = waitForState(
+          bloc.stream,
+          (state) => state is ChatLoaded && state.isStreamDisconnected,
+        );
+
+        firstStream.addError(StateError('connection lost'));
+
+        await disconnectedFuture;
+
+        bloc.add(const ChatEvent.reconnectRequested());
+
+        // Wait until recovery has started.
+        await recoveryStarted.future.timeout(const Duration(seconds: 2));
+
+        // The new stream delivers a message while recovery is still running.
+        secondStream.add(
+          ChatStreamEvent(
+            type: 'message',
+            conversationId: 57,
+            message: incoming,
+          ),
+        );
+
+        // The same persisted message is returned by the recovery endpoint.
+        recoveryResponse.complete([incoming]);
+
+        final recoveredFuture = waitForState(
+          bloc.stream,
+          (state) =>
+              state is ChatLoaded &&
+              state.messages.length == 2 &&
+              !state.isStreamDisconnected &&
+              !state.isReconnecting,
+        );
+
+        final recovered = await recoveredFuture as ChatLoaded;
+
+        expect(
+          recovered.messages.map((message) => message.id),
+          [1, 2],
+        );
+
+        expect(
+          recovered.messages.where((message) => message.id == 2),
+          hasLength(1),
+        );
+
+        expect(watchCalls, 2);
+        expect(api.messageRequests, hasLength(1));
+        expect(api.messagesAfterRequests, hasLength(1));
+
+        await bloc.close();
+        await firstStream.close();
+        await secondStream.close();
       },
     );
   });

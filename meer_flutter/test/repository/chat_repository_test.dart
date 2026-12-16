@@ -59,6 +59,52 @@ void main() {
     });
 
     test(
+      'passes forward message cursor and page size through unchanged',
+      () async {
+        final afterCreatedAt = DateTime.utc(2026, 1, 1, 12);
+        final messages = [
+          makeChatMessage(id: 4, message: 'newer'),
+        ];
+
+        api.getMessagesAfterHandler = (_, _, _, _) async => messages;
+
+        final result = await repository.getMessagesAfter(
+          4,
+          limit: 10,
+          afterCreatedAt: afterCreatedAt,
+          afterMessageId: 20,
+        );
+
+        expect(result.getOrElse((_) => []), same(messages));
+        expect(
+          api.messagesAfterRequests,
+          [(4, 10, afterCreatedAt, 20)],
+        );
+      },
+    );
+
+    test('defaults forward message retrieval to the first page', () async {
+      api.getMessagesAfterHandler = (_, _, _, _) async => [];
+
+      await repository.getMessagesAfter(4);
+
+      expect(api.messagesAfterRequests, [(4, 30, null, null)]);
+    });
+
+    test('maps getMessagesAfter RPC failures to ServerFailure', () async {
+      api.getMessagesAfterHandler = (_, _, _, _) =>
+          Future.error(StateError('request failed'));
+
+      final result = await repository.getMessagesAfter(4);
+
+      expect(result.isLeft(), isTrue);
+      expect(
+        result.fold((failure) => failure, (_) => null),
+        isA<ServerFailure>(),
+      );
+    });
+
+    test(
       'defaults message retrieval to the latest page without a cursor',
       () async {
         api.getMessagesHandler = (_, _, _, _) async => [];

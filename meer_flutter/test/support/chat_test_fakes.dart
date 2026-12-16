@@ -14,6 +14,13 @@ class FakeChatApi implements ChatApi {
     int? cursorMessageId,
   )?
   getMessagesHandler;
+  Future<List<ChatMessage>> Function(
+    int orderId,
+    int limit,
+    DateTime? afterCreatedAt,
+    int? afterMessageId,
+  )?
+  getMessagesAfterHandler;
   Future<ChatMessage> Function(int orderId, String message)? sendMessageHandler;
   Future<int> Function(int orderId)? markMessagesAsReadHandler;
   Stream<ChatStreamEvent> Function(int orderId)? watchConversationHandler;
@@ -27,6 +34,15 @@ class FakeChatApi implements ChatApi {
           int limit,
           DateTime? cursorCreatedAt,
           int? cursorMessageId,
+        )
+      >[];
+  final messagesAfterRequests =
+      <
+        (
+          int orderId,
+          int limit,
+          DateTime? afterCreatedAt,
+          int? afterMessageId,
         )
       >[];
   final sentMessages = <(int orderId, String message)>[];
@@ -66,6 +82,29 @@ class FakeChatApi implements ChatApi {
           limit,
           cursorCreatedAt,
           cursorMessageId,
+        ) ??
+        Future.value(const []);
+  }
+
+  @override
+  Future<List<ChatMessage>> getMessagesAfter(
+    int orderId, {
+    required int limit,
+    DateTime? afterCreatedAt,
+    int? afterMessageId,
+  }) {
+    messagesAfterRequests.add((
+      orderId,
+      limit,
+      afterCreatedAt,
+      afterMessageId,
+    ));
+
+    return getMessagesAfterHandler?.call(
+          orderId,
+          limit,
+          afterCreatedAt,
+          afterMessageId,
         ) ??
         Future.value(const []);
   }
