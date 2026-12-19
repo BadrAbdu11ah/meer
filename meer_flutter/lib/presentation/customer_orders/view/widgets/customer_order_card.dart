@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/presentation/shared/widgets/currency_amount.dart';
+import 'package:meer_flutter/presentation/shared/widgets/order/order_status_chip.dart';
 
 class CustomerOrderCard extends StatelessWidget {
   const CustomerOrderCard({
@@ -16,29 +17,32 @@ class CustomerOrderCard extends StatelessWidget {
 
   OrderInfo get order => presentation.order;
 
-  String _statusLabel(String status) {
+  String _statusDescription(String status) {
     final isPickup = order.fulfillmentMethod == 'pickup';
 
     return switch (status) {
-      'pending' => 'بانتظار قبول الأسرة',
-      'preparing' => 'قيد التجهيز',
-      'ready' => isPickup ? 'جاهز للاستلام' : 'جاهز للتوصيل',
-      'delivering' => 'جارٍ التوصيل',
-      'completed' => 'مكتمل',
-      'cancelled' => 'ملغي',
+      'pending' => 'بانتظار قبول الأسرة للطلب',
+      'preparing' => 'الأسرة تحضّر طلبك الآن',
+      'ready' =>
+        isPickup
+            ? 'طلبك جاهز — يمكنك استلامه من الأسرة'
+            : 'طلبك جاهز — في انتظار التوصيل',
+      'delivering' => 'طلبك في الطريق إليك',
+      'completed' => 'تم تسليم طلبك بنجاح',
+      'cancelled' => 'تم إلغاء هذا الطلب',
       _ => 'حالة الطلب: $status',
     };
   }
 
-  Color _statusColor(String status, ColorScheme colors) {
-    return switch (status) {
-      'pending' => colors.tertiary,
-      'preparing' => colors.primary,
-      'ready' => colors.secondary,
-      'delivering' => colors.primary,
-      'completed' => Colors.green,
-      'cancelled' => colors.error,
-      _ => colors.onSurfaceVariant,
+  /// Progress of the customer-facing journey, 0..1. Cancelled orders show no
+  /// progress.
+  double get _progress {
+    return switch (order.status) {
+      'pending' => 0.15,
+      'preparing' => 0.45,
+      'ready' || 'delivering' => 0.75,
+      'completed' => 1,
+      _ => 0,
     };
   }
 
@@ -56,8 +60,9 @@ class CustomerOrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final statusColor = _statusColor(order.status, colors);
     final itemCount = order.items?.length ?? 0;
+    final isCancelled = order.status == 'cancelled';
+    final isPickup = order.fulfillmentMethod == 'pickup';
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -78,26 +83,64 @@ class CustomerOrderCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'طلب رقم #${order.id ?? '-'}',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'طلب رقم #${order.id ?? '-'}',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _formatDate(order.createdAt),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const Icon(
-                    Icons.receipt_long_outlined,
-                    color: Colors.grey,
+                  OrderStatusChip(
+                    status: order.status,
+                    fulfillmentMethod: order.fulfillmentMethod,
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                _formatDate(order.createdAt),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    isCancelled ? Icons.info_outline : Icons.timelapse_outlined,
+                    size: 18,
+                    color: isCancelled ? colors.error : colors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _statusDescription(order.status),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: isCancelled ? colors.error : null,
+                      ),
+                    ),
+                  ),
+                ],
               ),
+              if (!isCancelled) ...[
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: _progress,
+                    minHeight: 5,
+                    backgroundColor: colors.surfaceContainerHighest,
+                    valueColor: AlwaysStoppedAnimation<Color>(colors.primary),
+                  ),
+                ),
+              ],
               const SizedBox(height: 14),
               Row(
                 children: [
@@ -117,40 +160,16 @@ class CustomerOrderCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  Text(
+                    'الأسرة',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 14),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      _statusLabel(order.status),
-                      style: TextStyle(
-                        color: statusColor,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  CurrencyAmount(
-                    amount: order.totalAmount.toStringAsFixed(2),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    iconHeight: 18,
-                  ),
-                ],
-              ),
+              Divider(height: 1, color: colors.outlineVariant),
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -166,7 +185,7 @@ class CustomerOrderCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 16),
                   Icon(
-                    order.fulfillmentMethod == 'pickup'
+                    isPickup
                         ? Icons.store_outlined
                         : Icons.delivery_dining_outlined,
                     size: 17,
@@ -174,10 +193,19 @@ class CustomerOrderCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    order.fulfillmentMethod == 'pickup' ? 'استلام' : 'توصيل',
+                    isPickup ? 'استلام' : 'توصيل',
                     style: theme.textTheme.bodySmall,
                   ),
                   const Spacer(),
+                  CurrencyAmount(
+                    amount: order.totalAmount.toStringAsFixed(2),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    iconHeight: 18,
+                  ),
+                  const SizedBox(width: 8),
                   Icon(
                     Icons.arrow_forward_ios,
                     size: 14,

@@ -189,6 +189,11 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(OrderDetailsScreen), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('order-details-chat')),
+          300,
+        );
+        await tester.pumpAndSettle();
         expect(
           find.byKey(const ValueKey('order-details-chat')),
           findsOneWidget,

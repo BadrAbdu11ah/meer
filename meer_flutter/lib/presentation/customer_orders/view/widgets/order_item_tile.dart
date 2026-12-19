@@ -44,7 +44,10 @@ class OrderItemTile extends StatelessWidget {
                       style: theme.textTheme.bodySmall,
                       iconHeight: 14,
                     ),
-                    Text('× ${item.quantity}', style: theme.textTheme.bodySmall),
+                    Text(
+                      '× ${item.quantity}',
+                      style: theme.textTheme.bodySmall,
+                    ),
                   ],
                 ),
               ],

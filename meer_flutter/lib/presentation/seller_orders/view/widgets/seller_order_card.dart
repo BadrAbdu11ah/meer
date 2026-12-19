@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/presentation/shared/widgets/currency_amount.dart';
+import 'package:meer_flutter/presentation/shared/widgets/order/order_status_chip.dart';
 
 class SellerOrderCard extends StatelessWidget {
   const SellerOrderCard({
@@ -16,30 +17,6 @@ class SellerOrderCard extends StatelessWidget {
 
   OrderInfo get order => presentation.order;
 
-  String _statusLabel(String status) {
-    return switch (status) {
-      'pending' => 'طلب جديد',
-      'preparing' => 'قيد التجهيز',
-      'ready' => 'جاهز للتسليم',
-      'delivering' => 'جارٍ التوصيل',
-      'completed' => 'مكتمل',
-      'cancelled' => 'ملغي',
-      _ => 'حالة الطلب: $status',
-    };
-  }
-
-  Color _statusColor(String status, ColorScheme colors) {
-    return switch (status) {
-      'pending' => colors.tertiary,
-      'preparing' => colors.primary,
-      'ready' => colors.secondary,
-      'delivering' => colors.primary,
-      'completed' => Colors.green,
-      'cancelled' => colors.error,
-      _ => colors.onSurfaceVariant,
-    };
-  }
-
   String _formatDate(DateTime date) {
     final localDate = date.toLocal();
     final day = localDate.day.toString().padLeft(2, '0');
@@ -54,16 +31,21 @@ class SellerOrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final statusColor = _statusColor(order.status, colors);
     final itemCount = order.items?.length ?? 0;
+    final isPickup = order.fulfillmentMethod == 'pickup';
+    final requiresDecision = order.status == 'pending';
 
     return Card(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: isHighlighted ? colors.primary : colors.outlineVariant,
-          width: isHighlighted ? 2 : 1,
+          color: isHighlighted
+              ? colors.primary
+              : requiresDecision
+              ? colors.error.withValues(alpha: 0.5)
+              : colors.outlineVariant,
+          width: isHighlighted || requiresDecision ? 2 : 1,
         ),
       ),
       child: InkWell(
@@ -76,82 +58,94 @@ class SellerOrderCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'طلب رقم #${order.id ?? '-'}',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.person_outline,
+                          size: 22,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            presentation.counterpartyName,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const Icon(
-                    Icons.receipt_long_outlined,
-                    color: Colors.grey,
+                  OrderStatusChip(
+                    status: order.status,
+                    isSellerView: true,
                   ),
                 ],
               ),
               const SizedBox(height: 4),
-              Text(
-                _formatDate(order.createdAt),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Icon(
-                    Icons.person_outline,
-                    size: 19,
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 30),
+                child: Text(
+                  'طلب رقم #${order.id ?? '-'} • ${_formatDate(order.createdAt)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      presentation.counterpartyName,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
+                ),
               ),
+              if (requiresDecision) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.errorContainer.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.notification_important_outlined,
+                        size: 18,
+                        color: colors.onErrorContainer,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'يتطلب قرارك: قبول الطلب أو رفضه',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onErrorContainer,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 14),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      _statusLabel(order.status),
-                      style: TextStyle(
-                        color: statusColor,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  CurrencyAmount(
-                    amount: order.totalAmount.toStringAsFixed(2),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    iconHeight: 18,
-                  ),
-                ],
-              ),
+              Divider(height: 1, color: colors.outlineVariant),
               const SizedBox(height: 12),
               Row(
                 children: [
+                  Icon(
+                    isPickup
+                        ? Icons.store_outlined
+                        : Icons.delivery_dining_outlined,
+                    size: 17,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    isPickup ? 'استلام من الأسرة' : 'توصيل للعميل',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  const SizedBox(width: 16),
                   Icon(
                     Icons.shopping_bag_outlined,
                     size: 17,
@@ -162,20 +156,16 @@ class SellerOrderCard extends StatelessWidget {
                     '$itemCount منتجات',
                     style: theme.textTheme.bodySmall,
                   ),
-                  const SizedBox(width: 16),
-                  Icon(
-                    order.fulfillmentMethod == 'pickup'
-                        ? Icons.store_outlined
-                        : Icons.delivery_dining_outlined,
-                    size: 17,
-                    color: colors.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    order.fulfillmentMethod == 'pickup' ? 'استلام' : 'توصيل',
-                    style: theme.textTheme.bodySmall,
-                  ),
                   const Spacer(),
+                  CurrencyAmount(
+                    amount: order.totalAmount.toStringAsFixed(2),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    iconHeight: 18,
+                  ),
+                  const SizedBox(width: 8),
                   Icon(
                     Icons.arrow_forward_ios,
                     size: 14,
