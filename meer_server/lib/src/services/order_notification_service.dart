@@ -104,6 +104,98 @@ class OrderNotificationService {
     );
   }
 
+  /// إشعار الطرف الآخر عند وصول رسالة جديدة في محادثة الطلب.
+  ///
+  /// يعمل داخل معاملة إرسال الرسالة نفسها، فلا تُحفظ الرسالة دون سجلاتها.
+  /// لا يتضمن المحتوى الفعلي للرسالة حفاظًا على خصوصيتها.
+  Future<void> enqueueChatMessage({
+    required Session session,
+    required Transaction transaction,
+    required int orderId,
+    required int messageId,
+    required int senderProfileId,
+    required int recipientProfileId,
+  }) async {
+    // 1. جلب ملف المستلم للتحقق من ربطه بحساب المصادقة.
+    final recipient = await MeerUserProfile.db.findById(
+      session,
+      recipientProfileId,
+      transaction: transaction,
+    );
+
+    final authUserId = recipient?.authUserId;
+
+    if (recipient == null || authUserId == null) {
+      session.log(
+        'Cannot enqueue chat_message notification for order $orderId: '
+        'recipient profile or authentication link not found.',
+        level: LogLevel.warning,
+      );
+      return;
+    }
+
+    // 2. جلب اسم المرسل لعرضه في الإشعار.
+    final sender = await MeerUserProfile.db.findById(
+      session,
+      senderProfileId,
+      transaction: transaction,
+    );
+
+    final senderName = sender?.fullName.trim();
+
+    final displayName = senderName == null || senderName.isEmpty
+        ? 'أحد مستخدمي مِيْر'
+        : senderName;
+
+    // 3. جلب جميع أجهزة المستلم.
+    final installations = await UserDeviceInstallation.db.find(
+      session,
+      where: (t) => t.authUserId.equals(authUserId),
+      transaction: transaction,
+    );
+
+    if (installations.isEmpty) {
+      session.log(
+        'No registered devices for profile $recipientProfileId; '
+        'no chat_message notification enqueued for order $orderId.',
+      );
+      return;
+    }
+
+    // 4. سجل واحد لكل جهاز؛ مفتاح الإزالة يتفرد بالرسالة والجهاز.
+    final now = DateTime.now().toUtc();
+
+    final records = [
+      for (final installation in installations)
+        NotificationOutbox(
+          recipientProfileId: recipientProfileId,
+          installationId: installation.installationId,
+          orderId: orderId,
+          event: 'chat_message',
+          title: 'رسالة جديدة من $displayName',
+          body: 'لديك رسالة جديدة في محادثة طلبك #$orderId',
+          data: {
+            'type': 'chat',
+            'event': 'chat_message',
+            'orderId': orderId.toString(),
+            'messageId': messageId.toString(),
+            'actorName': displayName,
+          },
+          nextAttemptAt: now,
+          createdAt: now,
+          dedupeKey: 'chat:$messageId:${installation.installationId}',
+        ),
+    ];
+
+    // تكرار نفس الإشعار لنفس الجهاز يتخطاه القيد الفريد (ON CONFLICT DO NOTHING).
+    await NotificationOutbox.db.insert(
+      session,
+      records,
+      transaction: transaction,
+      ignoreConflicts: true,
+    );
+  }
+
   /// The key that makes an event unique per order and device installation.
   static String dedupeKey({
     required int orderId,

@@ -2,20 +2,26 @@ import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
-import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/constant/app_route.dart';
 import 'package:meer_flutter/core/routes/app_navigator.dart';
+import 'package:meer_flutter/core/routes/chat_route_arguments.dart';
 import 'package:meer_flutter/core/routes/main_screen_route_arguments.dart';
 import 'package:meer_flutter/core/routes/order_details_route_arguments.dart';
+import 'package:meer_flutter/core/services/current_user_profile_store.dart';
 import 'package:meer_flutter/core/services/notification_service.dart';
-import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 class NotificationNavigationService {
   NotificationNavigationService({
     required this._notificationService,
+    required this._profileStore,
+    required this._isAuthenticated,
+    required this._authInfoListenable,
   });
 
-  final NotificationService _notificationService;
+  final NotificationTapSource _notificationService;
+  final CurrentUserProfileStore _profileStore;
+  final bool Function() _isAuthenticated;
+  final Listenable _authInfoListenable;
 
   StreamSubscription<Map<String, dynamic>>? _subscription;
 
@@ -46,7 +52,7 @@ class NotificationNavigationService {
       },
     );
 
-    client.auth.authInfoListenable.addListener(_handleAuthChanged);
+    _authInfoListenable.addListener(_handleAuthChanged);
 
     _initialized = true;
 
@@ -72,7 +78,14 @@ class NotificationNavigationService {
   void _handleNotification(Map<String, dynamic> data) {
     if (_disposed) return;
 
-    if (data['type']?.toString() != 'order') return;
+    final type = data['type']?.toString();
+
+    if (type == 'chat') {
+      _handleChatNotification(data);
+      return;
+    }
+
+    if (type != 'order') return;
 
     final event = data['event']?.toString();
 
@@ -101,7 +114,7 @@ class NotificationNavigationService {
     }
 
     // الاحتفاظ بالإشعار إذا لم يكن المستخدم مسجل الدخول.
-    if (!client.auth.isAuthenticated) {
+    if (!_isAuthenticated()) {
       _pendingNotification = Map<String, dynamic>.from(data);
 
       _navigateTo(
@@ -120,6 +133,83 @@ class NotificationNavigationService {
 
     // إشعارات العميل تفتح MainScreen على تبويب طلباتي.
     _openCustomerOrder(orderId);
+  }
+
+  /// معالجة إشعار رسالة محادثة جديد.
+  void _handleChatNotification(Map<String, dynamic> data) {
+    if (data['event']?.toString() != 'chat_message') return;
+
+    final orderId = int.tryParse(
+      data['orderId']?.toString() ?? '',
+    );
+
+    if (orderId == null || orderId <= 0) {
+      developer.log(
+        'Chat notification contains an invalid order ID.',
+        name: 'meer.notifications',
+      );
+      return;
+    }
+
+    // الاحتفاظ بالإشعار إذا لم يكن المستخدم مسجل الدخول.
+    if (!_isAuthenticated()) {
+      _pendingNotification = Map<String, dynamic>.from(data);
+
+      _navigateTo(
+        AppRoute.loginScreen,
+        clearStack: true,
+      );
+      return;
+    }
+
+    _pendingNotification = null;
+
+    unawaited(_openChat(orderId));
+  }
+
+  /// فتح محادثة الطلب بعد التأكد من ملف المستخدم الحالي.
+  Future<void> _openChat(int orderId) async {
+    try {
+      final result = await _profileStore.getOrLoadProfile();
+
+      if (_disposed || !_isAuthenticated()) return;
+
+      result.fold(
+        (failure) {
+          developer.log(
+            'Cannot open chat from notification: profile unavailable.',
+            name: 'meer.notifications',
+            error: failure.message,
+          );
+        },
+        (profile) {
+          final profileId = profile.id;
+
+          if (profileId == null || profileId <= 0) {
+            developer.log(
+              'Cannot open chat from notification: profile ID is missing.',
+              name: 'meer.notifications',
+            );
+            return;
+          }
+
+          _navigateTo(
+            AppRoute.chatScreen,
+            arguments: ChatRouteArguments(
+              orderId: orderId,
+              currentUserProfileId: profileId,
+            ),
+          );
+        },
+      );
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to open chat from notification.',
+        name: 'meer.notifications',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   /// فتح تفاصيل طلب العميل مع إبقاء قائمة طلباتي خلفها.
@@ -178,7 +268,7 @@ class NotificationNavigationService {
 
   /// معالجة تسجيل الدخول عند وجود إشعار مؤجل.
   void _handleAuthChanged() {
-    if (_disposed || !client.auth.isAuthenticated) return;
+    if (_disposed || !_isAuthenticated()) return;
 
     final pending = _pendingNotification;
 
@@ -187,7 +277,7 @@ class NotificationNavigationService {
     _pendingNotification = null;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_disposed || !client.auth.isAuthenticated) return;
+      if (_disposed || !_isAuthenticated()) return;
 
       _handleNotification(pending);
     });
@@ -234,7 +324,7 @@ class NotificationNavigationService {
 
     _disposed = true;
 
-    client.auth.authInfoListenable.removeListener(
+    _authInfoListenable.removeListener(
       _handleAuthChanged,
     );
 

@@ -2,6 +2,7 @@ import 'package:meer_server/src/errors/chat_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:meer_server/src/services/chat_access_service.dart';
 import 'package:meer_server/src/services/chat_stream_service.dart';
+import 'package:meer_server/src/services/order_notification_service.dart';
 import 'package:serverpod/serverpod.dart';
 
 class ChatMessageService {
@@ -201,6 +202,19 @@ class ChatMessageService {
         session,
         conversation,
         transaction: transaction,
+      );
+
+      // إشعار الطرف الآخر داخل نفس المعاملة؛ لا يصل إشعار للمرسل نفسه.
+      final recipientProfileId = order.customerId == profile.id
+          ? order.sellerId
+          : order.customerId;
+      await OrderNotificationService().enqueueChatMessage(
+        session: session,
+        transaction: transaction,
+        orderId: order.id!,
+        messageId: sentMessage!.id!,
+        senderProfileId: profile.id!,
+        recipientProfileId: recipientProfileId,
       );
     });
 

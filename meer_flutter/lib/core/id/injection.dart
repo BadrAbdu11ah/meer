@@ -50,6 +50,9 @@ Future<void> initGetIt() async {
   sl.registerLazySingleton<NotificationNavigationService>(
     () => NotificationNavigationService(
       notificationService: sl<NotificationService>(),
+      profileStore: sl<CurrentUserProfileStore>(),
+      isAuthenticated: () => client.auth.isAuthenticated,
+      authInfoListenable: client.auth.authInfoListenable,
     ),
     dispose: (service) => service.dispose(),
   );

@@ -5,7 +5,18 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-class NotificationService {
+/// The subset of [NotificationService] used by
+/// `NotificationNavigationService`, extracted so notification navigation
+/// can be tested with fakes.
+abstract class NotificationTapSource {
+  /// يستقبل بيانات الإشعار عند الضغط عليه.
+  Stream<Map<String, dynamic>> get onNotificationOpened;
+
+  /// قراءة بيانات الإشعار الذي فتح التطبيق بعد إغلاقه.
+  Future<Map<String, dynamic>?> getInitialNotificationData();
+}
+
+class NotificationService implements NotificationTapSource {
   NotificationService({
     FirebaseMessaging? messaging,
     FlutterLocalNotificationsPlugin? localNotifications,
@@ -58,6 +69,7 @@ class NotificationService {
       _installationIdsController.stream;
 
   /// يستقبل بيانات الإشعار عند الضغط عليه.
+  @override
   Stream<Map<String, dynamic>> get onNotificationOpened =>
       _notificationOpenedController.stream;
 
@@ -330,6 +342,7 @@ class NotificationService {
   }
 
   /// قراءة بيانات الإشعار الذي فتح التطبيق بعد إغلاقه.
+  @override
   Future<Map<String, dynamic>?> getInitialNotificationData() async {
     if (!_initialized || !_isSupportedPlatform) return null;
 
