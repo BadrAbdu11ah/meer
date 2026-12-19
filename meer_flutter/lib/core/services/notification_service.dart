@@ -29,7 +29,19 @@ abstract class NotificationRegistrar {
   Future<void> refreshRegistrationIfPermitted();
 }
 
-class NotificationService implements NotificationRegistrar {
+/// The subset of [NotificationService] used by
+/// `NotificationNavigationService`, extracted so notification navigation
+/// can be tested with fakes.
+abstract class NotificationTapSource {
+  /// يستقبل بيانات الإشعار عند الضغط عليه.
+  Stream<Map<String, dynamic>> get onNotificationOpened;
+
+  /// قراءة بيانات الإشعار الذي فتح التطبيق بعد إغلاقه.
+  Future<Map<String, dynamic>?> getInitialNotificationData();
+}
+
+class NotificationService
+    implements NotificationRegistrar, NotificationTapSource {
   NotificationService({
     FirebaseMessaging? messaging,
     FlutterLocalNotificationsPlugin? localNotifications,
@@ -85,6 +97,7 @@ class NotificationService implements NotificationRegistrar {
       _installationIdsController.stream;
 
   /// يستقبل بيانات الإشعار عند الضغط عليه.
+  @override
   Stream<Map<String, dynamic>> get onNotificationOpened =>
       _notificationOpenedController.stream;
 
@@ -365,6 +378,7 @@ class NotificationService implements NotificationRegistrar {
   }
 
   /// قراءة بيانات الإشعار الذي فتح التطبيق بعد إغلاقه.
+  @override
   Future<Map<String, dynamic>?> getInitialNotificationData() async {
     if (!_initialized || !_isSupportedPlatform) return null;
 
