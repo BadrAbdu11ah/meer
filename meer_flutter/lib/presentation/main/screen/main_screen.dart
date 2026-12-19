@@ -18,6 +18,7 @@ import 'package:meer_flutter/presentation/favorites/screen/favorites_screen.dart
 import 'package:meer_flutter/presentation/home/bloc/home_bloc.dart';
 import 'package:meer_flutter/presentation/home/screen/home_screen.dart';
 import 'package:meer_flutter/presentation/main/bloc/main_bloc.dart';
+import 'package:meer_flutter/presentation/main/logic/select_main_tab.dart';
 import 'package:meer_flutter/presentation/main/view/main_bottom_app_bar.dart';
 
 class MainScreen extends StatefulWidget {
@@ -52,9 +53,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         widget.initialPage ?? (widget.initialOrderId != null ? 2 : null);
 
     if (pageToOpen != null) {
-      context.read<MainBloc>().add(
-        MainEvent.pageChanged(pageToOpen),
-      );
+      selectMainTab(context, page: pageToOpen);
     }
 
     context.read<CartBloc>().add(
@@ -88,6 +87,12 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     if (context.read<MainBloc>().state.currentPage != 2) return;
 
     _customerOrdersBloc?.add(const CustomerOrdersEvent.resumed());
+  }
+
+  /// يفتح تبويب الرئيسية من خارج شريط التنقل السفلي،
+  /// مع نفس سلوك شريط التنقل: تحديث منتجات الرئيسية ثم التبديل للصفحة 0.
+  void _handleExploreProducts() {
+    selectMainTab(context, page: 0, homeBloc: _homeBloc);
   }
 
   void _handleBackPressed(bool didPop) {
@@ -151,6 +156,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           },
           child: CustomerOrdersScreen(
             initialOrderId: widget.initialOrderId,
+            onExploreProducts: _handleExploreProducts,
           ),
         );
 
@@ -266,17 +272,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             bottomNavigationBar: MainBottomAppBar(
               currentPage: state.currentPage,
               onTap: (index) {
-                final mainBloc = context.read<MainBloc>();
-
-                if (index == 0 && mainBloc.state.currentPage != 0) {
-                  _homeBloc?.add(
-                    const HomeProductsRequested(),
-                  );
-                }
-
-                mainBloc.add(
-                  MainEvent.pageChanged(index),
-                );
+                selectMainTab(context, page: index, homeBloc: _homeBloc);
               },
             ),
             body: IndexedStack(

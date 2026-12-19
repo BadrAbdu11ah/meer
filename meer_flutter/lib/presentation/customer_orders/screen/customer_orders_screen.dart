@@ -9,9 +9,11 @@ class CustomerOrdersScreen extends StatelessWidget {
   const CustomerOrdersScreen({
     super.key,
     this.initialOrderId,
+    this.onExploreProducts,
   });
 
   final int? initialOrderId;
+  final VoidCallback? onExploreProducts;
 
   Future<void> _refreshOrders(BuildContext context) async {
     final bloc = context.read<CustomerOrdersBloc>();
@@ -113,6 +115,7 @@ class CustomerOrdersScreen extends StatelessWidget {
                       orders: orders,
                       targetOrderId: initialOrderId,
                       onRefreshRequested: () => _refreshOrders(context),
+                      onExploreProducts: onExploreProducts,
                     );
                   },
                   error: (message) => Center(

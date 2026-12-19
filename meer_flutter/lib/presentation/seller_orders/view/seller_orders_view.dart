@@ -3,6 +3,7 @@ import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/core/constant/app_route.dart';
 import 'package:meer_flutter/core/routes/order_details_route_arguments.dart';
 import 'package:meer_flutter/presentation/seller_orders/view/widgets/seller_order_card.dart';
+import 'package:meer_flutter/presentation/seller_orders/view/widgets/seller_order_empty.dart';
 
 class SellerOrdersView extends StatelessWidget {
   const SellerOrdersView({
@@ -27,31 +28,7 @@ class SellerOrdersView extends StatelessWidget {
         children: const [
           SizedBox(
             height: 350,
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.receipt_long_outlined,
-                    size: 64,
-                    color: Colors.grey,
-                  ),
-                  SizedBox(height: 16),
-                  Text(
-                    'لا توجد طلبات واردة حاليًا.',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'ستظهر طلبات عملائك هنا عند استلام طلب جديد.',
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
+            child: SellerOrderEmpty(),
           ),
         ],
       );
