@@ -96,6 +96,9 @@ Future<void> initGetIt() async {
       notificationService: sl<NotificationService>(),
       notificationRepository: sl<NotificationRepository>(),
       preferences: AppService().sharedPreferences,
+      isAuthenticated: () => client.auth.isAuthenticated,
+      authInfoListenable: client.auth.authInfoListenable,
+      authenticatedUserId: () => client.auth.authInfo?.authUserId.toString(),
     ),
     dispose: (service) => service.dispose(),
   );
