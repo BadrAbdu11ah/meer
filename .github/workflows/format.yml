@@ -23,3 +23,7 @@ jobs:
       - name: Check formatting
         working-directory: meer_server
         run: dart format --set-exit-if-changed .
+
+      - name: Check Flutter app formatting
+        working-directory: meer_flutter
+        run: dart format --set-exit-if-changed .
