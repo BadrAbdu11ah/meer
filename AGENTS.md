@@ -1,56 +1,125 @@
-# Flutter & Serverpod project
+# Meer — agent guide
 
-This project is a Flutter app (frontend) backed by a Serverpod server (backend). Always build the app's backend with Serverpod.
-Build for multiple users, use Serverpod's built-in authentication, which is already set up in `lib/server.dart`.
+Meer is a Flutter app (`meer_flutter/`) backed by a Serverpod 4.0.4 server
+(`meer_server/`), with the generated client in `meer_client/`. The root
+`pubspec.yaml` defines a Dart workspace containing all three packages — run
+`flutter pub get` once from the repo root.
 
-The user starts the server and Flutter app with `serverpod start`. There is no need to check if the server is running: make the changes and call the `serverpod` MCP tools as needed. If the server is not running, an informative error message will be received from the MCP server. Then STOP and ask the user to start it. NEVER start the server yourself. The Flutter app is started along with it, or can be launched from the MCP tool `spawn_flutter_app`.
+For full setup, commands, and feature documentation see
+[`README.md`](README.md), plus the package READMEs.
 
-While running, `serverpod start` watches for file changes to run incremental code generation and hot reload both the server and the Flutter app.
+## Architecture
 
-Calling `serverpod generate` directly is not needed, but might be useful to troubleshoot when an incremental generation fails.
+- `meer_flutter/lib/` is feature-oriented: `presentation/<feature>/` holds
+  BLoC state management (`bloc/`), logic/helpers (`logic/`), and UI
+  (`screen/`, `view/`). `repository/` wraps endpoint calls and returns
+  `Either<Failure, T>` (fpdart). `core/` holds routing, DI (GetIt), services,
+  and constants. Freezed is used for models/state.
+- `meer_server/lib/src/` has `endpoints/` (RPC), `services/` (business
+  logic), `model/*.spy.yaml` (protocol), `future_calls/`, `generated/`.
+- `meer_client/` is fully generated — never edit it.
 
-ALWAYS use the MCP server instead of the command line. Use the MCP server to:
+## Generated code and migrations
 
-- `create_migration` and `apply_migrations` for database (after you change data models).
-- `create_repair_migration` if the database has drifted out of sync with the migrations.
-- `tail_server_logs` to read logs from the server.
-- `tail_flutter_logs` to read the raw stdout/stderr of the Flutter app.
-- `hot_reload` / `hot_restart` to reload or restart the server and the Flutter app. ALWAYS call `hot_restart` after doing changes in the Flutter app that may not work with normal hot reload (which is automatically applied).
-- `spawn_flutter_app` to start a Flutter app declared under `serverpod: flutter_apps:` in the server `pubspec.yaml`.
-- `get_flutter_app_dtd` (Dart tooling daemon) for connecting to the app through the `dart` MCP.
+- NEVER edit `meer_server/lib/src/generated/` or `meer_client/`. Change
+  `.spy.yaml` models, endpoints, or `lib/server.dart`, then regenerate.
+- The only hand-editable generated artifact is a migration's `migration.sql`
+  (only to avoid data loss); keep its end schema identical to
+  `definition.sql`. Prefer the MCP migration tools or CLI:
+  `serverpod create-migration` (`--force` for destructive changes), applied
+  automatically by `serverpod start`.
 
-NEVER edit generated code. The server's `lib/src/generated/` directory and the whole `meer_client` package are rewritten by the code generator. Change the `.spy.yaml` models, the endpoints, or `lib/server.dart` instead.
+## Server lifecycle
 
-Migrations are a narrow exception: the `migration.sql` of a generated migration MAY be edited by hand when the generated SQL would lose data — to add a data transformation, or to reach a destructive change through non-destructive steps. Never touch the other files in the migration directory, and keep the schema the SQL ends up with identical to `definition.sql` — new databases are created from that file and never run `migration.sql`.
+The user starts everything with `serverpod start` from the repo root. It
+finds `meer_server`, runs generation, hot reloads server and Flutter app,
+applies pending migrations, and launches the companion app declared in
+`meer_server/pubspec.yaml` → `serverpod: flutter_apps:` (`meer`,
+`auto_launch: true`, target `lib/driver.dart`). Press `Q` to stop.
 
-Only when the server cannot be started at all, fall back to the CLI in the server package:
+If the `serverpod` MCP server is available, prefer its tools over the CLI:
+`create_migration`/`apply_migrations`/`create_repair_migration`,
+`tail_server_logs`, `tail_flutter_logs`, `hot_reload`/`hot_restart`
+(always hot-restart after Flutter changes that hot reload can't handle),
+`spawn_flutter_app`, `get_flutter_app_dtd` (feed to the `dart` MCP for
+`flutter_driver`). If MCP tools are unavailable or error because nothing is
+running, use the CLI equivalents — do not stop just because MCP is missing.
 
-- `serverpod generate` to regenerate the client and the generated server code.
-- `serverpod create-migration` after changing a model with a `table` (add `--force` for destructive changes). It only writes the migration; `serverpod start` applies pending migrations when it boots the server.
+CLI fallback (run in `meer_server/`): `serverpod generate`,
+`serverpod create-migration`. `serverpod generate` from the repo root also
+works because the CLI locates the server package.
 
-Tests need no Docker. `config/test.yaml` sets `database.dataPath`, so Serverpod starts and manages the test database (an embedded PostgreSQL) itself, and the project's `docker-compose.yaml` is not used for it. Just run `dart test` in the server package.
+Tests need no Docker: `config/test.yaml` sets `database.dataPath`, so
+Serverpod runs an embedded PostgreSQL for tests.
 
-Checklist after doing changes, in this order:
+## Chat and order streams
 
-- `dart analyze` (CLI)
-- `dart format` (CLI)
-- `create_migration` and `apply_migrations` (MCP - only if necessary)
-- Do `serverpod` MCP `hot_restart` if required (hot reload is done automatically). Will also hot restart Flutter app
-- Run tests, if applicable (`dart test` in the server package)
-- Check `serverpod` MCP `tail_server_logs` and `tail_flutter_logs` for any issues.
+- Chat is order-based: each `OrderInfo` has one `OrderConversation`; messages
+  live in `ChatMessage`. The server creates the conversation in the same
+  transaction as the order.
+- `ChatEndpoint` (`requireLogin`) authorizes against the order's customer
+  and seller. It provides conversation list/detail, paginated messages,
+  `getMessagesAfter`, `sendMessage`, `markMessagesAsRead`, and
+  `watchConversation` — a `Stream<ChatStreamEvent>` emitting `message` and
+  `closed` events.
+- Completed orders get a `closeAt` 24 hours out plus a
+  `ConversationClosureFutureCall`; cancel/reject close immediately in the
+  status transaction. A recurring sweep FutureCall recovers missed closures.
+- `OrderEndpoint.watchMyOrderUpdates` streams `OrderStreamEvent`s
+  (`created`, `status_changed`, …) for real-time order updates.
+- The Flutter chat UI exists under `presentation/chat/` and
+  `presentation/conversation/` and consumes these streams.
 
-If the user asks you to test the app:
+## Notifications and background work
 
-1. Use `get_flutter_app_dtd` (`serverpod` MCP) to get the Flutter app's DTD
-2. Pass the DTD to `connect_dart_tooling_daemon` (`dart` MCP) to connect to the app
-3. Use `flutter_driver` (`dart` MCP) to navigate through the app
+- FCM via `firebase_messaging`; the app registers device installations
+  through `NotificationEndpoint` (`registerInstallation` /
+  `unregisterInstallation`).
+- Outbound notifications are written to the `notification_outbox` table and
+  dispatched by the recurring `NotificationOutboxFutureCall` (scheduled in
+  `lib/server.dart` after `pod.start()`, guarded by an advisory lock).
+- Conversation closure uses `ConversationClosureFutureCall` (per-conversation
+  `callAtTime` plus a recurring sweep). Both only run when
+  `futureCall.enabled` is set in config.
 
-The app is launched from `meer_flutter/lib/driver.dart`, which starts the Flutter driver extension with text entry emulation turned off so the app stays usable by hand. To let the driver type, set `enableTextEntryEmulation: true` there and `hot_restart` the app.
+## Command reference
 
-## Meer chat architecture
+From repo root unless noted:
 
-Chat is order-based: each `OrderInfo` has exactly one `OrderConversation`, and messages are stored in `ChatMessage`.
+| Task | Command |
+| --- | --- |
+| Install deps | `flutter pub get` |
+| Start server + app | `serverpod start` (stop with `Q`) |
+| Generate code | `cd meer_server; serverpod generate` |
+| Server tests | `cd meer_server; dart test` |
+| Flutter tests | `cd meer_flutter; flutter test --no-pub` |
+| Server analyze | `cd meer_server; dart analyze --fatal-infos` |
+| Flutter analyze | `cd meer_flutter; flutter analyze --no-pub` |
+| Format check | `dart format --set-exit-if-changed .` in each package |
+| Android debug APK | `cd meer_flutter; flutter build apk --debug` |
 
-The server creates an open conversation in the same transaction as the order and its items. Completed orders receive a 24-hour `closeAt` deadline and a dedicated `ConversationClosureFutureCall`; cancellation and rejection close the conversation immediately in the order-status transaction.
+## Working rules
 
-`ChatEndpoint` requires authentication and authorizes access against the order's customer and seller. It provides conversation listing, single-conversation lookup, paginated messages, sending, and marking unread messages as read. The first phase does not include Flutter chat UI or real-time Streams.
+- Keep changes narrowly scoped; no unrelated refactors. Don't change backend
+  behavior for a Flutter-only task (and vice versa).
+- Preserve the BLoC + repository + `Either<Failure, T>` conventions; don't
+  claim Clean Architecture everywhere.
+- Only create migrations when the schema actually changes.
+- After changes: run `dart analyze`/`flutter analyze` for affected packages,
+  format changed files, run relevant tests, and check
+  `tail_server_logs`/`tail_flutter_logs` when the server is running.
+  `git diff --check` before committing; review the final diff for unrelated
+  changes. Never claim tests pass or a feature works without running them.
+- If asked to test the app via automation: `get_flutter_app_dtd` (serverpod
+  MCP) → `connect_dart_tooling_daemon` (dart MCP) → `flutter_driver`. The app
+  entrypoint `meer_flutter/lib/driver.dart` has text-entry emulation off;
+  enable it only when the driver needs to type.
+
+## Security
+
+- NEVER commit `meer_server/config/passwords.yaml`,
+  `config/firebase_service_account_key.json`, `google_client_secret.json`,
+  signing keys, or any tokens/secrets — in code, docs, logs, or PRs.
+- Secrets come from `passwords.yaml` locally or `SERVERPOD_PASSWORD_*`
+  values on Serverpod Cloud (`scloud password set`).
+- Never disable auth or authorization to make tests pass.
