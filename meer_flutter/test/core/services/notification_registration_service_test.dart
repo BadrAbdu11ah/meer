@@ -1,0 +1,405 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meer_flutter/core/services/notification_registration_service.dart';
+import 'package:meer_flutter/core/services/notification_service.dart';
+import 'package:meer_flutter/repository/notification_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  const enabledKey = 'notifications_enabled';
+  const registeredIdKey = 'registered_notification_installation_id';
+
+  late _FakeAuthState auth;
+  late _FakeNotificationService notificationService;
+  late _FakeNotificationRepository repository;
+  late SharedPreferences preferences;
+  late NotificationRegistrationService service;
+
+  /// يتيح لطابور المزامنة غير المتزامن إكمال دورته.
+  Future<void> flush() async {
+    for (var i = 0; i < 10; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+  }
+
+  /// ينشئ الخدمة مع قيم SharedPreferences مبدئية محددة.
+  Future<void> startService([
+    Map<String, Object> initialValues = const {},
+  ]) async {
+    SharedPreferences.setMockInitialValues(initialValues);
+    preferences = await SharedPreferences.getInstance();
+
+    service = NotificationRegistrationService(
+      notificationService: notificationService,
+      notificationRepository: repository,
+      preferences: preferences,
+      isAuthenticated: () => auth.isAuthenticated,
+      authInfoListenable: auth,
+    );
+
+    await service.initialize();
+  }
+
+  setUp(() {
+    auth = _FakeAuthState();
+    notificationService = _FakeNotificationService();
+    repository = _FakeNotificationRepository();
+  });
+
+  tearDown(() async {
+    await service.dispose();
+    await notificationService.dispose();
+    auth.dispose();
+  });
+
+  group('registration after login', () {
+    test(
+      'registers the device when permission was already granted',
+      () async {
+        await startService();
+
+        notificationService
+          ..permissionGranted = true
+          ..latestInstallationId = 'fid-1';
+
+        await service.handleAfterLogin();
+        await flush();
+
+        expect(
+          repository.calls,
+          contains('register:fid-1:android'),
+        );
+        expect(preferences.getString(registeredIdKey), 'fid-1');
+        expect(preferences.getBool(enabledKey), isTrue);
+      },
+    );
+
+    test(
+      'requests permission and registers when it was not granted before',
+      () async {
+        await startService();
+
+        notificationService
+          ..permissionGranted = false
+          ..registrationIdToReturn = 'fid-new';
+
+        final enabled = await service.enableNotifications();
+        await flush();
+
+        expect(enabled, isTrue);
+        expect(notificationService.registerCalls, 1);
+        expect(
+          repository.calls,
+          contains('register:fid-new:android'),
+        );
+        expect(preferences.getString(registeredIdKey), 'fid-new');
+        expect(preferences.getBool(enabledKey), isTrue);
+      },
+    );
+
+    test('returns false when the user denies permission', () async {
+      await startService();
+
+      notificationService
+        ..permissionGranted = false
+        ..registrationIdToReturn = null;
+
+      final enabled = await service.enableNotifications();
+
+      expect(enabled, isFalse);
+      expect(repository.calls, isEmpty);
+      expect(preferences.getBool(enabledKey), isNot(isTrue));
+    });
+
+    test('does not request permission while signed out', () async {
+      auth.isAuthenticated = false;
+      await startService();
+
+      notificationService.permissionGranted = false;
+
+      final enabled = await service.enableNotifications();
+
+      expect(enabled, isFalse);
+      expect(notificationService.registerCalls, 0);
+      expect(repository.calls, isEmpty);
+    });
+  });
+
+  group('FID changes and session restore', () {
+    test(
+      'registers the new installation before removing the previous one',
+      () async {
+        notificationService.registrationIdToEmitOnRefresh = 'fid-new';
+
+        await startService({
+          enabledKey: true,
+          registeredIdKey: 'fid-old',
+        });
+        await flush();
+
+        final registerIndex = repository.calls.indexOf(
+          'register:fid-new:android',
+        );
+        final unregisterIndex = repository.calls.indexOf(
+          'unregister:fid-old',
+        );
+
+        expect(registerIndex, isNonNegative);
+        expect(unregisterIndex, isNonNegative);
+        expect(registerIndex, lessThan(unregisterIndex));
+        expect(preferences.getString(registeredIdKey), 'fid-new');
+      },
+    );
+
+    test(
+      'syncs the latest known installation for a restored session',
+      () async {
+        notificationService.latestInstallationId = 'fid-restored';
+
+        await startService({enabledKey: true});
+        await flush();
+
+        expect(
+          repository.calls,
+          contains('register:fid-restored:android'),
+        );
+      },
+    );
+
+    test('does not sync while signed out', () async {
+      auth.isAuthenticated = false;
+      notificationService.latestInstallationId = 'fid-1';
+
+      await startService({enabledKey: true});
+      await flush();
+
+      expect(repository.calls, isEmpty);
+    });
+  });
+
+  group('sign out', () {
+    Future<void> enableAndSync() async {
+      notificationService
+        ..permissionGranted = true
+        ..latestInstallationId = 'fid-1';
+
+      await service.handleAfterLogin();
+      await flush();
+      expect(repository.calls, isNotEmpty);
+    }
+
+    test(
+      'unregisters the device and clears the stored id',
+      () async {
+        await startService();
+        await enableAndSync();
+
+        await service.unregisterCurrentInstallation();
+
+        expect(repository.calls, contains('unregister:fid-1'));
+        expect(preferences.getString(registeredIdKey), isNull);
+      },
+    );
+
+    test(
+      'unregisters both stored and latest ids when they differ',
+      () async {
+        await startService();
+        await enableAndSync();
+
+        // محاكاة فشل مزامنة حدّث المعرّف دون تحديث القيمة المخزنة.
+        await preferences.setString(registeredIdKey, 'fid-stored');
+        notificationService.latestInstallationId = 'fid-latest';
+
+        await service.unregisterCurrentInstallation();
+
+        expect(repository.calls, contains('unregister:fid-stored'));
+        expect(repository.calls, contains('unregister:fid-latest'));
+        expect(preferences.getString(registeredIdKey), isNull);
+      },
+    );
+
+    test(
+      'keeps the association and resumes sync when unregistration fails',
+      () async {
+        await startService();
+        await enableAndSync();
+
+        repository.unregisterError = StateError('offline');
+
+        await expectLater(
+          service.unregisterCurrentInstallation(),
+          throwsA(isA<StateError>()),
+        );
+
+        // تبقى القيمة المخزنة وإعادة المزامنة ممكنة بعد فشل الخروج.
+        expect(preferences.getString(registeredIdKey), 'fid-1');
+
+        repository
+          ..unregisterError = null
+          ..calls.clear()
+          ..registeredIds.clear();
+
+        service.resumeAfterSignOutFailure();
+        await flush();
+
+        expect(
+          repository.calls,
+          contains('register:fid-1:android'),
+        );
+      },
+    );
+  });
+
+  group('failure handling and serialization', () {
+    test(
+      'does not store the id when server registration fails, and retries',
+      () async {
+        notificationService.latestInstallationId = 'fid-1';
+        repository.registerError = StateError('server error');
+
+        await startService({enabledKey: true});
+        await flush();
+
+        expect(preferences.getString(registeredIdKey), isNull);
+
+        // إعادة إصدار نفس الحدث تعيد محاولة المزامنة.
+        repository.registerError = null;
+        notificationService.emitInstallationId('fid-1');
+        await flush();
+
+        expect(
+          repository.calls,
+          contains('register:fid-1:android'),
+        );
+        expect(preferences.getString(registeredIdKey), 'fid-1');
+      },
+    );
+
+    test(
+      'serializes overlapping sync requests instead of interleaving them',
+      () async {
+        repository.useRegisterGate = true;
+
+        await startService({enabledKey: true});
+
+        notificationService.emitInstallationId('fid-a');
+        await flush();
+
+        // المزامنة الأولى بدأت وما زالت تنتظر الخادم.
+        expect(repository.registeredIds, ['fid-a']);
+
+        notificationService.emitInstallationId('fid-b');
+        await flush();
+
+        // لم تبدأ مزامنة ثانية قبل اكتمال الأولى.
+        expect(repository.registeredIds, ['fid-a']);
+
+        // إكمال الأولى يسمح للثانية أن تبدأ.
+        repository.completeNextRegister();
+        await flush();
+
+        expect(repository.registeredIds, ['fid-a', 'fid-b']);
+
+        repository.completeNextRegister();
+        await flush();
+
+        expect(preferences.getString(registeredIdKey), 'fid-b');
+      },
+    );
+  });
+}
+
+class _FakeAuthState extends ChangeNotifier {
+  bool isAuthenticated = true;
+}
+
+class _FakeNotificationService implements NotificationRegistrar {
+  @override
+  String? latestInstallationId;
+
+  @override
+  String? supportedPlatform = 'android';
+  bool permissionGranted = true;
+  String? registrationIdToReturn;
+  String? registrationIdToEmitOnRefresh;
+  int registerCalls = 0;
+
+  final _installationIdsController = StreamController<String>.broadcast();
+
+  @override
+  Stream<String> get onInstallationIdRegistered =>
+      _installationIdsController.stream;
+
+  @override
+  Future<bool> hasNotificationPermission() async => permissionGranted;
+
+  @override
+  Future<String?> requestPermissionAndRegister() async {
+    registerCalls++;
+    permissionGranted = true;
+
+    final id = registrationIdToReturn;
+    if (id != null) {
+      emitInstallationId(id);
+    }
+    return id;
+  }
+
+  @override
+  Future<void> refreshRegistrationIfPermitted() async {
+    final id = registrationIdToEmitOnRefresh;
+    if (id != null) emitInstallationId(id);
+  }
+
+  void emitInstallationId(String installationId) {
+    latestInstallationId = installationId;
+    _installationIdsController.add(installationId);
+  }
+
+  Future<void> dispose() => _installationIdsController.close();
+}
+
+class _FakeNotificationRepository extends NotificationRepository {
+  final List<String> calls = [];
+  final List<String> registeredIds = [];
+
+  Object? registerError;
+  Object? unregisterError;
+  bool useRegisterGate = false;
+
+  final List<Completer<void>> _registerGates = [];
+
+  @override
+  Future<void> registerInstallation({
+    required String installationId,
+    required String platform,
+  }) async {
+    calls.add('register:$installationId:$platform');
+    registeredIds.add(installationId);
+
+    if (registerError != null) throw registerError!;
+
+    if (useRegisterGate) {
+      final gate = Completer<void>();
+      _registerGates.add(gate);
+      await gate.future;
+    }
+  }
+
+  void completeNextRegister() {
+    if (_registerGates.isEmpty) {
+      throw StateError('No pending register call.');
+    }
+    _registerGates.removeAt(0).complete();
+  }
+
+  @override
+  Future<void> unregisterInstallation(String installationId) async {
+    calls.add('unregister:$installationId');
+
+    if (unregisterError != null) throw unregisterError!;
+  }
+}
