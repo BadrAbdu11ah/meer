@@ -40,6 +40,14 @@ class NotificationRegistrationService {
   bool _disposed = false;
   bool _signingOut = false;
 
+  /// الحساب الذي بدأت عملية تسجيل خروجه، لتمييز انتقالات
+  /// المصادقة الحقيقية عن تحديثات الجلسة أثناء تسجيل الخروج.
+  String? _signingOutUserId;
+
+  /// يصبح true عند رصد حالة خروج، لتمييز إعادة تسجيل الدخول
+  /// اللاحقة عن تحديثات الجلسة أثناء تسجيل الخروج.
+  bool _authSessionEnded = false;
+
   /// مفتاح آخر مزامنة ناجحة (معرّف الحساب + معرّف التثبيت)،
   /// لتجنب المزامنة المكررة مع بقاء المزامنة ممكنة عند تغيّر الحساب.
   String? _lastSyncedKey;
@@ -143,10 +151,30 @@ class NotificationRegistrationService {
   void _handleAuthChanged() {
     if (_disposed) return;
 
-    if (_isAuthenticated()) {
-      _signingOut = false;
-      unawaited(_refreshForCurrentSession());
+    final userId = _authenticatedUserId();
+
+    if (!_isAuthenticated() || userId == null) {
+      // تسجيل انتقال الخروج حتى نميز إعادة الدخول اللاحقة عن
+      // تحديثات الجلسة أثناء تسجيل الخروج.
+      _authSessionEnded = true;
+      return;
     }
+
+    if (_signingOut) {
+      // لا نلغي تسجيل الخروج إلا عند انتقال مصادقة حقيقي: حساب
+      // مختلف أو خروج فعلي تبعه دخول جديد (حتى لو كان نفس الحساب).
+      final isNewLogin = userId != _signingOutUserId || _authSessionEnded;
+
+      if (!isNewLogin) return;
+
+      _signingOut = false;
+      _signingOutUserId = null;
+      _authSessionEnded = false;
+    } else {
+      _authSessionEnded = false;
+    }
+
+    unawaited(_refreshForCurrentSession());
   }
 
   /// تحديث التسجيل بعد استعادة الجلسة أو تسجيل الدخول.
@@ -312,14 +340,13 @@ class NotificationRegistrationService {
 
     final enabled = await completer.future;
 
-    _signingOut = false;
-
     return enabled;
   }
 
   /// حذف ارتباط الجهاز قبل تسجيل خروج المستخدم.
   Future<void> unregisterCurrentInstallation() async {
     _signingOut = true;
+    _signingOutUserId = _authenticatedUserId();
 
     // انتظار عمليات المزامنة التي بدأت قبل تسجيل الخروج.
     await _syncQueue;
@@ -361,6 +388,8 @@ class NotificationRegistrationService {
   /// إعادة المزامنة إذا فشل تسجيل الخروج وبقي المستخدم مسجلًا.
   void resumeAfterSignOutFailure() {
     _signingOut = false;
+    _signingOutUserId = null;
+    _authSessionEnded = false;
     _lastSyncedKey = null;
 
     if (!_notificationsEnabled || !_isAuthenticated()) {

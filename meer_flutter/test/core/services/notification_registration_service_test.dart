@@ -291,6 +291,68 @@ void main() {
     );
 
     test(
+      'keeps the sign-out guard until a real auth transition',
+      () async {
+        repository.useUnregisterGate = true;
+        notificationService
+          ..latestInstallationId = 'fid-1'
+          ..pendingRegistration = Completer<String?>();
+
+        await startService({enabledKey: true});
+        await flush();
+
+        // المزامنة الأولية سجلت الجهاز.
+        expect(repository.registeredIds, ['fid-1']);
+
+        // تفعيل الإشعارات معلّق على إذن النظام، وتسجيل الخروج
+        // معلّق على استجابة الخادم.
+        final enable = service.enableNotifications();
+        await flush();
+
+        final signOut = service.unregisterCurrentInstallation();
+        await flush();
+
+        // إشعار مصادقة لنفس الحساب أثناء تسجيل الخروج (مثل تحديث
+        // الجلسة) يجب ألا يلغي الحارس أو يسبب مزامنة جديدة.
+        auth.notifyListeners();
+        notificationService.emitInstallationId('fid-1');
+        await flush();
+
+        expect(repository.registeredIds, hasLength(1));
+
+        // إكمال تسجيل الخروج مع بقاء نفس الحساب مسجلًا لا يرفع
+        // الحارس قبل انتقال مصادقة حقيقي.
+        repository.completeNextUnregister();
+        await signOut;
+
+        auth.notifyListeners();
+        await flush();
+
+        expect(repository.registeredIds, hasLength(1));
+
+        // اكتمال طلب الإذن بعد بدء تسجيل الخروج يفشل بدون تسجيل.
+        notificationService.pendingRegistration!.complete('fid-1');
+        expect(await enable, isFalse);
+        await flush();
+
+        expect(repository.registeredIds, hasLength(1));
+
+        // خروج فعلي متبوع بدخول جديد (نفس الحساب ونفس Mعرّف
+        // التثبيت) هو انتقال مصادقة حقيقي يسمح بإعادة التسجيل.
+        auth.isAuthenticated = false;
+        auth.notifyListeners();
+        await flush();
+
+        auth.isAuthenticated = true;
+        auth.notifyListeners();
+        await flush();
+
+        expect(repository.registeredIds, hasLength(2));
+        expect(repository.registeredIds.last, 'fid-1');
+      },
+    );
+
+    test(
       'keeps the association and resumes sync when unregistration fails',
       () async {
         await startService();
@@ -395,6 +457,7 @@ class _FakeNotificationService implements NotificationRegistrar {
   bool permissionGranted = true;
   String? registrationIdToReturn;
   String? registrationIdToEmitOnRefresh;
+  Completer<String?>? pendingRegistration;
   int registerCalls = 0;
 
   final _installationIdsController = StreamController<String>.broadcast();
@@ -410,6 +473,13 @@ class _FakeNotificationService implements NotificationRegistrar {
   Future<String?> requestPermissionAndRegister() async {
     registerCalls++;
     permissionGranted = true;
+
+    final pending = pendingRegistration;
+    if (pending != null) {
+      final id = await pending.future;
+      if (id != null) latestInstallationId = id;
+      return id;
+    }
 
     final id = registrationIdToReturn;
     if (id != null) {
@@ -439,8 +509,10 @@ class _FakeNotificationRepository extends NotificationRepository {
   Object? registerError;
   Object? unregisterError;
   bool useRegisterGate = false;
+  bool useUnregisterGate = false;
 
   final List<Completer<void>> _registerGates = [];
+  final List<Completer<void>> _unregisterGates = [];
 
   @override
   Future<void> registerInstallation({
@@ -471,5 +543,18 @@ class _FakeNotificationRepository extends NotificationRepository {
     calls.add('unregister:$installationId');
 
     if (unregisterError != null) throw unregisterError!;
+
+    if (useUnregisterGate) {
+      final gate = Completer<void>();
+      _unregisterGates.add(gate);
+      await gate.future;
+    }
+  }
+
+  void completeNextUnregister() {
+    if (_unregisterGates.isEmpty) {
+      throw StateError('No pending unregister call.');
+    }
+    _unregisterGates.removeAt(0).complete();
   }
 }
