@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:meer_flutter/core/constant/app_route.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:meer_flutter/presentation/main/bloc/main_bloc.dart';
 
 class CustomerOrderEmpty extends StatelessWidget {
   const CustomerOrderEmpty({super.key});
@@ -47,7 +48,10 @@ class CustomerOrderEmpty extends StatelessWidget {
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: () {
-                Navigator.of(context).pushNamed(AppRoute.homeScreen);
+                // Home is tab 0 of MainScreen, not a named route.
+                context.read<MainBloc>().add(
+                  const MainEvent.pageChanged(0),
+                );
               },
               icon: const Icon(Icons.storefront_outlined),
               label: const Text('استكشف المنتجات'),
