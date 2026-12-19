@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/presentation/shared/orders/order_list_refresh_coordinator.dart';
 import 'package:meer_flutter/presentation/shared/orders/order_updates_subscription.dart';
 import 'package:meer_flutter/repository/order_repository.dart';
 
@@ -33,10 +34,10 @@ class CustomerOrdersBloc
   final OrderRepository _orderRepository;
   late final OrderUpdatesSubscription _updatesSubscription;
 
-  int _loadGeneration = 0;
   bool _isActive = false;
-  bool _isFetchInProgress = false;
-  bool _pendingStreamRefresh = false;
+
+  final OrderListRefreshCoordinator _refreshCoordinator =
+      OrderListRefreshCoordinator();
 
   void _handleStreamOrderUpdate(Map<int, OrderStreamEvent> _) {
     if (isClosed || !_isActive) return;
@@ -60,7 +61,7 @@ class CustomerOrdersBloc
       _updatesSubscription.start();
     }
 
-    if (_isFetchInProgress && _currentOrders() != null) {
+    if (_refreshCoordinator.isFetchInProgress && _currentOrders() != null) {
       return;
     }
 
@@ -78,8 +79,8 @@ class CustomerOrdersBloc
 
     if (emit.isDone || !_isActive) return;
 
-    if (_isFetchInProgress) {
-      _pendingStreamRefresh = true;
+    if (_refreshCoordinator.isFetchInProgress) {
+      _refreshCoordinator.deferStreamRefresh();
       return;
     }
 
@@ -91,7 +92,7 @@ class CustomerOrdersBloc
     Emitter<CustomerOrdersState> emit,
   ) async {
     _isActive = false;
-    _pendingStreamRefresh = false;
+    _refreshCoordinator.clearPendingStreamRefresh();
     await _updatesSubscription.stop();
   }
 
@@ -102,8 +103,8 @@ class CustomerOrdersBloc
     if (!_isActive) return;
     await _updatesSubscription.reconnect();
     if (emit.isDone || !_isActive) return;
-    if (_isFetchInProgress) {
-      _pendingStreamRefresh = true;
+    if (_refreshCoordinator.isFetchInProgress) {
+      _refreshCoordinator.deferStreamRefresh();
       return;
     }
     await _loadOrders(emit, showLoading: false);
@@ -114,8 +115,8 @@ class CustomerOrdersBloc
     Emitter<CustomerOrdersState> emit,
   ) async {
     if (!_isActive) return;
-    if (_isFetchInProgress) {
-      _pendingStreamRefresh = true;
+    if (_refreshCoordinator.isFetchInProgress) {
+      _refreshCoordinator.deferStreamRefresh();
       return;
     }
     await _loadOrders(emit, showLoading: false);
@@ -127,8 +128,7 @@ class CustomerOrdersBloc
   }) async {
     final previousOrders = _currentOrders();
     final preserveExisting = !showLoading && previousOrders != null;
-    final requestGeneration = ++_loadGeneration;
-    _isFetchInProgress = true;
+    final requestGeneration = _refreshCoordinator.startFetch();
 
     if (preserveExisting) {
       emit(
@@ -144,7 +144,8 @@ class CustomerOrdersBloc
 
     try {
       final result = await _orderRepository.getMyCustomerOrders();
-      if (emit.isDone || requestGeneration != _loadGeneration) {
+      if (emit.isDone ||
+          !_refreshCoordinator.isCurrentGeneration(requestGeneration)) {
         return;
       }
 
@@ -175,12 +176,10 @@ class CustomerOrdersBloc
         },
       );
     } finally {
-      if (requestGeneration == _loadGeneration) {
-        _isFetchInProgress = false;
-        if (_pendingStreamRefresh && _isActive && !emit.isDone) {
-          _pendingStreamRefresh = false;
-          add(const CustomerOrdersEvent.streamRefreshRequested());
-        }
+      final shouldRefresh = _refreshCoordinator.finishFetch(requestGeneration);
+
+      if (shouldRefresh && _isActive && !emit.isDone) {
+        add(const CustomerOrdersEvent.streamRefreshRequested());
       }
     }
   }
@@ -220,30 +219,35 @@ class CustomerOrdersBloc
     final result = await _orderRepository.cancelMyOrder(
       event.orderId,
     );
+
     if (emit.isDone) return;
 
-    // نجلب القائمة من الخادم في الحالتين (نجح الإلغاء أو فشل)،
-    // حتى لا تبقى البطاقة تعرض حالة قديمة، مثل أن تكون الأسرة
-    // قبلت الطلب قبل ضغط العميل على الإلغاء.
-    final refreshGeneration = ++_loadGeneration;
-    _isFetchInProgress = true;
+    // نحدّث القائمة سواء نجح الإلغاء أو فشل؛
+    // حتى لا تبقى البطاقة تعرض حالة قديمة.
+    // فقد تكون الأسرة قبلت الطلب قبل أن يضغط العميل على الإلغاء.
+    final refreshGeneration = _refreshCoordinator.startFetch();
 
     try {
       final refreshResult = await _orderRepository.getMyCustomerOrders();
+
       if (emit.isDone) return;
 
       final latestIds = _currentCancellingIds()..remove(event.orderId);
-      final latestIsRefreshing = refreshGeneration == _loadGeneration
+
+      final isLatestRefresh = _refreshCoordinator.isCurrentGeneration(
+        refreshGeneration,
+      );
+
+      final latestIsRefreshing = isLatestRefresh
           ? false
           : _currentIsRefreshing();
 
       final cancelMessage = result.fold(
         (failure) => failure.message,
-        (_) =>
-            '\u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0637\u0644\u0628 \u0628\u0646\u062c\u0627\u062d.',
+        (_) => 'تم إلغاء الطلب بنجاح.',
       );
 
-      if (refreshGeneration != _loadGeneration) {
+      if (!isLatestRefresh) {
         emit(
           CustomerOrdersState.loaded(
             orders: _currentOrders() ?? orders,
@@ -263,8 +267,8 @@ class CustomerOrdersBloc
               cancellingOrderIds: latestIds,
               isRefreshing: false,
               message: result.isRight()
-                  ? '\u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0637\u0644\u0628\u060c \u0644\u0643\u0646 \u062a\u0639\u0630\u0631 \u062a\u062d\u062f\u064a\u062b \u0627\u0644\u0642\u0627\u0626\u0645\u0629. '
-                        '\u064a\u0631\u062c\u0649 \u062a\u062d\u062f\u064a\u062b\u0647\u0627.'
+                  ? 'تم إلغاء الطلب، لكن تعذر تحديث القائمة. '
+                        'يرجى تحديثها.'
                   : cancelMessage,
             ),
           );
@@ -281,12 +285,12 @@ class CustomerOrdersBloc
         },
       );
     } finally {
-      if (refreshGeneration == _loadGeneration) {
-        _isFetchInProgress = false;
-        if (_pendingStreamRefresh && _isActive && !emit.isDone) {
-          _pendingStreamRefresh = false;
-          add(const CustomerOrdersEvent.streamRefreshRequested());
-        }
+      final shouldRefresh = _refreshCoordinator.finishFetch(
+        refreshGeneration,
+      );
+
+      if (shouldRefresh && _isActive && !emit.isDone) {
+        add(const CustomerOrdersEvent.streamRefreshRequested());
       }
     }
   }
@@ -327,8 +331,7 @@ class CustomerOrdersBloc
   @override
   Future<void> close() async {
     _isActive = false;
-    _pendingStreamRefresh = false;
-    _loadGeneration++;
+    _refreshCoordinator.invalidate();
     await _updatesSubscription.dispose();
     return super.close();
   }
