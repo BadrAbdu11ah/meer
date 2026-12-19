@@ -31,9 +31,9 @@ class ProductCardImage extends StatelessWidget {
               errorBuilder: (_, _, _) => _imagePlaceholder(),
             ),
           if (onFavoriteTap != null)
-            Positioned(
+            PositionedDirectional(
               top: 8,
-              right: 8,
+              end: 8,
               child: ProductCardFavoriteButton(
                 isFavorite: isFavorite,
                 onPressed: onFavoriteTap!,

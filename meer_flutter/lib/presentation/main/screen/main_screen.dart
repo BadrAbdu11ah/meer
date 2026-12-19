@@ -233,9 +233,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                       const Icon(Icons.shopping_cart_outlined),
 
                       if (cartState.totalItems > 0)
-                        Positioned(
+                        PositionedDirectional(
                           top: -10,
-                          right: -12,
+                          end: -12,
                           child: Container(
                             constraints: const BoxConstraints(
                               minWidth: 21,
