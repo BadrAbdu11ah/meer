@@ -1,10 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/services/notification_service.dart';
 import 'package:meer_flutter/repository/notification_repository.dart';
-import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class NotificationRegistrationService {
@@ -12,11 +10,17 @@ class NotificationRegistrationService {
     required this._notificationService,
     required this._notificationRepository,
     required this._preferences,
+    required this._isAuthenticated,
+    required this._authInfoListenable,
+    required this._authenticatedUserId,
   });
 
-  final NotificationService _notificationService;
+  final NotificationRegistrar _notificationService;
   final NotificationRepository _notificationRepository;
   final SharedPreferences _preferences;
+  final bool Function() _isAuthenticated;
+  final Listenable _authInfoListenable;
+  final String? Function() _authenticatedUserId;
 
   static const _permissionPromptHandledKey =
       'notification_permission_prompt_handled';
@@ -36,6 +40,18 @@ class NotificationRegistrationService {
   bool _disposed = false;
   bool _signingOut = false;
 
+  /// الحساب الذي بدأت عملية تسجيل خروجه، لتمييز انتقالات
+  /// المصادقة الحقيقية عن تحديثات الجلسة أثناء تسجيل الخروج.
+  String? _signingOutUserId;
+
+  /// يصبح true عند رصد حالة خروج، لتمييز إعادة تسجيل الدخول
+  /// اللاحقة عن تحديثات الجلسة أثناء تسجيل الخروج.
+  bool _authSessionEnded = false;
+
+  /// مفتاح آخر مزامنة ناجحة (معرّف الحساب + معرّف التثبيت)،
+  /// لتجنب المزامنة المكررة مع بقاء المزامنة ممكنة عند تغيّر الحساب.
+  String? _lastSyncedKey;
+
   bool get _notificationsEnabled => _preferences.getBool(_enabledKey) ?? false;
 
   /// بدء مراقبة تغيّر FID وحالة المصادقة.
@@ -54,7 +70,7 @@ class NotificationRegistrationService {
         );
 
     // الاستماع إلى تسجيل الدخول والخروج في Serverpod.
-    client.auth.authInfoListenable.addListener(
+    _authInfoListenable.addListener(
       _handleAuthChanged,
     );
 
@@ -74,7 +90,7 @@ class NotificationRegistrationService {
 
     if (_disposed ||
         _signingOut ||
-        !client.auth.isAuthenticated ||
+        !_isAuthenticated() ||
         _notificationService.supportedPlatform == null ||
         _automaticActivationInProgress) {
       return;
@@ -125,7 +141,7 @@ class NotificationRegistrationService {
   void _handleInstallationRegistered(String installationId) {
     if (_disposed || _signingOut) return;
 
-    if (!_notificationsEnabled || !client.auth.isAuthenticated) {
+    if (!_notificationsEnabled || !_isAuthenticated()) {
       return;
     }
 
@@ -135,10 +151,30 @@ class NotificationRegistrationService {
   void _handleAuthChanged() {
     if (_disposed) return;
 
-    if (client.auth.isAuthenticated) {
-      _signingOut = false;
-      unawaited(_refreshForCurrentSession());
+    final userId = _authenticatedUserId();
+
+    if (!_isAuthenticated() || userId == null) {
+      // تسجيل انتقال الخروج حتى نميز إعادة الدخول اللاحقة عن
+      // تحديثات الجلسة أثناء تسجيل الخروج.
+      _authSessionEnded = true;
+      return;
     }
+
+    if (_signingOut) {
+      // لا نلغي تسجيل الخروج إلا عند انتقال مصادقة حقيقي: حساب
+      // مختلف أو خروج فعلي تبعه دخول جديد (حتى لو كان نفس الحساب).
+      final isNewLogin = userId != _signingOutUserId || _authSessionEnded;
+
+      if (!isNewLogin) return;
+
+      _signingOut = false;
+      _signingOutUserId = null;
+      _authSessionEnded = false;
+    } else {
+      _authSessionEnded = false;
+    }
+
+    unawaited(_refreshForCurrentSession());
   }
 
   /// تحديث التسجيل بعد استعادة الجلسة أو تسجيل الدخول.
@@ -146,7 +182,7 @@ class NotificationRegistrationService {
     if (_disposed ||
         _signingOut ||
         !_notificationsEnabled ||
-        !client.auth.isAuthenticated) {
+        !_isAuthenticated()) {
       return;
     }
 
@@ -174,9 +210,19 @@ class NotificationRegistrationService {
     );
   }
 
+  /// مفتاح المزامنة لمعرّف تثبيت ضمن الحساب الحالي، أو null إذا لم
+  /// يتوفر معرّف حساب موثوق.
+  String? _syncKey(String installationId) {
+    final userId = _authenticatedUserId();
+    if (userId == null) return null;
+
+    return '$userId:$installationId';
+  }
+
   Future<void> _registerAndReplaceInstallation({
     required String installationId,
     required String platform,
+    required String syncKey,
   }) async {
     final previousInstallationId = _preferences.getString(
       _registeredInstallationIdKey,
@@ -201,15 +247,21 @@ class NotificationRegistrationService {
       _registeredInstallationIdKey,
       installationId,
     );
+
+    _lastSyncedKey = syncKey;
   }
 
   Future<void> _syncInstallation(String installationId) async {
     if (_disposed ||
         _signingOut ||
         !_notificationsEnabled ||
-        !client.auth.isAuthenticated) {
+        !_isAuthenticated()) {
       return;
     }
+
+    final syncKey = _syncKey(installationId);
+
+    if (syncKey == null || syncKey == _lastSyncedKey) return;
 
     final platform = _notificationService.supportedPlatform;
 
@@ -219,6 +271,7 @@ class NotificationRegistrationService {
       await _registerAndReplaceInstallation(
         installationId: installationId,
         platform: platform,
+        syncKey: syncKey,
       );
     } catch (error, stackTrace) {
       if (kDebugMode) {
@@ -238,59 +291,108 @@ class NotificationRegistrationService {
       );
     }
 
-    await _preferences.setBool(
-      _permissionPromptHandledKey,
-      true,
-    );
+    if (_disposed || _signingOut || !_isAuthenticated()) return false;
 
     final platform = _notificationService.supportedPlatform;
 
     if (platform == null) return false;
+
+    await _preferences.setBool(
+      _permissionPromptHandledKey,
+      true,
+    );
 
     final installationId = await _notificationService
         .requestPermissionAndRegister();
 
     if (installationId == null) return false;
 
-    await _registerAndReplaceInstallation(
-      installationId: installationId,
-      platform: platform,
-    );
+    // تنفيذ التسجيل داخل طابور المزامنة حتى لا يتداخل مع مزامنة
+    // جارية بسبب حدث FID أو استعادة جلسة.
+    final completer = Completer<bool>();
 
-    await _preferences.setBool(_enabledKey, true);
+    _syncQueue = _syncQueue.then((_) async {
+      try {
+        if (_disposed || _signingOut || !_isAuthenticated()) {
+          completer.complete(false);
+          return;
+        }
 
-    _signingOut = false;
+        // استخدام نفس مفتاح إزالة التكرار حتى لا يتكرر التسجيل إذا
+        // كانت مزامنة نفس معرّف التثبيت للحساب الحالي قد اكتملت للتو.
+        final syncKey = _syncKey(installationId);
 
-    return true;
+        if (syncKey != null && syncKey != _lastSyncedKey) {
+          await _registerAndReplaceInstallation(
+            installationId: installationId,
+            platform: platform,
+            syncKey: syncKey,
+          );
+        }
+
+        await _preferences.setBool(_enabledKey, true);
+
+        completer.complete(true);
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+
+    final enabled = await completer.future;
+
+    return enabled;
   }
 
   /// حذف ارتباط الجهاز قبل تسجيل خروج المستخدم.
   Future<void> unregisterCurrentInstallation() async {
     _signingOut = true;
+    _signingOutUserId = _authenticatedUserId();
 
     // انتظار عمليات المزامنة التي بدأت قبل تسجيل الخروج.
     await _syncQueue;
 
-    final installationId =
-        _preferences.getString(_registeredInstallationIdKey) ??
-        _notificationService.latestInstallationId;
+    // قد يختلف المعرّف المحفوظ عن آخر FID معروف إذا فشلت مزامنة سابقة،
+    // لذلك نحذف كلا الاحتمالين حتى لا يبقى الجهاز مرتبطًا بالحساب.
+    final installationIds = <String>{};
 
-    if (installationId == null) return;
-
-    await _notificationRepository.unregisterInstallation(
-      installationId,
-    );
-
-    await _preferences.remove(
+    final storedInstallationId = _preferences.getString(
       _registeredInstallationIdKey,
     );
+    if (storedInstallationId != null) {
+      installationIds.add(storedInstallationId);
+    }
+
+    final latestInstallationId = _notificationService.latestInstallationId;
+    if (latestInstallationId != null) {
+      installationIds.add(latestInstallationId);
+    }
+
+    if (installationIds.isNotEmpty) {
+      for (final installationId in installationIds) {
+        await _notificationRepository.unregisterInstallation(
+          installationId,
+        );
+      }
+
+      await _preferences.remove(
+        _registeredInstallationIdKey,
+      );
+    }
+
+    // بعد استنزاف طابور المزامنة ونجاح الحذف، نعيد تعيين مفتاح
+    // إزالة التكرار حتى لا تتخطى مزامنة لاحقة تسجيل الجهاز للحساب
+    // الجديد أو المعاد تسجيل الدخول إليه.
+    _lastSyncedKey = null;
   }
 
   /// إعادة المزامنة إذا فشل تسجيل الخروج وبقي المستخدم مسجلًا.
   void resumeAfterSignOutFailure() {
     _signingOut = false;
+    _signingOutUserId = null;
+    _authSessionEnded = false;
+    _lastSyncedKey = null;
 
-    if (!_notificationsEnabled || !client.auth.isAuthenticated) {
+    if (!_notificationsEnabled || !_isAuthenticated()) {
       return;
     }
 
@@ -306,7 +408,7 @@ class NotificationRegistrationService {
 
     _disposed = true;
 
-    client.auth.authInfoListenable.removeListener(
+    _authInfoListenable.removeListener(
       _handleAuthChanged,
     );
 

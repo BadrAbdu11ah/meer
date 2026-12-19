@@ -5,7 +5,31 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-class NotificationService {
+/// The subset of [NotificationService] used by
+/// `NotificationRegistrationService`, extracted so the registration
+/// lifecycle can be tested with fakes.
+abstract class NotificationRegistrar {
+  /// آخر Firebase Installation ID تم استلامه.
+  String? get latestInstallationId;
+
+  /// المنصة الحالية بصيغة متوافقة مع الخادم.
+  String? get supportedPlatform;
+
+  /// يستقبل تغيّر Firebase Installation ID.
+  Stream<String> get onInstallationIdRegistered;
+
+  /// التحقق مما إذا كان المستخدم قد منح إذن الإشعارات مسبقًا.
+  Future<bool> hasNotificationPermission();
+
+  /// طلب إذن الإشعارات وتسجيل الجهاز لدى Firebase.
+  Future<String?> requestPermissionAndRegister();
+
+  /// إعادة تسجيل الجهاز لدى Firebase عند تشغيل التطبيق،
+  /// بشرط أن يكون المستخدم قد منح إذن الإشعارات سابقًا.
+  Future<void> refreshRegistrationIfPermitted();
+}
+
+class NotificationService implements NotificationRegistrar {
   NotificationService({
     FirebaseMessaging? messaging,
     FlutterLocalNotificationsPlugin? localNotifications,
@@ -44,9 +68,11 @@ class NotificationService {
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   /// آخر Firebase Installation ID تم استلامه.
+  @override
   String? get latestInstallationId => _latestInstallationId;
 
   /// المنصة الحالية بصيغة متوافقة مع الخادم.
+  @override
   String? get supportedPlatform {
     if (!_isSupportedPlatform) return null;
 
@@ -54,6 +80,7 @@ class NotificationService {
   }
 
   /// يستقبل تغيّر Firebase Installation ID.
+  @override
   Stream<String> get onInstallationIdRegistered =>
       _installationIdsController.stream;
 
@@ -172,6 +199,7 @@ class NotificationService {
   /// طلب إذن الإشعارات وتسجيل الجهاز لدى Firebase.
   ///
   /// يرجع Firebase Installation ID، أو null إذا رفض المستخدم الإذن.
+  @override
   Future<String?> requestPermissionAndRegister() async {
     if (!_initialized) {
       throw StateError(
@@ -213,6 +241,11 @@ class NotificationService {
     try {
       await _messaging.register();
 
+      // إذا كان الـ FID معروفًا مسبقًا (مثلًا من تسجيل سابق في نفس
+      // الجلسة)، نعيده مباشرة بدل انتظار حدث onRegistered مكرر.
+      final knownInstallationId = _latestInstallationId;
+      if (knownInstallationId != null) return knownInstallationId;
+
       return await installationIdCompleter.future.timeout(
         const Duration(seconds: 30),
       );
@@ -223,6 +256,7 @@ class NotificationService {
 
   /// إعادة تسجيل الجهاز لدى Firebase عند تشغيل التطبيق،
   /// بشرط أن يكون المستخدم قد منح إذن الإشعارات سابقًا.
+  @override
   Future<void> refreshRegistrationIfPermitted() async {
     if (!_initialized) {
       throw StateError(
@@ -244,6 +278,7 @@ class NotificationService {
   }
 
   /// التحقق مما إذا كان المستخدم قد منح إذن الإشعارات مسبقًا.
+  @override
   Future<bool> hasNotificationPermission() async {
     if (!_initialized) {
       throw StateError(
