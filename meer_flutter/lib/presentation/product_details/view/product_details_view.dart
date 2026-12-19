@@ -44,9 +44,9 @@ class ProductDetailsView extends StatelessWidget {
                 children: [
                   ProductsDetailsImage(imageUrl: product.imageUrl),
                   if (Navigator.of(context).canPop())
-                    Positioned(
+                    PositionedDirectional(
                       top: 12,
-                      right: 12,
+                      start: 12,
                       child: CircleAvatar(
                         radius: 24,
                         backgroundColor: colors.surface,
@@ -60,9 +60,9 @@ class ProductDetailsView extends StatelessWidget {
                         ),
                       ),
                     ),
-                  Positioned(
+                  PositionedDirectional(
                     top: 12,
-                    left: 12,
+                    end: 12,
                     child: ProductsDetailsAvailability(
                       isAvailable: product.isAvailable,
                     ),
