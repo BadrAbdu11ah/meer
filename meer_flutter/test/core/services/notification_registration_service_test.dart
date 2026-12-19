@@ -37,6 +37,7 @@ void main() {
       preferences: preferences,
       isAuthenticated: () => auth.isAuthenticated,
       authInfoListenable: auth,
+      authenticatedUserId: () => auth.userId,
     );
 
     await service.initialize();
@@ -177,6 +178,31 @@ void main() {
 
       expect(repository.calls, isEmpty);
     });
+
+    test(
+      'registers the same FID again when the account changes',
+      () async {
+        notificationService.latestInstallationId = 'fid-1';
+
+        await startService({enabledKey: true});
+        await flush();
+
+        expect(
+          repository.registeredIds.where((id) => id == 'fid-1'),
+          hasLength(1),
+        );
+
+        // تغيّر الحساب أثناء عمل التطبيق بنفس معرّف التثبيت.
+        auth.userId = 'user-b';
+        auth.notifyListeners();
+        await flush();
+
+        expect(
+          repository.registeredIds.where((id) => id == 'fid-1'),
+          hasLength(2),
+        );
+      },
+    );
   });
 
   group('sign out', () {
@@ -218,6 +244,49 @@ void main() {
         expect(repository.calls, contains('unregister:fid-stored'));
         expect(repository.calls, contains('unregister:fid-latest'));
         expect(preferences.getString(registeredIdKey), isNull);
+      },
+    );
+
+    test(
+      'clears deduplication after a pending sync drains during sign-out',
+      () async {
+        repository.useRegisterGate = true;
+
+        await startService({enabledKey: true});
+
+        notificationService.emitInstallationId('fid-1');
+        await flush();
+
+        // مزامنة قيد التنفيذ تنتظر استجابة الخادم.
+        expect(repository.registeredIds, ['fid-1']);
+
+        // يبدأ تسجيل الخروج بينما المزامنة ما زالت معلقة.
+        final signOut = service.unregisterCurrentInstallation();
+        await flush();
+
+        repository.completeNextRegister();
+        await signOut;
+
+        expect(repository.calls, contains('unregister:fid-1'));
+        expect(preferences.getString(registeredIdKey), isNull);
+
+        // اكتمال تسجيل الخروج ثم تسجيل دخول حساب جديد بنفس المعرّف
+        // يجب أن يعيد تسجيله ولا تتخطاه حالة إزالة التكرار القديمة.
+        auth.isAuthenticated = false;
+        auth.notifyListeners();
+        await flush();
+
+        repository.useRegisterGate = false;
+        auth
+          ..isAuthenticated = true
+          ..userId = 'user-b';
+        auth.notifyListeners();
+        await flush();
+
+        expect(
+          repository.registeredIds.where((id) => id == 'fid-1'),
+          hasLength(2),
+        );
       },
     );
 
@@ -314,6 +383,7 @@ void main() {
 
 class _FakeAuthState extends ChangeNotifier {
   bool isAuthenticated = true;
+  String? userId = 'user-a';
 }
 
 class _FakeNotificationService implements NotificationRegistrar {

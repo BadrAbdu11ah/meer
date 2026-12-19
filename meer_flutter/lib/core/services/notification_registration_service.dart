@@ -12,6 +12,7 @@ class NotificationRegistrationService {
     required this._preferences,
     required this._isAuthenticated,
     required this._authInfoListenable,
+    required this._authenticatedUserId,
   });
 
   final NotificationRegistrar _notificationService;
@@ -19,6 +20,7 @@ class NotificationRegistrationService {
   final SharedPreferences _preferences;
   final bool Function() _isAuthenticated;
   final Listenable _authInfoListenable;
+  final String? Function() _authenticatedUserId;
 
   static const _permissionPromptHandledKey =
       'notification_permission_prompt_handled';
@@ -38,8 +40,9 @@ class NotificationRegistrationService {
   bool _disposed = false;
   bool _signingOut = false;
 
-  /// آخر معرّف تم مزامنته مع الخادم بنجاح، لتجنب المزامنة المكررة.
-  String? _lastSyncedInstallationId;
+  /// مفتاح آخر مزامنة ناجحة (معرّف الحساب + معرّف التثبيت)،
+  /// لتجنب المزامنة المكررة مع بقاء المزامنة ممكنة عند تغيّر الحساب.
+  String? _lastSyncedKey;
 
   bool get _notificationsEnabled => _preferences.getBool(_enabledKey) ?? false;
 
@@ -179,9 +182,19 @@ class NotificationRegistrationService {
     );
   }
 
+  /// مفتاح المزامنة لمعرّف تثبيت ضمن الحساب الحالي، أو null إذا لم
+  /// يتوفر معرّف حساب موثوق.
+  String? _syncKey(String installationId) {
+    final userId = _authenticatedUserId();
+    if (userId == null) return null;
+
+    return '$userId:$installationId';
+  }
+
   Future<void> _registerAndReplaceInstallation({
     required String installationId,
     required String platform,
+    required String syncKey,
   }) async {
     final previousInstallationId = _preferences.getString(
       _registeredInstallationIdKey,
@@ -207,7 +220,7 @@ class NotificationRegistrationService {
       installationId,
     );
 
-    _lastSyncedInstallationId = installationId;
+    _lastSyncedKey = syncKey;
   }
 
   Future<void> _syncInstallation(String installationId) async {
@@ -218,7 +231,9 @@ class NotificationRegistrationService {
       return;
     }
 
-    if (installationId == _lastSyncedInstallationId) return;
+    final syncKey = _syncKey(installationId);
+
+    if (syncKey == null || syncKey == _lastSyncedKey) return;
 
     final platform = _notificationService.supportedPlatform;
 
@@ -228,6 +243,7 @@ class NotificationRegistrationService {
       await _registerAndReplaceInstallation(
         installationId: installationId,
         platform: platform,
+        syncKey: syncKey,
       );
     } catch (error, stackTrace) {
       if (kDebugMode) {
@@ -274,10 +290,17 @@ class NotificationRegistrationService {
           return;
         }
 
-        await _registerAndReplaceInstallation(
-          installationId: installationId,
-          platform: platform,
-        );
+        // استخدام نفس مفتاح إزالة التكرار حتى لا يتكرر التسجيل إذا
+        // كانت مزامنة نفس معرّف التثبيت للحساب الحالي قد اكتملت للتو.
+        final syncKey = _syncKey(installationId);
+
+        if (syncKey != null && syncKey != _lastSyncedKey) {
+          await _registerAndReplaceInstallation(
+            installationId: installationId,
+            platform: platform,
+            syncKey: syncKey,
+          );
+        }
 
         await _preferences.setBool(_enabledKey, true);
 
@@ -298,10 +321,6 @@ class NotificationRegistrationService {
   Future<void> unregisterCurrentInstallation() async {
     _signingOut = true;
 
-    // إعادة تعيين معرّف آخر مزامنة حتى لا تتخطى إعادة المزامنة
-    // تسجيل الجهاز إذا فشل تسجيل الخروج لاحقًا.
-    _lastSyncedInstallationId = null;
-
     // انتظار عمليات المزامنة التي بدأت قبل تسجيل الخروج.
     await _syncQueue;
 
@@ -321,21 +340,28 @@ class NotificationRegistrationService {
       installationIds.add(latestInstallationId);
     }
 
-    if (installationIds.isEmpty) return;
+    if (installationIds.isNotEmpty) {
+      for (final installationId in installationIds) {
+        await _notificationRepository.unregisterInstallation(
+          installationId,
+        );
+      }
 
-    for (final installationId in installationIds) {
-      await _notificationRepository.unregisterInstallation(installationId);
+      await _preferences.remove(
+        _registeredInstallationIdKey,
+      );
     }
 
-    await _preferences.remove(
-      _registeredInstallationIdKey,
-    );
+    // بعد استنزاف طابور المزامنة ونجاح الحذف، نعيد تعيين مفتاح
+    // إزالة التكرار حتى لا تتخطى مزامنة لاحقة تسجيل الجهاز للحساب
+    // الجديد أو المعاد تسجيل الدخول إليه.
+    _lastSyncedKey = null;
   }
 
   /// إعادة المزامنة إذا فشل تسجيل الخروج وبقي المستخدم مسجلًا.
   void resumeAfterSignOutFailure() {
     _signingOut = false;
-    _lastSyncedInstallationId = null;
+    _lastSyncedKey = null;
 
     if (!_notificationsEnabled || !_isAuthenticated()) {
       return;
