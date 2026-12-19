@@ -70,8 +70,11 @@ dependency_overrides:
 
 flutter_launcher_icons:
   android: "launcher_icon"
-  # ios: true
-  image_path: "assets/icon/icon.png"
+  ios: false
+  image_path_android: "assets/icon/launcher_icon_1024.png"
+  adaptive_icon_background: "#FFFEFC"
+  adaptive_icon_foreground: "assets/icon/launcher_icon_foreground.png"
+  adaptive_icon_foreground_inset: 8
   min_sdk_android: 21 # android min sdk min:16, default 21
 
 flutter_native_splash:
