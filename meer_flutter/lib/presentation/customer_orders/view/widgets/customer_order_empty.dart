@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:meer_flutter/presentation/main/bloc/main_bloc.dart';
 
 class CustomerOrderEmpty extends StatelessWidget {
-  const CustomerOrderEmpty({super.key});
+  const CustomerOrderEmpty({
+    super.key,
+    this.onExploreProducts,
+  });
+
+  /// Invoked by the "استكشف المنتجات" button. Provided by `MainScreen`,
+  /// which owns the home tab and its bloc.
+  final VoidCallback? onExploreProducts;
 
   @override
   Widget build(BuildContext context) {
@@ -47,12 +52,7 @@ class CustomerOrderEmpty extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
-              onPressed: () {
-                // Home is tab 0 of MainScreen, not a named route.
-                context.read<MainBloc>().add(
-                  const MainEvent.pageChanged(0),
-                );
-              },
+              onPressed: onExploreProducts,
               icon: const Icon(Icons.storefront_outlined),
               label: const Text('استكشف المنتجات'),
             ),

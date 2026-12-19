@@ -11,11 +11,13 @@ class CustomerOrdersView extends StatelessWidget {
     required this.orders,
     this.targetOrderId,
     this.onRefreshRequested,
+    this.onExploreProducts,
   });
 
   final List<OrderPresentation> orders;
   final int? targetOrderId;
   final Future<void> Function()? onRefreshRequested;
+  final VoidCallback? onExploreProducts;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +37,9 @@ class CustomerOrdersView extends StatelessWidget {
                     double.infinity,
                   ),
                 ),
-                child: const CustomerOrderEmpty(),
+                child: CustomerOrderEmpty(
+                  onExploreProducts: onExploreProducts,
+                ),
               ),
             ],
           );

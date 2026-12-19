@@ -7,10 +7,17 @@ import 'package:meer_flutter/core/routes/order_details_route_arguments.dart';
 import 'package:meer_flutter/presentation/customer_orders/view/customer_orders_view.dart';
 import 'package:meer_flutter/presentation/main/bloc/main_bloc.dart';
 import 'package:meer_flutter/presentation/customer_orders/view/widgets/customer_order_card.dart';
+import 'package:meer_flutter/core/services/current_user_profile_store.dart';
+import 'package:meer_flutter/core/services/location_service.dart';
 import 'package:meer_flutter/presentation/customer_orders/view/widgets/order_status_tracker.dart';
+import 'package:meer_flutter/presentation/home/bloc/home_bloc.dart';
+import 'package:meer_flutter/presentation/main/logic/select_main_tab.dart';
 import 'package:meer_flutter/presentation/order_details/view/order_details_view.dart';
 import 'package:meer_flutter/presentation/seller_orders/view/seller_orders_view.dart';
 import 'package:meer_flutter/presentation/seller_orders/view/widgets/seller_order_card.dart';
+import 'package:meer_flutter/repository/local/city_local_repository.dart';
+import 'package:meer_flutter/repository/product_repository.dart';
+import 'package:meer_flutter/repository/seller_repository.dart';
 
 OrderPresentation _presentation({
   int id = 5,
@@ -389,24 +396,17 @@ void main() {
     });
 
     testWidgets(
-      'explore products button switches MainScreen to the home tab '
+      'explore products button invokes the provided callback '
       'without pushing a route',
       (tester) async {
-        final mainBloc = MainBloc();
-        addTearDown(mainBloc.close);
-
-        // Simulate the user currently being on the orders tab (index 2).
-        mainBloc.add(const MainEvent.pageChanged(2));
-        await tester.pump();
-        await tester.pump();
-        expect(mainBloc.state.currentPage, 2);
+        var exploreCount = 0;
 
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
-              body: BlocProvider<MainBloc>.value(
-                value: mainBloc,
-                child: const CustomerOrdersView(orders: []),
+              body: CustomerOrdersView(
+                orders: const [],
+                onExploreProducts: () => exploreCount++,
               ),
             ),
           ),
@@ -414,13 +414,135 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('استكشف المنتجات'));
+        await tester.pumpAndSettle();
+
+        expect(exploreCount, 1);
+        // No route was pushed: the orders view is still the only page.
+        expect(find.byType(CustomerOrdersView), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'explore callback requests a home refresh and selects the home tab',
+      (tester) async {
+        final mainBloc = MainBloc();
+        final authChanges = _TestAuthChanges();
+        final profileStore = CurrentUserProfileStore(
+          SellerRepository(),
+          authChanges,
+          () => false,
+        );
+        final homeBloc = HomeBloc(
+          ProductRepository(),
+          CityLocalRepository(),
+          LocationService(),
+          SellerRepository(),
+          profileStore,
+        );
+
+        addTearDown(() async {
+          await mainBloc.close();
+          await homeBloc.close();
+          profileStore.dispose();
+          authChanges.dispose();
+        });
+
+        // Simulate the user currently being on the orders tab (index 2).
+        mainBloc.add(const MainEvent.pageChanged(2));
+        await tester.pump();
+        await tester.pump();
+        expect(mainBloc.state.currentPage, 2);
+        expect(homeBloc.state, const HomeState.initial());
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: BlocProvider<MainBloc>.value(
+                value: mainBloc,
+                child: Builder(
+                  builder: (context) => FilledButton(
+                    onPressed: () => selectMainTab(
+                      context,
+                      page: 0,
+                      homeBloc: homeBloc,
+                    ),
+                    child: const Text('go home'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('go home'));
         await tester.pump();
         await tester.pump();
 
-        // The existing MainScreen tab mechanism is used; no route is pushed.
+        // Same two operations as the bottom navigation home tap:
+        // refresh home products and switch MainBloc to page 0.
         expect(mainBloc.state.currentPage, 0);
         expect(mainBloc.state.visitedPages, contains(0));
-        expect(find.byType(CustomerOrdersView), findsOneWidget);
+        expect(
+          homeBloc.state,
+          isNot(const HomeState.initial()),
+        );
+      },
+    );
+
+    testWidgets(
+      'selecting the already-active home tab does not refresh products',
+      (tester) async {
+        final mainBloc = MainBloc();
+        final authChanges = _TestAuthChanges();
+        final profileStore = CurrentUserProfileStore(
+          SellerRepository(),
+          authChanges,
+          () => false,
+        );
+        final homeBloc = HomeBloc(
+          ProductRepository(),
+          CityLocalRepository(),
+          LocationService(),
+          SellerRepository(),
+          profileStore,
+        );
+
+        addTearDown(() async {
+          await mainBloc.close();
+          await homeBloc.close();
+          profileStore.dispose();
+          authChanges.dispose();
+        });
+
+        // MainBloc starts on page 0 already.
+        expect(mainBloc.state.currentPage, 0);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: BlocProvider<MainBloc>.value(
+                value: mainBloc,
+                child: Builder(
+                  builder: (context) => FilledButton(
+                    onPressed: () => selectMainTab(
+                      context,
+                      page: 0,
+                      homeBloc: homeBloc,
+                    ),
+                    child: const Text('go home'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('go home'));
+        await tester.pump();
+        await tester.pump();
+
+        expect(mainBloc.state.currentPage, 0);
+        expect(homeBloc.state, const HomeState.initial());
       },
     );
 
@@ -500,4 +622,8 @@ void main() {
       expect(find.text('details'), findsOneWidget);
     });
   });
+}
+
+class _TestAuthChanges extends ChangeNotifier {
+  bool isAuthenticated = false;
 }
