@@ -89,7 +89,9 @@ Required:
 Optional / feature-dependent:
 
 - **Docker** — only if you prefer running PostgreSQL via
-  `meer_server/docker-compose.yaml` instead of the embedded instance.
+  `meer_server/docker-compose.yaml` instead of the embedded instance
+  (requires configuration changes, see
+  [meer_server/README.md](meer_server/README.md#database)).
 - **Firebase credentials** — required for push notifications.
 - **Authentica credentials** — required for the phone-OTP SMS flow.
 - **Google OAuth credentials** — required for Google sign-in.
@@ -125,9 +127,13 @@ Optional / feature-dependent:
    serverpod --version
    ```
 
-5. Configure credentials. Copy `meer_server/config/passwords.yaml` values as
-   needed for your environment — never commit real secrets (see
+5. Configure local credentials. `meer_server/config/passwords.yaml` is
+   git-ignored and is **not** included in a fresh clone. Obtain the required
+   values through your team's approved secure channel, or configure your own
+   environment-specific values — which keys are needed depends on the
+   features and services you use (see
    [Credentials and Environment Configuration](#credentials-and-environment-configuration)).
+   Never copy production secrets into local development.
 
 6. Start the project (see [Running the Project](#running-the-project)):
 
@@ -147,9 +153,9 @@ The Serverpod CLI locates `meer_server` automatically. It then:
 
 - starts the API server (default port `8080`), Insights server (`8081`), and
   web server (`8082`) using `meer_server/config/development.yaml`;
-- manages the development database (embedded PostgreSQL via
-  `database.dataPath`, or Docker if you run `docker compose up` in
-  `meer_server/`);
+- manages the development database — an embedded PostgreSQL instance
+  provisioned by Serverpod (`database.dataPath` in
+  `config/development.yaml`), no Docker required;
 - watches for changes and runs incremental code generation plus hot reload
   for the server and Flutter app;
 - launches the companion Flutter app declared under `flutter_apps:` in
@@ -175,8 +181,8 @@ this order (`meer_flutter/lib/client.dart` → `serverpod_flutter`'s
    flutter run --dart-define=SERVER_URL=https://your-server-url/
    ```
 
-2. `assets/config.json` → `apiUrl` (currently points at the hosted
-   development backend).
+2. `assets/config.json` → `apiUrl` (the hosted Serverpod API URL currently
+   configured in this repository).
 3. Fallback `http://localhost:8080/`.
 
 For a local backend on a physical device, use the machine's LAN IP (e.g.

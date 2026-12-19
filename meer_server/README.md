@@ -43,10 +43,15 @@ Configuration: `config/development.yaml` (API `8080`, Insights `8081`, web
 ### Database
 
 `config/development.yaml` and `config/test.yaml` set `database.dataPath`, so
-Serverpod runs an **embedded PostgreSQL** managed by the framework — no
-Docker needed for `serverpod start` or `dart test`. A `docker-compose.yaml`
-with PostgreSQL 16 (`8090` dev / `9090` test) is included if you prefer an
-external database.
+Serverpod runs an **embedded PostgreSQL** managed by the framework — this is
+the default for local development and for `dart test`, and requires no
+Docker.
+
+Starting `docker-compose.yaml` alone does **not** switch the project to the
+Docker PostgreSQL instance. To use it instead, remove `dataPath` from
+`config/development.yaml`, point `database.host`/`port`/`name`/`user` at the
+Compose service, provide matching credentials in `config/passwords.yaml`,
+and then run `docker compose up` from `meer_server/`.
 
 ## Code generation and migrations
 

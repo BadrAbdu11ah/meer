@@ -33,7 +33,8 @@ The app resolves the API URL in this order (`lib/client.dart` →
 `serverpod_flutter`'s `getServerUrl`):
 
 1. `--dart-define=SERVER_URL=...`
-2. `assets/config.json` → `apiUrl` (currently the hosted dev backend)
+2. `assets/config.json` → `apiUrl` (the hosted Serverpod API URL currently
+   configured in this repository)
 3. `http://localhost:8080/`
 
 On a **physical Android device**, `localhost` is the device itself. Use the
