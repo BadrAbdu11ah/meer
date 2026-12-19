@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:meer_client/meer_client.dart';
-import 'package:meer_flutter/presentation/order_details/logic/order_details_action.dart';
+import 'package:meer_flutter/presentation/shared/orders/order_action.dart';
 import 'package:meer_flutter/presentation/order_details/logic/order_details_refresh_coordinator.dart';
 import 'package:meer_flutter/presentation/shared/orders/order_updates_subscription.dart';
 import 'package:meer_flutter/repository/order_repository.dart';
@@ -33,19 +33,19 @@ class OrderDetailsBloc extends Bloc<OrderDetailsEvent, OrderDetailsState> {
     );
 
     on<OrderDetailsCancelRequested>(
-      (event, emit) => _performAction(OrderDetailsAction.cancel, emit),
+      (event, emit) => _performAction(OrderAction.cancel, emit),
     );
     on<OrderDetailsAcceptRequested>(
-      (event, emit) => _performAction(OrderDetailsAction.accept, emit),
+      (event, emit) => _performAction(OrderAction.accept, emit),
     );
     on<OrderDetailsRejectRequested>(
-      (event, emit) => _performAction(OrderDetailsAction.reject, emit),
+      (event, emit) => _performAction(OrderAction.reject, emit),
     );
     on<OrderDetailsMarkReadyRequested>(
-      (event, emit) => _performAction(OrderDetailsAction.markReady, emit),
+      (event, emit) => _performAction(OrderAction.markReady, emit),
     );
     on<OrderDetailsMarkCompletedRequested>(
-      (event, emit) => _performAction(OrderDetailsAction.markCompleted, emit),
+      (event, emit) => _performAction(OrderAction.markCompleted, emit),
     );
 
     on<OrderDetailsMessageCleared>(

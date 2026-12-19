@@ -1,19 +1,14 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/presentation/shared/orders/order_action.dart';
+import 'package:meer_flutter/presentation/shared/orders/order_list_refresh_coordinator.dart';
 import 'package:meer_flutter/presentation/shared/orders/order_updates_subscription.dart';
 import 'package:meer_flutter/repository/order_repository.dart';
 
 part 'seller_orders_event.dart';
 part 'seller_orders_state.dart';
 part 'seller_orders_bloc.freezed.dart';
-
-enum _SellerOrderAction {
-  accept,
-  reject,
-  markReady,
-  markCompleted,
-}
 
 class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
   SellerOrdersBloc(
@@ -42,9 +37,8 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
   final OrderRepository _orderRepository;
   late final OrderUpdatesSubscription _updatesSubscription;
 
-  int _loadGeneration = 0;
-  bool _isFetchInProgress = false;
-  bool _pendingStreamRefresh = false;
+  final OrderListRefreshCoordinator _refreshCoordinator =
+      OrderListRefreshCoordinator();
 
   void _handleStreamOrderUpdate(Map<int, OrderStreamEvent> _) {
     if (isClosed) return;
@@ -64,7 +58,7 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
     Emitter<SellerOrdersState> emit,
   ) async {
     _updatesSubscription.start();
-    if (_isFetchInProgress && _currentOrders() != null) {
+    if (_refreshCoordinator.isFetchInProgress && _currentOrders() != null) {
       return;
     }
     await _loadOrders(emit, showLoading: false);
@@ -76,8 +70,8 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
   ) async {
     await _updatesSubscription.reconnect();
     if (emit.isDone) return;
-    if (_isFetchInProgress) {
-      _pendingStreamRefresh = true;
+    if (_refreshCoordinator.isFetchInProgress) {
+      _refreshCoordinator.deferStreamRefresh();
       return;
     }
     await _loadOrders(emit, showLoading: false);
@@ -87,8 +81,8 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
     SellerOrdersStreamRefreshRequested event,
     Emitter<SellerOrdersState> emit,
   ) async {
-    if (_isFetchInProgress) {
-      _pendingStreamRefresh = true;
+    if (_refreshCoordinator.isFetchInProgress) {
+      _refreshCoordinator.deferStreamRefresh();
       return;
     }
     await _loadOrders(emit, showLoading: false);
@@ -100,8 +94,7 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
   }) async {
     final previousOrders = _currentOrders();
     final preserveExisting = !showLoading && previousOrders != null;
-    final requestGeneration = ++_loadGeneration;
-    _isFetchInProgress = true;
+    final requestGeneration = _refreshCoordinator.startFetch();
 
     if (preserveExisting) {
       emit(
@@ -117,7 +110,8 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
 
     try {
       final result = await _orderRepository.getMySellerOrders();
-      if (emit.isDone || requestGeneration != _loadGeneration) {
+      if (emit.isDone ||
+          !_refreshCoordinator.isCurrentGeneration(requestGeneration)) {
         return;
       }
 
@@ -148,12 +142,10 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
         },
       );
     } finally {
-      if (requestGeneration == _loadGeneration) {
-        _isFetchInProgress = false;
-        if (_pendingStreamRefresh && !isClosed && !emit.isDone) {
-          _pendingStreamRefresh = false;
-          add(const SellerOrdersEvent.streamRefreshRequested());
-        }
+      final shouldRefresh = _refreshCoordinator.finishFetch(requestGeneration);
+
+      if (shouldRefresh && !isClosed && !emit.isDone) {
+        add(const SellerOrdersEvent.streamRefreshRequested());
       }
     }
   }
@@ -164,7 +156,7 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
   ) async {
     await _performAction(
       event.orderId,
-      _SellerOrderAction.accept,
+      OrderAction.accept,
       emit,
     );
   }
@@ -175,7 +167,7 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
   ) async {
     await _performAction(
       event.orderId,
-      _SellerOrderAction.reject,
+      OrderAction.reject,
       emit,
     );
   }
@@ -186,7 +178,7 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
   ) async {
     await _performAction(
       event.orderId,
-      _SellerOrderAction.markReady,
+      OrderAction.markReady,
       emit,
     );
   }
@@ -197,14 +189,14 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
   ) async {
     await _performAction(
       event.orderId,
-      _SellerOrderAction.markCompleted,
+      OrderAction.markCompleted,
       emit,
     );
   }
 
   Future<void> _performAction(
     int orderId,
-    _SellerOrderAction action,
+    OrderAction action,
     Emitter<SellerOrdersState> emit,
   ) async {
     final currentOrders = _currentOrders();
@@ -232,19 +224,11 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
       ),
     );
 
-    final result = switch (action) {
-      _SellerOrderAction.accept => await _orderRepository.acceptMyOrder(
-        orderId,
-      ),
-      _SellerOrderAction.reject => await _orderRepository.rejectMyOrder(
-        orderId,
-      ),
-      _SellerOrderAction.markReady => await _orderRepository.markMyOrderReady(
-        orderId,
-      ),
-      _SellerOrderAction.markCompleted =>
-        await _orderRepository.markMyOrderCompleted(orderId),
-    };
+    final result = await action.execute(
+      repository: _orderRepository,
+      orderId: orderId,
+    );
+
     if (emit.isDone) return;
 
     await result.fold<Future<void>>(
@@ -262,26 +246,24 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
         );
       },
       (_) async {
-        final refreshGeneration = ++_loadGeneration;
-        _isFetchInProgress = true;
+        final refreshGeneration = _refreshCoordinator.startFetch();
 
         try {
           final refreshed = await _orderRepository.getMySellerOrders();
           if (emit.isDone) return;
 
           final latestUpdatingIds = _currentUpdatingIds()..remove(orderId);
-          final latestIsRefreshing = refreshGeneration == _loadGeneration
+          final isLatestRefresh = _refreshCoordinator.isCurrentGeneration(
+            refreshGeneration,
+          );
+
+          final latestIsRefreshing = isLatestRefresh
               ? false
               : _currentIsRefreshing();
 
-          final successMessage = switch (action) {
-            _SellerOrderAction.accept => 'تم قبول الطلب.',
-            _SellerOrderAction.reject => 'تم رفض الطلب.',
-            _SellerOrderAction.markReady => 'تم تأكيد جاهزية الطلب.',
-            _SellerOrderAction.markCompleted => 'تم تأكيد تسليم الطلب للمشتري.',
-          };
+          final successMessage = action.successMessage;
 
-          if (refreshGeneration != _loadGeneration) {
+          if (!isLatestRefresh) {
             emit(
               SellerOrdersState.loaded(
                 orders: _currentOrders() ?? currentOrders,
@@ -320,12 +302,12 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
             },
           );
         } finally {
-          if (refreshGeneration == _loadGeneration) {
-            _isFetchInProgress = false;
-            if (_pendingStreamRefresh && !isClosed && !emit.isDone) {
-              _pendingStreamRefresh = false;
-              add(const SellerOrdersEvent.streamRefreshRequested());
-            }
+          final shouldRefresh = _refreshCoordinator.finishFetch(
+            refreshGeneration,
+          );
+
+          if (shouldRefresh && !isClosed && !emit.isDone) {
+            add(const SellerOrdersEvent.streamRefreshRequested());
           }
         }
       },
@@ -367,8 +349,7 @@ class SellerOrdersBloc extends Bloc<SellerOrdersEvent, SellerOrdersState> {
 
   @override
   Future<void> close() async {
-    _pendingStreamRefresh = false;
-    _loadGeneration++;
+    _refreshCoordinator.invalidate();
     await _updatesSubscription.dispose();
     return super.close();
   }

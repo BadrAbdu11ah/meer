@@ -42,14 +42,12 @@ class CustomerOrdersScreen extends StatelessWidget {
       body: Column(
         children: [
           AppPageHeader(
-            title: '\u0637\u0644\u0628\u0627\u062a\u064a',
-            subtitle:
-                '\u062a\u0627\u0628\u0639 \u0637\u0644\u0628\u0627\u062a\u0643 \u0648\u062d\u0627\u0644\u0627\u062a\u0647\u0627',
+            title: 'طلباتي',
+            subtitle: 'تابع طلباتك وحالاتها',
             actions: [
               IconButton(
                 key: const ValueKey('customer-orders-conversations'),
-                tooltip:
-                    '\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0627\u062a',
+                tooltip: 'المحادثات',
                 onPressed: () {
                   Navigator.of(context).pushNamed(
                     AppRoute.conversationsScreen,
@@ -58,8 +56,7 @@ class CustomerOrdersScreen extends StatelessWidget {
                 icon: const Icon(Icons.chat_bubble_outline),
               ),
               IconButton(
-                tooltip:
-                    '\u062a\u062d\u062f\u064a\u062b \u0627\u0644\u0637\u0644\u0628\u0627\u062a',
+                tooltip: 'تحديث الطلبات',
                 onPressed: () {
                   context.read<CustomerOrdersBloc>().add(
                     const CustomerOrdersEvent.refreshRequested(),
@@ -138,9 +135,7 @@ class CustomerOrdersScreen extends StatelessWidget {
                               );
                             },
                             icon: const Icon(Icons.refresh),
-                            label: const Text(
-                              '\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629',
-                            ),
+                            label: const Text('إعادة المحاولة'),
                           ),
                         ],
                       ),

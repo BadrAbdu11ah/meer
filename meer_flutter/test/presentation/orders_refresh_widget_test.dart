@@ -173,9 +173,7 @@ void main() {
         );
 
         expect(
-          find.text(
-            '\u0644\u0627 \u062a\u0648\u062c\u062f \u0637\u0644\u0628\u0627\u062a \u062d\u062a\u0649 \u0627\u0644\u0622\u0646.',
-          ),
+          find.text('لا توجد طلبات حتى الآن.'),
           findsOneWidget,
         );
 
@@ -476,7 +474,7 @@ OrderPresentation _presentation({
       totalAmount: 50,
       createdAt: DateTime.utc(2026, 1, 1),
     ),
-    counterpartyName: '\u0637\u0631\u0641 \u062a\u062c\u0631\u064a\u0628\u064a',
+    counterpartyName: 'طرف تجريبي',
     isSellerView: isSellerView,
   );
 }

@@ -168,7 +168,7 @@ extension OrderDetailsHandlers on OrderDetailsBloc {
   }
 
   Future<void> _performAction(
-    OrderDetailsAction action,
+    OrderAction action,
     Emitter<OrderDetailsState> emit,
   ) async {
     final presentation = _currentPresentation();
