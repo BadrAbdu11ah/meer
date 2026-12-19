@@ -52,9 +52,7 @@ class CheckoutSummarySection extends StatelessWidget {
                 isDelivery && deliveryFee != 0
                     ? CurrencyAmount(amount: deliveryFee.toStringAsFixed(2))
                     : Text(
-                        isDelivery
-                            ? 'مجاني'
-                            : 'لا توجد (استلام من الأسرة)',
+                        isDelivery ? 'مجاني' : 'لا توجد (استلام من الأسرة)',
                       ),
               ],
             ),
