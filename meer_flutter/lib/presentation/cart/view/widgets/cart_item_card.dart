@@ -4,6 +4,7 @@ import 'package:meer_flutter/core/constant/app_svg_asset.dart';
 import 'package:meer_flutter/core/theme/app_radius.dart';
 import 'package:meer_flutter/presentation/cart/models/cart_item.dart';
 import 'package:meer_flutter/presentation/shared/widgets/app_image_placeholder.dart';
+import 'package:meer_flutter/presentation/shared/widgets/app_network_image.dart';
 
 class CartItemCard extends StatelessWidget {
   const CartItemCard({
@@ -143,10 +144,11 @@ class CartItemCard extends StatelessWidget {
       return const AppImagePlaceholder(iconSize: 36);
     }
 
-    return Image.network(
-      url,
+    return AppNetworkImage(
+      imageUrl: url,
       fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => const AppImagePlaceholder(iconSize: 36),
+      placeholderIconSize: 36,
+      memCacheWidth: 88,
     );
   }
 }

@@ -5,18 +5,29 @@ import 'package:meer_flutter/core/constant/app_route.dart';
 import 'package:meer_flutter/core/routes/product_details_route_arguments.dart';
 import 'package:meer_flutter/presentation/favorites/bloc/favorites_bloc.dart';
 import 'package:meer_flutter/presentation/shared/widgets/product_card/product_card.dart';
+import 'package:meer_flutter/presentation/shared/widgets/skeletons/product_card_skeleton.dart';
 
 class FavoritesView extends StatelessWidget {
   const FavoritesView({
     super.key,
     required this.products,
+    this.isLoading = false,
   });
 
   final List<ProductPresentation> products;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+
+    if (products.isEmpty && isLoading) {
+      return const SingleChildScrollView(
+        physics: AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.all(16),
+        child: ProductGridSkeleton(),
+      );
+    }
 
     if (products.isEmpty) {
       return Center(
