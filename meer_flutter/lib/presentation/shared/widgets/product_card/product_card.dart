@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 import 'package:meer_flutter/presentation/shared/widgets/product_card/widgets/product_card_details.dart';
 import 'package:meer_flutter/presentation/shared/widgets/product_card/widgets/product_card_image.dart';
 
@@ -73,7 +74,7 @@ class ProductCard extends StatelessWidget {
       surfaceTintColor: Colors.transparent,
       elevation: isDark ? 0 : 1,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         side: BorderSide(
           color: isDark ? const Color(0xFF3A3A3A) : const Color(0xFFE5E7EB),
           width: 1,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 
 class ProductsDetailsAvailability extends StatelessWidget {
   final bool isAvailable;
@@ -18,7 +19,7 @@ class ProductsDetailsAvailability extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

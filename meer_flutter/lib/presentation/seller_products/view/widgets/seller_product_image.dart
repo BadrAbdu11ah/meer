@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 import 'package:meer_flutter/presentation/shared/widgets/app_image_placeholder.dart';
 
 class SellerProductImage extends StatelessWidget {
@@ -9,7 +10,7 @@ class SellerProductImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.xs),
       child: SizedBox(
         width: 92,
         height: 100,

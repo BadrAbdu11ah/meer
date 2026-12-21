@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/core/constant/app_route.dart';
 import 'package:meer_flutter/core/routes/product_details_route_arguments.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 import 'package:meer_flutter/presentation/favorites/bloc/favorites_bloc.dart';
 import 'package:meer_flutter/presentation/shared/widgets/product_card/product_card.dart';
 import 'package:meer_flutter/presentation/search/bloc/search_bloc.dart';
@@ -85,7 +86,7 @@ class HomeView extends StatelessWidget {
                 ),
                 border: OutlineInputBorder(
                   borderSide: BorderSide.none,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 filled: true,
                 fillColor: colors.surfaceContainerHighest,

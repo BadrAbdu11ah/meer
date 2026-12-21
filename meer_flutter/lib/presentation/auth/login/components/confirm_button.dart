@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 
 class ConfirmButton extends StatelessWidget {
   final String title;
@@ -24,7 +25,7 @@ class ConfirmButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 14),
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
         ),
         child: Text(

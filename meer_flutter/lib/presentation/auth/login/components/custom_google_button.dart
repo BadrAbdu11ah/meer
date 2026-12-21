@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meer_flutter/core/constant/app_svg_asset.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 import 'package:flutter_svg/svg.dart';
 
 class CustomGoogleButton extends StatelessWidget {
@@ -26,7 +27,7 @@ class CustomGoogleButton extends StatelessWidget {
             color: colors.outline.withValues(alpha: 0.5),
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
         ),
         child: Row(

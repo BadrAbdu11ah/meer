@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 
 class ChatMessageBubble extends StatelessWidget {
   const ChatMessageBubble({
@@ -32,10 +33,10 @@ class ChatMessageBubble extends StatelessWidget {
                 ? colors.primaryContainer
                 : colors.surfaceContainerHigh,
             borderRadius: BorderRadiusDirectional.only(
-              topStart: const Radius.circular(16),
-              topEnd: const Radius.circular(16),
-              bottomStart: Radius.circular(isOutgoing ? 4 : 16),
-              bottomEnd: Radius.circular(isOutgoing ? 16 : 4),
+              topStart: const Radius.circular(AppRadius.lg),
+              topEnd: const Radius.circular(AppRadius.lg),
+              bottomStart: Radius.circular(isOutgoing ? 4 : AppRadius.lg),
+              bottomEnd: Radius.circular(isOutgoing ? AppRadius.lg : 4),
             ),
           ),
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 7),

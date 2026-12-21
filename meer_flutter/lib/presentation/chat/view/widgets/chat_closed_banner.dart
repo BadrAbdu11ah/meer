@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 
 class ChatClosedBanner extends StatelessWidget {
   const ChatClosedBanner({super.key});
@@ -14,7 +15,7 @@ class ChatClosedBanner extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         border: Border.all(color: colors.outlineVariant),
       ),
       child: Row(
