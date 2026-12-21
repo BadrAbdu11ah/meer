@@ -49,11 +49,12 @@ class VerifyOtpView extends StatelessWidget {
                     width: 56, // العرض
                     height: 56, // الطول
                     textStyle: TextStyle(
+                      color: colors.onSurface,
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ), // تنسيق النص
                     decoration: BoxDecoration(
-                      color: Colors.grey[200], // لون الخلفية
+                      color: colors.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(10), // الاستدارة
                     ),
                   ),
