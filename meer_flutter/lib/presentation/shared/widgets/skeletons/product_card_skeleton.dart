@@ -34,7 +34,7 @@ class ProductCardSkeleton extends StatelessWidget {
           Expanded(
             flex: 5,
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -43,33 +43,23 @@ class ProductCardSkeleton extends StatelessWidget {
                     height: 16,
                     color: colors.surfaceContainerHighest,
                   ),
-                  const SizedBox(height: 8),
-                  _SkeletonLine(
-                    widthFactor: 1,
-                    height: 12,
-                    color: colors.surfaceContainerHighest,
+                  const SizedBox(height: 6),
+                  Expanded(
+                    child: _SkeletonBlock(
+                      color: colors.surfaceContainerHighest,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   _SkeletonLine(
-                    widthFactor: 0.6,
-                    height: 12,
+                    widthFactor: 0.5,
+                    height: 18,
                     color: colors.surfaceContainerHighest,
                   ),
-                  const Spacer(),
-                  Row(
-                    children: [
-                      _SkeletonLine(
-                        width: 64,
-                        height: 24,
-                        color: colors.surfaceContainerHighest,
-                      ),
-                      const Spacer(),
-                      _SkeletonLine(
-                        width: 80,
-                        height: 28,
-                        color: colors.surfaceContainerHighest,
-                      ),
-                    ],
+                  const SizedBox(height: 6),
+                  _SkeletonLine(
+                    widthFactor: 1,
+                    height: 38,
+                    color: colors.surfaceContainerHighest,
                   ),
                 ],
               ),
@@ -81,15 +71,31 @@ class ProductCardSkeleton extends StatelessWidget {
   }
 }
 
+/// Block that expands to fill its parent — used for the flexible
+/// description zone so the card never overflows vertically.
+class _SkeletonBlock extends StatelessWidget {
+  const _SkeletonBlock({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(AppRadius.xs),
+      ),
+    );
+  }
+}
+
 class _SkeletonLine extends StatelessWidget {
   const _SkeletonLine({
-    this.width,
     this.widthFactor,
     required this.height,
     required this.color,
   });
 
-  final double? width;
   final double? widthFactor;
   final double height;
   final Color color;
@@ -98,7 +104,7 @@ class _SkeletonLine extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final w = width ?? constraints.maxWidth * (widthFactor ?? 1);
+        final w = constraints.maxWidth * (widthFactor ?? 1);
         return Container(
           width: w,
           height: height,

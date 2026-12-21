@@ -247,6 +247,55 @@ void main() {
     });
   });
 
+  group('ProductCardSkeleton layout', () {
+    Future<void> pumpSkeletonGrid(
+      WidgetTester tester, {
+      required double width,
+      double textScale = 1.0,
+    }) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        wrap(
+          MediaQuery(
+            data: MediaQueryData(
+              textScaler: TextScaler.linear(textScale),
+            ),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: ProductGridSkeleton(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    for (final width in [320.0, 360.0]) {
+      testWidgets('lays out without overflow at ${width}px width', (
+        tester,
+      ) async {
+        await pumpSkeletonGrid(tester, width: width);
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(ProductCardSkeleton), findsWidgets);
+      });
+    }
+
+    testWidgets('lays out without overflow at 1.5x text scale', (
+      tester,
+    ) async {
+      await pumpSkeletonGrid(tester, width: 320, textScale: 1.5);
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ProductCardSkeleton), findsWidgets);
+    });
+  });
+
   group('FavoritesView loading states', () {
     testWidgets('shows skeleton instead of empty state while loading', (
       tester,

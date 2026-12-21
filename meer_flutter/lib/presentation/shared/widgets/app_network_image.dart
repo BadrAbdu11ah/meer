@@ -4,10 +4,10 @@ import 'package:meer_flutter/presentation/shared/widgets/app_image_placeholder.d
 
 /// Network image backed by [CachedNetworkImage] (memory + disk cache).
 ///
-/// Shows [AppImagePlaceholder] while loading and on error. Pass
-/// [memCacheWidth] in logical pixels (defaults to [width], or the screen
-/// width for full-width images) so decoded images are downscaled to the
-/// displayed size.
+/// Shows [AppImagePlaceholder] while loading and on error. The in-memory
+/// cache entry is sized from [memCacheWidth] (explicit, in logical pixels),
+/// then a finite [width], then the available parent width, falling back to
+/// the screen width when the parent is unbounded.
 class AppNetworkImage extends StatelessWidget {
   const AppNetworkImage({
     super.key,
@@ -32,35 +32,53 @@ class AppNetworkImage extends StatelessWidget {
   final IconData? errorIcon;
 
   /// Displayed width in logical pixels used to size the in-memory cache
-  /// entry. Defaults to [width], or the screen width when [width] is
-  /// [double.infinity].
+  /// entry. Takes precedence over [width] and parent constraints.
   final double? memCacheWidth;
+
+  static bool _isUsableWidth(double? width) =>
+      width != null && width.isFinite && width > 0;
+
+  double? _resolveCacheWidth(
+    BuildContext context,
+    BoxConstraints constraints,
+  ) {
+    if (_isUsableWidth(memCacheWidth)) return memCacheWidth;
+    if (_isUsableWidth(width)) return width;
+    if (_isUsableWidth(constraints.maxWidth)) {
+      return constraints.maxWidth;
+    }
+
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    return _isUsableWidth(screenWidth) ? screenWidth : null;
+  }
 
   @override
   Widget build(BuildContext context) {
-    var cacheWidth = memCacheWidth ?? width;
-    if (cacheWidth == null && width == double.infinity) {
-      cacheWidth = MediaQuery.sizeOf(context).width;
-    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cacheWidth = _resolveCacheWidth(context, constraints);
+        final physicalWidth = cacheWidth == null
+            ? null
+            : (cacheWidth * MediaQuery.devicePixelRatioOf(context)).round();
+        final memCacheWidthPx = physicalWidth != null && physicalWidth > 0
+            ? physicalWidth
+            : null;
 
-    final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
-    final memCacheWidthPx = cacheWidth == null || !cacheWidth.isFinite
-        ? null
-        : (cacheWidth * devicePixelRatio).round();
+        Widget placeholder(IconData icon) => AppImagePlaceholder(
+          icon: icon,
+          iconSize: placeholderIconSize,
+        );
 
-    Widget placeholder(IconData icon) => AppImagePlaceholder(
-      icon: icon,
-      iconSize: placeholderIconSize,
-    );
-
-    return CachedNetworkImage(
-      imageUrl: imageUrl,
-      fit: fit,
-      width: width,
-      height: height,
-      memCacheWidth: memCacheWidthPx,
-      placeholder: (_, _) => placeholder(placeholderIcon),
-      errorWidget: (_, _, _) => placeholder(errorIcon ?? placeholderIcon),
+        return CachedNetworkImage(
+          imageUrl: imageUrl,
+          fit: fit,
+          width: width,
+          height: height,
+          memCacheWidth: memCacheWidthPx,
+          placeholder: (_, _) => placeholder(placeholderIcon),
+          errorWidget: (_, _, _) => placeholder(errorIcon ?? placeholderIcon),
+        );
+      },
     );
   }
 }
