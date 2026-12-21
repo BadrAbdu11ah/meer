@@ -6,4 +6,8 @@ abstract class VerifyOtpEvent with _$VerifyOtpEvent {
     required String phone,
     required String code,
   }) = VerifyOtpRequested;
+
+  const factory VerifyOtpEvent.resendOtpRequested({
+    required String phone,
+  }) = ResendOtpRequested;
 }

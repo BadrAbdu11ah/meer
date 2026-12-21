@@ -6,7 +6,7 @@ class LoginState with _$LoginState {
   const factory LoginState.loading() = _LoginLoading;
 
   // // حالة تم إرسال الرمز بنجاح (لإظهار حقل إدخال الكود في الواجهة)
-  const factory LoginState.otpSent() = _OtpSent;
+  const factory LoginState.otpSent({DateTime? sentAt}) = _OtpSent;
 
   // // حالة نجاح المصادقة (سواء بجوجل أو رقم الهاتف)
   const factory LoginState.authenticated(MeerUserProfile userProfile) =

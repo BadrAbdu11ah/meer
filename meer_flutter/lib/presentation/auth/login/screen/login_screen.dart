@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meer_flutter/core/constant/app_route.dart';
+import 'package:meer_flutter/core/routes/verify_otp_route_arguments.dart';
 import 'package:meer_flutter/presentation/auth/login/bloc/login_bloc.dart';
 import 'package:meer_flutter/presentation/auth/login/view/login_view.dart';
 
@@ -51,7 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 duration: const Duration(seconds: 4),
               ),
             ),
-            otpSent: () {
+            otpSent: (sentAt) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
@@ -64,7 +65,10 @@ class _LoginScreenState extends State<LoginScreen> {
               Navigator.pushNamed(
                 context,
                 AppRoute.verifyOtpScreen,
-                arguments: phoneController.text,
+                arguments: VerifyOtpRouteArguments(
+                  phone: phoneController.text.trim(),
+                  codeSentAt: sentAt ?? DateTime.now().toUtc(),
+                ),
               );
             },
             authenticated: (userProfile) {

@@ -57,8 +57,12 @@ void main() {
           theme: ThemeData(colorScheme: colors),
           home: Scaffold(
             body: VerifyOtpView(
-              phoneController: '500000000',
+              phone: '500000000',
               isLoading: false,
+              isSendingOtp: false,
+              codeSentAt: DateTime.utc(2000),
+              onResendOtp: () {},
+              now: DateTime.now,
               colors: colors,
             ),
           ),

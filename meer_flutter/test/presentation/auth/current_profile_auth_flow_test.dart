@@ -67,7 +67,7 @@ void main() {
       bloc.add(
         const VerifyOtpEvent.verifyOtpRequested(
           phone: '966501234567',
-          code: '123456',
+          code: '1234',
         ),
       );
       await authenticated;

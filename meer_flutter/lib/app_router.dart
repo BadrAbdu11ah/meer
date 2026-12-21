@@ -8,6 +8,7 @@ import 'package:meer_flutter/core/routes/chat_route_arguments.dart';
 import 'package:meer_flutter/core/routes/main_screen_route_arguments.dart';
 import 'package:meer_flutter/core/routes/order_details_route_arguments.dart';
 import 'package:meer_flutter/core/routes/product_details_route_arguments.dart';
+import 'package:meer_flutter/core/routes/verify_otp_route_arguments.dart';
 import 'package:meer_flutter/presentation/auth/login/bloc/login_bloc.dart';
 import 'package:meer_flutter/presentation/auth/login/screen/login_screen.dart';
 import 'package:meer_flutter/presentation/auth/verify_otp/bloc/verify_otp_bloc.dart';
@@ -59,12 +60,20 @@ class AppRouter {
           ),
         );
       case AppRoute.verifyOtpScreen:
-        final phone = settings.arguments as String;
+        final arguments = settings.arguments;
+        final phone = arguments is VerifyOtpRouteArguments
+            ? arguments.phone
+            : arguments as String;
+        final codeSentAt = arguments is VerifyOtpRouteArguments
+            ? arguments.codeSentAt
+            : DateTime.now().toUtc();
+
         return MaterialPageRoute(
           builder: (_) => BlocProvider(
             create: (context) => sl<VerifyOtpBloc>(),
             child: VerifyOtpScreen(
               phone: phone,
+              codeSentAt: codeSentAt,
             ),
           ),
         );

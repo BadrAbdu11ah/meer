@@ -131,12 +131,12 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function()?  otpSent,TResult Function( MeerUserProfile userProfile)?  authenticated,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( DateTime? sentAt)?  otpSent,TResult Function( MeerUserProfile userProfile)?  authenticated,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
 return initial();case _LoginLoading() when loading != null:
 return loading();case _OtpSent() when otpSent != null:
-return otpSent();case _Authenticated() when authenticated != null:
+return otpSent(_that.sentAt);case _Authenticated() when authenticated != null:
 return authenticated(_that.userProfile);case _LoginError() when error != null:
 return error(_that.message);case _:
   return orElse();
@@ -156,12 +156,12 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function()  otpSent,required TResult Function( MeerUserProfile userProfile)  authenticated,required TResult Function( String message)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( DateTime? sentAt)  otpSent,required TResult Function( MeerUserProfile userProfile)  authenticated,required TResult Function( String message)  error,}) {final _that = this;
 switch (_that) {
 case _Initial():
 return initial();case _LoginLoading():
 return loading();case _OtpSent():
-return otpSent();case _Authenticated():
+return otpSent(_that.sentAt);case _Authenticated():
 return authenticated(_that.userProfile);case _LoginError():
 return error(_that.message);case _:
   throw StateError('Unexpected subclass');
@@ -180,12 +180,12 @@ return error(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function()?  otpSent,TResult? Function( MeerUserProfile userProfile)?  authenticated,TResult? Function( String message)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( DateTime? sentAt)?  otpSent,TResult? Function( MeerUserProfile userProfile)?  authenticated,TResult? Function( String message)?  error,}) {final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
 return initial();case _LoginLoading() when loading != null:
 return loading();case _OtpSent() when otpSent != null:
-return otpSent();case _Authenticated() when authenticated != null:
+return otpSent(_that.sentAt);case _Authenticated() when authenticated != null:
 return authenticated(_that.userProfile);case _LoginError() when error != null:
 return error(_that.message);case _:
   return null;
@@ -263,33 +263,67 @@ String toString() {
 
 
 class _OtpSent implements LoginState {
-  const _OtpSent();
+  const _OtpSent({this.sentAt});
   
 
+ final  DateTime? sentAt;
 
-
+/// Create a copy of LoginState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$OtpSentCopyWith<_OtpSent> get copyWith => __$OtpSentCopyWithImpl<_OtpSent>(this, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _OtpSent);
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _OtpSent&&(identical(other.sentAt, sentAt) || other.sentAt == sentAt));
 }
 
 
 @override
-int get hashCode => runtimeType.hashCode;
+int get hashCode => Object.hash(runtimeType,sentAt);
 
 @override
 String toString() {
-  return 'LoginState.otpSent()';
+  return 'LoginState.otpSent(sentAt: $sentAt)';
 }
 
 
 }
 
+/// @nodoc
+abstract mixin class _$OtpSentCopyWith<$Res> implements $LoginStateCopyWith<$Res> {
+  factory _$OtpSentCopyWith(_OtpSent value, $Res Function(_OtpSent) _then) = __$OtpSentCopyWithImpl;
+@useResult
+$Res call({
+ DateTime? sentAt
+});
 
 
+
+
+}
+/// @nodoc
+class __$OtpSentCopyWithImpl<$Res>
+    implements _$OtpSentCopyWith<$Res> {
+  __$OtpSentCopyWithImpl(this._self, this._then);
+
+  final _OtpSent _self;
+  final $Res Function(_OtpSent) _then;
+
+/// Create a copy of LoginState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? sentAt = freezed,}) {
+  return _then(_OtpSent(
+sentAt: freezed == sentAt ? _self.sentAt : sentAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+
+}
 
 /// @nodoc
 

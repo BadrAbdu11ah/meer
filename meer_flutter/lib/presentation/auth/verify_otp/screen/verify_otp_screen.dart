@@ -6,7 +6,15 @@ import 'package:meer_flutter/presentation/auth/verify_otp/view/verify_otp_view.d
 
 class VerifyOtpScreen extends StatelessWidget {
   final String phone;
-  const VerifyOtpScreen({super.key, required this.phone});
+  final DateTime codeSentAt;
+  final DateTime Function() now;
+
+  const VerifyOtpScreen({
+    super.key,
+    required this.phone,
+    required this.codeSentAt,
+    this.now = DateTime.now,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -16,16 +24,17 @@ class VerifyOtpScreen extends StatelessWidget {
       body: BlocConsumer<VerifyOtpBloc, VerifyOtpState>(
         listener: (context, state) {
           state.whenOrNull(
-            error: (errorMessage) => ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  errorMessage,
-                  style: TextStyle(color: colors.onErrorContainer),
+            error: (errorMessage, _, _) =>
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      errorMessage,
+                      style: TextStyle(color: colors.onErrorContainer),
+                    ),
+                    backgroundColor: colors.errorContainer,
+                    duration: const Duration(seconds: 4),
+                  ),
                 ),
-                backgroundColor: colors.errorContainer,
-                duration: const Duration(seconds: 4),
-              ),
-            ),
             authenticated: (userProfile) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
@@ -45,13 +54,21 @@ class VerifyOtpScreen extends StatelessWidget {
           );
         },
         builder: (context, state) {
-          final isLoading = state.maybeWhen(
-            loading: () => true,
-            orElse: () => false,
-          );
+          final isLoading =
+              state.mapOrNull(
+                loading: (_) => true,
+              ) ??
+              false;
+
           return VerifyOtpView(
-            phoneController: phone,
+            phone: phone,
             isLoading: isLoading,
+            isSendingOtp: state.isSendingOtp,
+            codeSentAt: state.codeSentAt ?? codeSentAt,
+            onResendOtp: () => context.read<VerifyOtpBloc>().add(
+              VerifyOtpEvent.resendOtpRequested(phone: phone),
+            ),
+            now: now,
             colors: colors,
           );
         },
