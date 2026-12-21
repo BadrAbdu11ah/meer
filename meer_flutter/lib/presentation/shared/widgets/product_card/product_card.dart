@@ -3,6 +3,8 @@ import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/presentation/shared/widgets/product_card/widgets/product_card_details.dart';
 import 'package:meer_flutter/presentation/shared/widgets/product_card/widgets/product_card_image.dart';
 
+const double productCardAspectRatio = 0.68;
+
 class ProductCard extends StatelessWidget {
   final Product product;
   final String? sellerName;
