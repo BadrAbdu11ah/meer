@@ -11,9 +11,14 @@ part 'login_bloc.freezed.dart';
 class LoginBloc extends Bloc<LoginEvent, LoginState> {
   final AuthRepository authRepository;
   final CurrentUserProfileStore _currentUserProfileStore;
+  final DateTime Function() _now;
 
-  LoginBloc(this.authRepository, this._currentUserProfileStore)
-    : super(const LoginState.initial()) {
+  LoginBloc(
+    this.authRepository,
+    this._currentUserProfileStore, {
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now,
+       super(const LoginState.initial()) {
     // // 1. معالجة تسجيل الدخول عبر جوجل
     on<GoogleSignInRequested>((event, emit) async {
       if (state is _LoginLoading) return;
@@ -34,14 +39,16 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     // // 2. معالجة إرسال رمز الـ OTP برقم الهاتف
     on<SendOtpRequested>((event, emit) async {
       if (state is _LoginLoading) return;
+      if (state is _Authenticated) return;
       emit(const LoginState.loading());
 
       final result = await authRepository.sendOtp(phone: event.phone);
 
       result.fold(
         (failure) => emit(LoginState.error(failure.message)),
-        (success) =>
-            emit(const LoginState.otpSent()), // // الانتقال لشاشة إدخال الكود
+        (success) => emit(
+          LoginState.otpSent(sentAt: _now().toUtc()),
+        ), // // الانتقال لشاشة إدخال الكود
       );
     });
   }

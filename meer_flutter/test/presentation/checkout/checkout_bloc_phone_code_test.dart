@@ -217,7 +217,7 @@ void main() {
       await dispatch(
         const CheckoutEvent.phoneVerificationSubmitted(
           phone: phone,
-          code: '123456',
+          code: '1234',
         ),
       );
 
@@ -240,7 +240,7 @@ void main() {
       await dispatch(
         const CheckoutEvent.phoneVerificationSubmitted(
           phone: phone,
-          code: '000000',
+          code: '0000',
         ),
       );
 

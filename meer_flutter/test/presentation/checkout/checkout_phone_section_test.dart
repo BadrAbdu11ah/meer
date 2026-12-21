@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meer_flutter/core/constant/otp.dart';
 import 'package:meer_flutter/presentation/checkout/view/widgets/checkout_phone_section.dart';
 
 const _sendLabel = 'إرسال رمز التحقق';
@@ -417,6 +418,25 @@ void main() {
 
       harness.update(() => harness.showSection = false);
       await tester.pump();
+    },
+  );
+
+  testWidgets(
+    'the OTP code field accepts digits only up to otpCodeLength',
+    (tester) async {
+      final harness = _Harness()
+        ..isPhoneCodeSent = true
+        ..codeSentAt = DateTime.utc(2000);
+      await tester.pumpWidget(harness.build(tester));
+
+      await tester.enterText(
+        find.byType(TextFormField).last,
+        'abc123456',
+      );
+      await tester.pump();
+
+      expect(harness.codeController.text, '1234');
+      expect(harness.codeController.text.length, otpCodeLength);
     },
   );
 }

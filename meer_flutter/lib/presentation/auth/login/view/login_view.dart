@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:meer_flutter/core/function/saudi_phone.dart';
 import 'package:meer_flutter/presentation/auth/login/bloc/login_bloc.dart';
 import 'package:meer_flutter/presentation/auth/login/components/confirm_button.dart';
 import 'package:meer_flutter/presentation/auth/login/components/custom_divider.dart';
@@ -47,7 +48,7 @@ class LoginView extends StatelessWidget {
                 PhoneField(
                   controller: phoneController,
                   focusNode: phoneFocusNode,
-                  invalidMessage: "يجب أن يكون 10 أرقام",
+                  invalidMessage: 'أدخل رقم جوال سعودي صحيحًا.',
                 ),
                 const SizedBox(height: 20),
                 // // زر التأكيد بعرض متناسق
@@ -55,11 +56,21 @@ class LoginView extends StatelessWidget {
                   colors: colors,
                   onConfirm: () {
                     final phone = phoneController.text.trim();
-                    if (phone.isNotEmpty) {
-                      context.read<LoginBloc>().add(
-                        LoginEvent.sendOtpRequested(phone: phone),
+
+                    if (phone.isEmpty) return;
+
+                    if (!isValidSaudiPhone(phone)) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('أدخل رقم جوال سعودي صحيحًا.'),
+                        ),
                       );
+                      return;
                     }
+
+                    context.read<LoginBloc>().add(
+                      LoginEvent.sendOtpRequested(phone: phone),
+                    );
                   },
                   title: "تأكيد رقم الجوال",
                 ),

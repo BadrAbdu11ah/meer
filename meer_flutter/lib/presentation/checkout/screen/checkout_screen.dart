@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:meer_flutter/core/constant/otp.dart';
 import 'package:meer_flutter/core/function/saudi_phone.dart';
 import 'package:meer_flutter/presentation/cart/bloc/cart_bloc.dart';
 import 'package:meer_flutter/presentation/checkout/bloc/checkout_bloc.dart';
@@ -73,10 +74,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void _verifyPhone() {
     final code = _codeController.text.trim();
 
-    if (code.isEmpty) {
+    if (!isValidOtpCode(code)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('أدخل رمز التحقق الذي وصلك.'),
+        SnackBar(
+          content: Text('أدخل رمز التحقق المكوّن من $otpCodeLength أرقام.'),
         ),
       );
       return;
