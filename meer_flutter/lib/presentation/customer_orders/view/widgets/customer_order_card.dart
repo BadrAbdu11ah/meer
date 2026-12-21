@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 import 'package:meer_flutter/presentation/shared/widgets/currency_amount.dart';
 import 'package:meer_flutter/presentation/shared/widgets/order/order_status_chip.dart';
 
@@ -67,7 +68,7 @@ class CustomerOrderCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(
           color: isHighlighted ? colors.primary : colors.outlineVariant,
           width: isHighlighted ? 2 : 1,

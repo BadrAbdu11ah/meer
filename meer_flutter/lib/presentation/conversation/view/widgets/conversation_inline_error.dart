@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 
 class ConversationInlineError extends StatelessWidget {
   const ConversationInlineError({
@@ -19,7 +20,7 @@ class ConversationInlineError extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: colors.errorContainer,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Row(
         children: [

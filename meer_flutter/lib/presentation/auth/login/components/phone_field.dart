@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 
 class PhoneField extends StatelessWidget {
   final String invalidMessage;
@@ -32,7 +33,7 @@ class PhoneField extends StatelessWidget {
           ),
           enabledBorder: OutlineInputBorder(
             borderSide: BorderSide(),
-            borderRadius: BorderRadius.all(Radius.circular(10)),
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.xs)),
           ),
         ),
         invalidNumberMessage: invalidMessage,

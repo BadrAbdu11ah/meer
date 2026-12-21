@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:meer_flutter/core/constant/app_svg_asset.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 
 class CartSummary extends StatelessWidget {
   const CartSummary({
@@ -21,7 +22,7 @@ class CartSummary extends StatelessWidget {
       margin: EdgeInsets.zero,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
-          top: Radius.circular(20),
+          top: Radius.circular(AppRadius.xl),
         ),
       ),
       child: Padding(

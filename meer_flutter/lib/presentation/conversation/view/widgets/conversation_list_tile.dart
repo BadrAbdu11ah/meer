@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 
 class ConversationListTile extends StatelessWidget {
   const ConversationListTile({
@@ -119,7 +120,7 @@ class ConversationListTile extends StatelessWidget {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(color: colors.outlineVariant),
       ),
       child: onTap == null
@@ -146,7 +147,7 @@ class _ConversationStatusLabel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -192,7 +193,7 @@ class _UnreadCountBadge extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: colors.primary,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
         child: Text(
           count > 99 ? '99+' : '$count',

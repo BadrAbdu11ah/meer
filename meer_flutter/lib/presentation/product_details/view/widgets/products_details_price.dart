@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:meer_flutter/core/constant/app_svg_asset.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 
 class ProductsDetailsPrice extends StatelessWidget {
   final String price;
@@ -18,7 +19,7 @@ class ProductsDetailsPrice extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
           color: colors.primary.withValues(alpha: 0.2),
         ),

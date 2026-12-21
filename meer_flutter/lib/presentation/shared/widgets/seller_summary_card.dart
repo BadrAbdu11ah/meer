@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 
 class SellerSummaryCard extends StatelessWidget {
   const SellerSummaryCard({
@@ -20,7 +21,7 @@ class SellerSummaryCard extends StatelessWidget {
         border: Border.all(
           color: colors.outlineVariant,
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       padding: const EdgeInsets.all(16),
       child: Row(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 
 class AccountUserInfo extends StatelessWidget {
   final ColorScheme colors;
@@ -20,7 +21,7 @@ class AccountUserInfo extends StatelessWidget {
       elevation: 0,
       color: colors.surfaceContainerHighest,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(
           color: colors.outlineVariant.withValues(alpha: 0.5),
         ),

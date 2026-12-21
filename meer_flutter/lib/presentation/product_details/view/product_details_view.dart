@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 import 'package:meer_flutter/presentation/product_details/view/widgets/products_details_availability.dart';
 import 'package:meer_flutter/presentation/product_details/view/widgets/products_details_description.dart';
 import 'package:meer_flutter/presentation/product_details/view/widgets/products_details_image.dart';
@@ -35,7 +36,7 @@ class ProductDetailsView extends StatelessWidget {
         children: [
           // صورة المنتج وحالة التوفر.
           ClipRRect(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             child: SizedBox(
               height: 280,
               width: double.infinity,

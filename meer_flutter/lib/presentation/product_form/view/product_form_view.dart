@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 import 'package:meer_flutter/presentation/shared/widgets/app_image_placeholder.dart';
 
 typedef ProductFormSubmitCallback =
@@ -156,7 +157,7 @@ class _ProductFormViewState extends State<ProductFormView> {
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
       child: AspectRatio(aspectRatio: 4 / 3, child: image),
     );
   }

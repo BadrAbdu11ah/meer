@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:meer_flutter/core/constant/app_svg_asset.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 import 'package:meer_flutter/presentation/cart/models/cart_item.dart';
 import 'package:meer_flutter/presentation/shared/widgets/app_image_placeholder.dart';
 
@@ -34,7 +35,7 @@ class CartItemCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.xs),
               child: SizedBox(
                 width: 88,
                 height: 96,

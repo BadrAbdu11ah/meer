@@ -8,6 +8,7 @@ import 'package:meer_flutter/core/constant/app_route.dart';
 
 import 'package:meer_flutter/core/id/injection.dart';
 import 'package:meer_flutter/core/services/notification_registration_service.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 import 'package:meer_flutter/presentation/account/bloc/account_bloc.dart';
 import 'package:meer_flutter/presentation/account/screen/account_screen.dart';
 import 'package:meer_flutter/presentation/cart/bloc/cart_bloc.dart';
@@ -247,7 +248,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                             ),
                             decoration: BoxDecoration(
                               color: colors.primary,
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(AppRadius.xl),
                             ),
                             child: Text(
                               cartState.totalItems > 99

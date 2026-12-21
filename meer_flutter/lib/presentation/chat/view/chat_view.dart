@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 import 'package:meer_flutter/presentation/chat/bloc/chat_bloc.dart';
 import 'package:meer_flutter/presentation/chat/view/widgets/chat_closed_banner.dart';
 import 'package:meer_flutter/presentation/chat/view/widgets/chat_message_composer.dart';
@@ -33,7 +34,7 @@ class ChatView extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: colors.errorContainer,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

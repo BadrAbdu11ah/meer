@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 
 class ProductsDetailsDescription extends StatelessWidget {
   final String description;
@@ -15,7 +16,7 @@ class ProductsDetailsDescription extends StatelessWidget {
         color: colors.surfaceContainerHighest.withValues(
           alpha: 0.45,
         ),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Column(
         children: [

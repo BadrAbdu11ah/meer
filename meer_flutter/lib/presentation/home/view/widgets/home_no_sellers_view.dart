@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meer_flutter/core/theme/app_radius.dart';
 
 class HomeNoSellersView extends StatelessWidget {
   final String cityName;
@@ -32,7 +33,7 @@ class HomeNoSellersView extends StatelessWidget {
                   height: 84,
                   decoration: BoxDecoration(
                     color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(AppRadius.xxl),
                   ),
                   child: Icon(
                     Icons.storefront_outlined,
