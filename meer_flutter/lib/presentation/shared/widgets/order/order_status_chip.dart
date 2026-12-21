@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meer_flutter/core/theme/order_status_colors.dart';
 
 /// Role-aware order status pill shared by the customer and seller order UIs.
 ///
@@ -36,22 +37,9 @@ class OrderStatusChip extends StatelessWidget {
     };
   }
 
-  Color _color(ColorScheme colors) {
-    return switch (status) {
-      'pending' => colors.tertiary,
-      'preparing' => colors.primary,
-      'ready' => colors.secondary,
-      'delivering' => colors.primary,
-      'completed' => Colors.green,
-      'cancelled' => colors.error,
-      _ => colors.onSurfaceVariant,
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final color = _color(colors);
+    final color = OrderStatusColors.of(context).forStatus(status);
 
     return Container(
       padding: const EdgeInsets.symmetric(
