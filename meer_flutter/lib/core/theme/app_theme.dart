@@ -5,6 +5,9 @@ import 'package:meer_flutter/core/theme/order_status_colors.dart';
 abstract final class AppTheme {
   static const Color brandRed = Color(0xFFD32F2F);
 
+  /// Bundled Arabic font family (assets/fonts/, registered in pubspec.yaml).
+  static const String fontFamily = 'Cairo';
+
   static ThemeData build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
 
@@ -60,6 +63,7 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
+      fontFamily: fontFamily,
       extensions: [
         isDark
             ? OrderStatusColors.dark(colorScheme)

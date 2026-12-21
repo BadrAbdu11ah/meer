@@ -41,7 +41,7 @@ class NavigationItem extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   fontSize: 11,
                   color: color,
                   fontWeight: selected ? FontWeight.bold : FontWeight.normal,

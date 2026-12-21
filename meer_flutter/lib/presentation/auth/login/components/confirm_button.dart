@@ -29,7 +29,7 @@ class ConfirmButton extends StatelessWidget {
         ),
         child: Text(
           title,
-          style: TextStyle(
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),

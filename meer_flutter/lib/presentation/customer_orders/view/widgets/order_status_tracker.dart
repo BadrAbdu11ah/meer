@@ -33,7 +33,7 @@ class OrderStatusTracker extends StatelessWidget {
             Expanded(
               child: Text(
                 'تم إلغاء هذا الطلب.',
-                style: TextStyle(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: colors.onErrorContainer,
                   fontWeight: FontWeight.w600,
                 ),
@@ -142,7 +142,7 @@ class OrderStatusTracker extends StatelessWidget {
                   children: [
                     Text(
                       steps[index].title,
-                      style: TextStyle(
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontWeight: isCurrent
                             ? FontWeight.bold
                             : FontWeight.normal,

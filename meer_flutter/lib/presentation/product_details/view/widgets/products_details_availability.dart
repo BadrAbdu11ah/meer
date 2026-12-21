@@ -31,7 +31,7 @@ class ProductsDetailsAvailability extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             isAvailable ? 'متاح للبيع' : 'غير متاح',
-            style: const TextStyle(
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Colors.white,
               fontSize: 12,
               fontWeight: FontWeight.bold,

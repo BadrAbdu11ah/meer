@@ -29,7 +29,9 @@ class VerifyOtpScreen extends StatelessWidget {
                   SnackBar(
                     content: Text(
                       errorMessage,
-                      style: TextStyle(color: colors.onErrorContainer),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: colors.onErrorContainer,
+                      ),
                     ),
                     backgroundColor: colors.errorContainer,
                     duration: const Duration(seconds: 4),
@@ -40,7 +42,9 @@ class VerifyOtpScreen extends StatelessWidget {
                 SnackBar(
                   content: Text(
                     'أهلاً بك في تطبيق مير',
-                    style: TextStyle(color: colors.onPrimaryContainer),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: colors.onPrimaryContainer,
+                    ),
                   ),
                   backgroundColor: colors.primaryContainer,
                 ),

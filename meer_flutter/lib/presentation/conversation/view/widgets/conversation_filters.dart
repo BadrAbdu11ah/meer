@@ -14,7 +14,8 @@ class ConversationFilters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return SizedBox(
       height: 58,
@@ -28,6 +29,7 @@ class ConversationFilters extends StatelessWidget {
               label: 'الكل',
               key: const ValueKey('conversations-filter-all'),
               colors: colors,
+              textTheme: theme.textTheme,
             ),
             const SizedBox(width: 8),
             _filterChip(
@@ -35,6 +37,7 @@ class ConversationFilters extends StatelessWidget {
               label: 'نشطة',
               key: const ValueKey('conversations-filter-active'),
               colors: colors,
+              textTheme: theme.textTheme,
             ),
             const SizedBox(width: 8),
             _filterChip(
@@ -42,6 +45,7 @@ class ConversationFilters extends StatelessWidget {
               label: 'مغلقة',
               key: const ValueKey('conversations-filter-closed'),
               colors: colors,
+              textTheme: theme.textTheme,
             ),
           ],
         ),
@@ -54,6 +58,7 @@ class ConversationFilters extends StatelessWidget {
     required String label,
     required Key key,
     required ColorScheme colors,
+    required TextTheme textTheme,
   }) {
     return ChoiceChip(
       key: key,
@@ -61,7 +66,7 @@ class ConversationFilters extends StatelessWidget {
       selected: selectedFilter == filter,
       onSelected: (_) => onSelected(filter),
       selectedColor: colors.primaryContainer,
-      labelStyle: TextStyle(
+      labelStyle: textTheme.labelLarge?.copyWith(
         color: selectedFilter == filter
             ? colors.onPrimaryContainer
             : colors.onSurface,

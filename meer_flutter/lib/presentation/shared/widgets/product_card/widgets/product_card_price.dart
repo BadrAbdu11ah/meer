@@ -23,7 +23,7 @@ class ProductCardPrice extends StatelessWidget {
               '${price.toStringAsFixed(2)} ',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: colors.primary,
                 fontWeight: FontWeight.bold,
               ),

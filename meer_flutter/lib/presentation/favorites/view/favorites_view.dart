@@ -31,9 +31,9 @@ class FavoritesView extends StatelessWidget {
                 color: colors.onSurfaceVariant,
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'قائمة المفضلة فارغة',
-                style: TextStyle(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),

@@ -9,7 +9,7 @@ class Description extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       'سوق الأسر المنتجة',
-      style: TextStyle(
+      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
         fontSize: 16,
         color: colors.onSurfaceVariant,
       ),

@@ -39,9 +39,11 @@ class SellerDeliverySection extends StatelessWidget {
         children: [
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
-            title: const Text(
+            title: Text(
               'الأسرة توفر خدمة التوصيل',
-              style: TextStyle(fontWeight: FontWeight.w600),
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
             subtitle: const Text(
               'يمكن للعميل اختيار التوصيل بدلًا من الاستلام.',

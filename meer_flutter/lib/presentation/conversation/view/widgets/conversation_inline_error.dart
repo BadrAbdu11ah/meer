@@ -30,7 +30,9 @@ class ConversationInlineError extends StatelessWidget {
               message,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: colors.onErrorContainer),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: colors.onErrorContainer,
+              ),
             ),
           ),
           TextButton(

@@ -72,7 +72,7 @@ class ProductDetailsBottom extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: colors.error,
               ),
             ),

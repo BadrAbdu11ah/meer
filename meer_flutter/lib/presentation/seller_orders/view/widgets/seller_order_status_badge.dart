@@ -46,7 +46,7 @@ class SellerOrderStatusBadge extends StatelessWidget {
       ),
       child: Text(
         _label,
-        style: TextStyle(
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: color,
           fontWeight: FontWeight.w600,
           fontSize: 12,

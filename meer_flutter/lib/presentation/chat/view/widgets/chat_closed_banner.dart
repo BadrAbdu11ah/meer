@@ -24,7 +24,9 @@ class ChatClosedBanner extends StatelessWidget {
           Expanded(
             child: Text(
               'انتهت هذه المحادثة، يمكنك الاطلاع على الرسائل السابقة فقط.',
-              style: TextStyle(color: colors.onSurface),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: colors.onSurface,
+              ),
             ),
           ),
         ],

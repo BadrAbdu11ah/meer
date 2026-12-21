@@ -58,9 +58,11 @@ class CheckoutFulfillmentSection extends StatelessWidget {
                     enabled: !isSubmitting,
                     contentPadding: EdgeInsets.zero,
                     activeColor: colors.primary,
-                    title: const Text(
+                    title: Text(
                       'الاستلام من الأسرة',
-                      style: TextStyle(fontWeight: FontWeight.w600),
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     subtitle: const Text(
                       'تستلم طلبك من موقع الأسرة بعد قبول الطلب.',
@@ -75,9 +77,11 @@ class CheckoutFulfillmentSection extends StatelessWidget {
                       enabled: !isSubmitting,
                       contentPadding: EdgeInsets.zero,
                       activeColor: colors.primary,
-                      title: const Text(
+                      title: Text(
                         'التوصيل إلى موقعي',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       subtitle: sellerDeliveryFee == 0
                           ? Text('التوصيل مجاني.')
