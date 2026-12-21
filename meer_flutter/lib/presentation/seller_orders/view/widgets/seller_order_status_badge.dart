@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meer_flutter/core/theme/order_status_colors.dart';
 
 class SellerOrderStatusBadge extends StatelessWidget {
   const SellerOrderStatusBadge({
@@ -22,18 +23,6 @@ class SellerOrderStatusBadge extends StatelessWidget {
     };
   }
 
-  Color _getColor(ColorScheme colors) {
-    return switch (status) {
-      'pending' => colors.tertiary,
-      'preparing' => colors.primary,
-      'ready' => Colors.green,
-      'delivering' => colors.secondary,
-      'completed' => Colors.green,
-      'cancelled' => colors.error,
-      _ => colors.onSurfaceVariant,
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     if (isUpdating) {
@@ -44,7 +33,7 @@ class SellerOrderStatusBadge extends StatelessWidget {
       );
     }
 
-    final color = _getColor(Theme.of(context).colorScheme);
+    final color = OrderStatusColors.of(context).forStatus(status);
 
     return Container(
       padding: const EdgeInsets.symmetric(
