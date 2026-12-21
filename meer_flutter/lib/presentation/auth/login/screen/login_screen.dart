@@ -46,7 +46,9 @@ class _LoginScreenState extends State<LoginScreen> {
               SnackBar(
                 content: Text(
                   errorMessage,
-                  style: TextStyle(color: colors.onErrorContainer),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: colors.onErrorContainer,
+                  ),
                 ),
                 backgroundColor: colors.errorContainer,
                 duration: const Duration(seconds: 4),
@@ -57,7 +59,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 SnackBar(
                   content: Text(
                     'تم إرسال رمز التحقق',
-                    style: TextStyle(color: colors.onPrimaryContainer),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: colors.onPrimaryContainer,
+                    ),
                   ),
                   backgroundColor: colors.primaryContainer,
                 ),
@@ -76,7 +80,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 SnackBar(
                   content: Text(
                     'أهلاً بك يا ${userProfile.fullName}',
-                    style: TextStyle(color: colors.onPrimaryContainer),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: colors.onPrimaryContainer,
+                    ),
                   ),
                   backgroundColor: colors.primaryContainer,
                 ),

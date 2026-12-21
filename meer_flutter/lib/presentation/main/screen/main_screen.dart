@@ -254,11 +254,12 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                                   ? '99+'
                                   : '${cartState.totalItems}',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                             ),
                           ),
                         ),

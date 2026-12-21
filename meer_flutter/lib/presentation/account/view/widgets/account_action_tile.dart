@@ -18,7 +18,8 @@ class AccountActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return Card(
       elevation: 0,
@@ -45,7 +46,7 @@ class AccountActionTile extends StatelessWidget {
         ),
         title: Text(
           title,
-          style: const TextStyle(
+          style: theme.textTheme.bodyLarge?.copyWith(
             fontWeight: FontWeight.bold,
           ),
         ),

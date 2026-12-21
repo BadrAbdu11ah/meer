@@ -48,7 +48,7 @@ class CheckoutProductsSection extends StatelessWidget {
                 amount: (item.product.price * item.quantity).toStringAsFixed(
                   2,
                 ),
-                style: TextStyle(
+                style: theme.textTheme.labelSmall?.copyWith(
                   color: colors.primary,
                   fontWeight: FontWeight.bold,
                 ),

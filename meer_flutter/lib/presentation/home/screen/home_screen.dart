@@ -123,9 +123,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         SnackBar(
                           content: Text(
                             message,
-                            style: TextStyle(
-                              color: colors.onErrorContainer,
-                            ),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: colors.onErrorContainer,
+                                ),
                           ),
                           backgroundColor: colors.errorContainer,
                           duration: const Duration(seconds: 4),

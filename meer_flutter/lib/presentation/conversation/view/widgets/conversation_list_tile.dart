@@ -159,7 +159,7 @@ class _ConversationStatusLabel extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             isClosed ? 'مغلقة' : 'نشطة',
-            style: TextStyle(
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: color,
               fontSize: 11,
               fontWeight: FontWeight.w600,
@@ -196,7 +196,7 @@ class _UnreadCountBadge extends StatelessWidget {
         ),
         child: Text(
           count > 99 ? '99+' : '$count',
-          style: TextStyle(
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: colors.onPrimary,
             fontSize: 12,
             fontWeight: FontWeight.bold,

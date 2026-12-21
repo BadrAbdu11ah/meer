@@ -41,7 +41,9 @@ class ProductFormScreen extends StatelessWidget {
           appBar: AppBar(
             title: Text(
               productToEdit == null ? 'إضافة منتج' : 'تعديل منتج',
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           body: SafeArea(

@@ -45,7 +45,7 @@ class ChatMessageBubble extends StatelessWidget {
               Text(
                 message.message,
                 textDirection: TextDirection.rtl,
-                style: TextStyle(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: isOutgoing
                       ? colors.onPrimaryContainer
                       : colors.onSurface,

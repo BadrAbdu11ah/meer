@@ -41,7 +41,7 @@ class ProductCardDetails extends StatelessWidget {
                   : 'منتج منزلي',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: theme.textTheme.bodyMedium?.copyWith(
                 fontSize: 12,
                 color: colors.onSurfaceVariant,
               ),

@@ -48,7 +48,7 @@ class ChatView extends StatelessWidget {
                     Expanded(
                       child: Text(
                         state.error ?? 'انقطع الاتصال',
-                        style: TextStyle(
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: colors.onErrorContainer,
                         ),
                       ),

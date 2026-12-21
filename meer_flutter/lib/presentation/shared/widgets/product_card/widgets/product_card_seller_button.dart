@@ -26,7 +26,7 @@ class ProductCardSellerButton extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
             fontSize: 12,
             fontWeight: FontWeight.w600,
           ),

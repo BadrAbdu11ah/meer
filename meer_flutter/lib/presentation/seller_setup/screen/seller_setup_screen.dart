@@ -104,7 +104,9 @@ class _SellerSetupScreenState extends State<SellerSetupScreen> {
       appBar: AppBar(
         title: Text(
           widget.isEditing ? 'تعديل بيانات الأسرة' : 'إعداد المتجر',
-          style: const TextStyle(fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
       body: BlocConsumer<SellerSetupBloc, SellerSetupState>(
