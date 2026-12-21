@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/presentation/shared/widgets/app_image_placeholder.dart';
 
 class SellerProductImage extends StatelessWidget {
   final Product product;
@@ -19,29 +20,16 @@ class SellerProductImage extends StatelessWidget {
 
   Widget _buildImage(String? imageUrl) {
     if (imageUrl == null || imageUrl.trim().isEmpty) {
-      return Container(
-        color: Colors.grey.shade200,
-        alignment: Alignment.center,
-        child: const Icon(
-          Icons.restaurant,
-          size: 36,
-          color: Colors.grey,
-        ),
-      );
+      return const AppImagePlaceholder(iconSize: 36);
     }
 
     return Image.network(
       imageUrl,
       fit: BoxFit.cover,
       errorBuilder: (_, _, _) {
-        return Container(
-          color: Colors.grey.shade200,
-          alignment: Alignment.center,
-          child: const Icon(
-            Icons.image_not_supported_outlined,
-            size: 36,
-            color: Colors.grey,
-          ),
+        return const AppImagePlaceholder(
+          icon: Icons.image_not_supported_outlined,
+          iconSize: 36,
         );
       },
     );

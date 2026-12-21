@@ -5,16 +5,17 @@ class SellerOrderEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.inbox_outlined,
               size: 64,
-              color: Colors.grey,
+              color: colors.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             Text(

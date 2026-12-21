@@ -19,9 +19,9 @@ class OrderItemTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.restaurant_outlined,
-            color: Colors.grey,
+            color: theme.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(width: 12),
 

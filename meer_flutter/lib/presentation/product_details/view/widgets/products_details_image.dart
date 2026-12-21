@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meer_flutter/presentation/shared/widgets/app_image_placeholder.dart';
 
 class ProductsDetailsImage extends StatelessWidget {
   final String? imageUrl;
@@ -9,31 +10,13 @@ class ProductsDetailsImage extends StatelessWidget {
     final url = imageUrl?.trim();
 
     if (url == null || url.isEmpty) {
-      return const _ProductImagePlaceholder();
+      return const AppImagePlaceholder(iconSize: 64);
     }
     return Image.network(
       url,
       width: double.infinity,
       fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => const _ProductImagePlaceholder(),
-    );
-  }
-}
-
-class _ProductImagePlaceholder extends StatelessWidget {
-  const _ProductImagePlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return ColoredBox(
-      color: Colors.grey.shade200,
-      child: const Center(
-        child: Icon(
-          Icons.restaurant,
-          size: 64,
-          color: Colors.grey,
-        ),
-      ),
+      errorBuilder: (_, _, _) => const AppImagePlaceholder(iconSize: 64),
     );
   }
 }
