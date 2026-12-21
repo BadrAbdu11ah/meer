@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meer_flutter/core/constant/otp.dart';
+import 'package:meer_flutter/core/theme/app_pin_themes.dart';
 import 'package:meer_flutter/presentation/auth/verify_otp/bloc/verify_otp_bloc.dart';
 import 'package:meer_flutter/presentation/shared/widgets/otp_cooldown_button.dart';
 import 'package:pinput/pinput.dart';
@@ -28,6 +29,7 @@ class VerifyOtpView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pinThemes = AppPinThemes.of(context);
     return Stack(
       children: [
         Center(
@@ -67,19 +69,12 @@ class VerifyOtpView extends StatelessWidget {
                         VerifyOtpRequested(phone: phone, code: pin),
                       );
                     },
-                    defaultPinTheme: PinTheme(
-                      width: 56, // العرض
-                      height: 56, // الطول
-                      textStyle: TextStyle(
-                        color: colors.onSurface,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ), // تنسيق النص
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(10), // الاستدارة
-                      ),
-                    ),
+                    defaultPinTheme: pinThemes.defaultTheme,
+                    focusedPinTheme: pinThemes.focusedTheme,
+                    submittedPinTheme: pinThemes.submittedTheme,
+                    followingPinTheme: pinThemes.followingTheme,
+                    disabledPinTheme: pinThemes.disabledTheme,
+                    errorPinTheme: pinThemes.errorTheme,
                   ),
                 ),
                 const SizedBox(height: 24),

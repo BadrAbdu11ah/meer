@@ -127,7 +127,7 @@ class SellerProductCard extends StatelessWidget {
                     confirmDelete(context, product, onDeleteRequested);
                 }
               },
-              itemBuilder: (_) => const [
+              itemBuilder: (_) => [
                 PopupMenuItem(
                   value: _ProductAction.edit,
                   child: Row(
@@ -142,7 +142,7 @@ class SellerProductCard extends StatelessWidget {
                   value: _ProductAction.delete,
                   child: Row(
                     children: [
-                      Icon(Icons.delete_outline, color: Colors.red),
+                      Icon(Icons.delete_outline, color: colors.error),
                       SizedBox(width: 8),
                       Text('حذف المنتج'),
                     ],

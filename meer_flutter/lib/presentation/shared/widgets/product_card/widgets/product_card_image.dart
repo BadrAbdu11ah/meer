@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meer_flutter/presentation/shared/widgets/app_image_placeholder.dart';
 import 'package:meer_flutter/presentation/shared/widgets/product_card/widgets/product_card_favorite_button.dart';
 
 class ProductCardImage extends StatelessWidget {
@@ -23,12 +24,12 @@ class ProductCardImage extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           if (url == null || url.isEmpty)
-            _imagePlaceholder(context)
+            const AppImagePlaceholder()
           else
             Image.network(
               url,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _imagePlaceholder(context),
+              errorBuilder: (_, _, _) => const AppImagePlaceholder(),
             ),
           if (onFavoriteTap != null)
             PositionedDirectional(
@@ -40,21 +41,6 @@ class ProductCardImage extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _imagePlaceholder(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return ColoredBox(
-      color: colors.surfaceContainerHighest,
-      child: Center(
-        child: Icon(
-          Icons.restaurant,
-          size: 42,
-          color: colors.onSurfaceVariant,
-        ),
       ),
     );
   }

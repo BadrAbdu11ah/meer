@@ -256,7 +256,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                               textAlign: TextAlign.center,
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(
-                                    color: Colors.white,
+                                    color: colors.onPrimary,
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                   ),

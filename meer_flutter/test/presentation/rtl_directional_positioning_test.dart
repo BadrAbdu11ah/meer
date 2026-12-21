@@ -8,6 +8,7 @@ import 'package:meer_flutter/core/id/injection.dart';
 import 'package:meer_flutter/core/services/current_user_profile_store.dart';
 import 'package:meer_flutter/core/services/location_service.dart';
 import 'package:meer_flutter/core/services/notification_registration_service.dart';
+import 'package:meer_flutter/core/theme/app_theme.dart';
 import 'package:meer_flutter/presentation/cart/bloc/cart_bloc.dart';
 import 'package:meer_flutter/presentation/cart/models/cart_item.dart';
 import 'package:meer_flutter/presentation/favorites/bloc/favorites_bloc.dart';
@@ -216,9 +217,14 @@ void main() {
       await sl.reset();
     });
 
-    Future<void> pumpMain(WidgetTester tester, TextDirection direction) async {
+    Future<void> pumpMain(
+      WidgetTester tester,
+      TextDirection direction, {
+      ThemeData? theme,
+    }) async {
       await tester.pumpWidget(
         MaterialApp(
+          theme: theme,
           home: Directionality(
             textDirection: direction,
             child: MultiBlocProvider(
@@ -294,6 +300,22 @@ void main() {
       _expectNear(badgeRect.right, stackRect.right + 12);
       expect(badgeRect.center.dx, greaterThan(stackRect.center.dx));
     });
+
+    for (final brightness in Brightness.values) {
+      testWidgets('badge text uses onPrimary in $brightness theme', (
+        tester,
+      ) async {
+        final themeData = AppTheme.build(brightness);
+        await pumpMain(
+          tester,
+          TextDirection.rtl,
+          theme: themeData,
+        );
+
+        final badgeText = tester.widget<Text>(badgeFinder());
+        expect(badgeText.style?.color, themeData.colorScheme.onPrimary);
+      });
+    }
   });
 }
 

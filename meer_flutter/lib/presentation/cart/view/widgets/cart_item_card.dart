@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:meer_flutter/core/constant/app_svg_asset.dart';
 import 'package:meer_flutter/presentation/cart/models/cart_item.dart';
+import 'package:meer_flutter/presentation/shared/widgets/app_image_placeholder.dart';
 
 class CartItemCard extends StatelessWidget {
   const CartItemCard({
@@ -138,13 +139,13 @@ class CartItemCard extends StatelessWidget {
     final url = imageUrl?.trim();
 
     if (url == null || url.isEmpty) {
-      return const _ImagePlaceholder();
+      return const AppImagePlaceholder(iconSize: 36);
     }
 
     return Image.network(
       url,
       fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => const _ImagePlaceholder(),
+      errorBuilder: (_, _, _) => const AppImagePlaceholder(iconSize: 36),
     );
   }
 }
@@ -167,24 +168,6 @@ class _QuantityButton extends StatelessWidget {
         padding: EdgeInsets.zero,
         onPressed: onPressed,
         icon: Icon(icon, size: 18),
-      ),
-    );
-  }
-}
-
-class _ImagePlaceholder extends StatelessWidget {
-  const _ImagePlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return ColoredBox(
-      color: Colors.grey.shade200,
-      child: const Center(
-        child: Icon(
-          Icons.restaurant,
-          color: Colors.grey,
-          size: 36,
-        ),
       ),
     );
   }

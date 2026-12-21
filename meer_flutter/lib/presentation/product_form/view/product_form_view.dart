@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/presentation/shared/widgets/app_image_placeholder.dart';
 
 typedef ProductFormSubmitCallback =
     void Function({
@@ -161,15 +162,9 @@ class _ProductFormViewState extends State<ProductFormView> {
   }
 
   Widget _imagePlaceholder() {
-    return ColoredBox(
-      color: Colors.grey.shade200,
-      child: const Center(
-        child: Icon(
-          Icons.add_photo_alternate_outlined,
-          size: 48,
-          color: Colors.grey,
-        ),
-      ),
+    return const AppImagePlaceholder(
+      icon: Icons.add_photo_alternate_outlined,
+      iconSize: 48,
     );
   }
 

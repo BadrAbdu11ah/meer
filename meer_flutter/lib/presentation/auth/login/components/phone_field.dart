@@ -23,7 +23,9 @@ class PhoneField extends StatelessWidget {
         textAlign: TextAlign.left, // محاذاة كتابة الرقم من اليسار
         decoration: InputDecoration(
           hintText: '5XXXXXXXX',
-          hintStyle: TextStyle(color: Colors.grey),
+          hintStyle: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
           border: OutlineInputBorder(
             borderSide: BorderSide(width: 3),
             borderRadius: BorderRadius.all(Radius.circular(30)),
