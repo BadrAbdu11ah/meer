@@ -134,7 +134,7 @@ class HomeView extends StatelessWidget {
                           maxCrossAxisExtent: 240,
                           mainAxisSpacing: 12,
                           crossAxisSpacing: 12,
-                          childAspectRatio: 0.68,
+                          childAspectRatio: productCardAspectRatio,
                         ),
                     itemBuilder: (context, index) {
                       final presentation = products[index];
