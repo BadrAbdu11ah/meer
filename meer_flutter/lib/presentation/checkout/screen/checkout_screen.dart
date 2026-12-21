@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:meer_flutter/core/function/saudi_phone.dart';
 import 'package:meer_flutter/presentation/cart/bloc/cart_bloc.dart';
 import 'package:meer_flutter/presentation/checkout/bloc/checkout_bloc.dart';
 import 'package:meer_flutter/presentation/checkout/screen/widgets/checkout_empty_cart_view.dart';
@@ -52,24 +53,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   // Phone verification
   // --------------------------------------------------
 
-  bool _isValidSaudiPhone(String phone) {
-    var value = phone.trim().replaceAll(
-      RegExp(r'[\s\-()]'),
-      '',
-    );
-
-    value = value.replaceFirst(
-      RegExp(r'^(?:\+?966|00966|0)+'),
-      '',
-    );
-
-    return RegExp(r'^5\d{8}$').hasMatch(value);
-  }
-
   void _sendPhoneCode() {
     final phone = _phoneController.text.trim();
 
-    if (!_isValidSaudiPhone(phone)) {
+    if (!isValidSaudiPhone(phone)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('أدخل رقم جوال سعودي صحيحًا.'),
