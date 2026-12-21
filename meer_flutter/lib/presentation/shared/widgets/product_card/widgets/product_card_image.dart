@@ -23,12 +23,12 @@ class ProductCardImage extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           if (url == null || url.isEmpty)
-            _imagePlaceholder()
+            _imagePlaceholder(context)
           else
             Image.network(
               url,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _imagePlaceholder(),
+              errorBuilder: (_, _, _) => _imagePlaceholder(context),
             ),
           if (onFavoriteTap != null)
             PositionedDirectional(
@@ -44,14 +44,16 @@ class ProductCardImage extends StatelessWidget {
     );
   }
 
-  Widget _imagePlaceholder() {
+  Widget _imagePlaceholder(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return ColoredBox(
-      color: Colors.grey.shade200,
-      child: const Center(
+      color: colors.surfaceContainerHighest,
+      child: Center(
         child: Icon(
           Icons.restaurant,
           size: 42,
-          color: Colors.grey,
+          color: colors.onSurfaceVariant,
         ),
       ),
     );
