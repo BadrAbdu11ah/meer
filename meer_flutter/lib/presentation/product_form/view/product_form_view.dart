@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/core/theme/app_radius.dart';
 import 'package:meer_flutter/presentation/shared/widgets/app_image_placeholder.dart';
+import 'package:meer_flutter/presentation/shared/widgets/app_network_image.dart';
 
 typedef ProductFormSubmitCallback =
     void Function({
@@ -147,10 +148,11 @@ class _ProductFormViewState extends State<ProductFormView> {
     if (pickedBytes != null) {
       image = Image.memory(pickedBytes, fit: BoxFit.cover);
     } else if (currentUrl != null && currentUrl.isNotEmpty) {
-      image = Image.network(
-        currentUrl,
+      image = AppNetworkImage(
+        imageUrl: currentUrl,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _imagePlaceholder(),
+        placeholderIcon: Icons.add_photo_alternate_outlined,
+        placeholderIconSize: 48,
       );
     } else {
       image = _imagePlaceholder();

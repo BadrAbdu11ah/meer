@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meer_flutter/presentation/search/bloc/search_bloc.dart';
 import 'package:meer_flutter/presentation/search/components/list_products_search.dart';
+import 'package:meer_flutter/presentation/shared/widgets/skeletons/product_card_skeleton.dart';
 
 class CustomSearchDelegate extends SearchDelegate {
   final SearchBloc searchBloc;
@@ -105,8 +106,9 @@ class CustomSearchDelegate extends SearchDelegate {
           initial: () => const Center(
             child: Text('ابحث عن منتجاتك المفضلة'),
           ),
-          loading: () => const Center(
-            child: CircularProgressIndicator(),
+          loading: () => CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: const [ProductGridSliverSkeleton()],
           ),
           notFound: () => const Center(
             child: Padding(

@@ -4,6 +4,7 @@ import 'package:meer_flutter/core/constant/app_route.dart';
 import 'package:meer_flutter/presentation/seller_products/bloc/seller_products_bloc.dart';
 import 'package:meer_flutter/presentation/seller_products/view/seller_products_view.dart';
 import 'package:meer_flutter/presentation/shared/widgets/app_page_header.dart';
+import 'package:meer_flutter/presentation/shared/widgets/skeletons/seller_product_list_skeleton.dart';
 
 class SellerProductsScreen extends StatelessWidget {
   const SellerProductsScreen({super.key});
@@ -73,12 +74,8 @@ class SellerProductsScreen extends StatelessWidget {
               },
               builder: (context, state) {
                 return state.maybeWhen(
-                  initial: () => const Center(
-                    child: CircularProgressIndicator(),
-                  ),
-                  loading: () => const Center(
-                    child: CircularProgressIndicator(),
-                  ),
+                  initial: () => const SellerProductListSkeleton(),
+                  loading: () => const SellerProductListSkeleton(),
                   loaded:
                       (
                         products,

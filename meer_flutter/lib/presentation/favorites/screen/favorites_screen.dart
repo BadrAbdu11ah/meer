@@ -70,6 +70,7 @@ class FavoritesScreen extends StatelessWidget {
               Expanded(
                 child: FavoritesView(
                   products: state.products,
+                  isLoading: state.isLoading,
                 ),
               ),
             ],

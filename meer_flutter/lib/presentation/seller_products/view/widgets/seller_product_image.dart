@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/core/theme/app_radius.dart';
 import 'package:meer_flutter/presentation/shared/widgets/app_image_placeholder.dart';
+import 'package:meer_flutter/presentation/shared/widgets/app_network_image.dart';
 
 class SellerProductImage extends StatelessWidget {
   final Product product;
@@ -24,15 +25,12 @@ class SellerProductImage extends StatelessWidget {
       return const AppImagePlaceholder(iconSize: 36);
     }
 
-    return Image.network(
-      imageUrl,
+    return AppNetworkImage(
+      imageUrl: imageUrl,
       fit: BoxFit.cover,
-      errorBuilder: (_, _, _) {
-        return const AppImagePlaceholder(
-          icon: Icons.image_not_supported_outlined,
-          iconSize: 36,
-        );
-      },
+      placeholderIconSize: 36,
+      errorIcon: Icons.image_not_supported_outlined,
+      memCacheWidth: 92,
     );
   }
 }

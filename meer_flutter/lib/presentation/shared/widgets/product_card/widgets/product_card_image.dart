@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meer_flutter/presentation/shared/widgets/app_image_placeholder.dart';
+import 'package:meer_flutter/presentation/shared/widgets/app_network_image.dart';
 import 'package:meer_flutter/presentation/shared/widgets/product_card/widgets/product_card_favorite_button.dart';
 
 class ProductCardImage extends StatelessWidget {
@@ -26,10 +27,10 @@ class ProductCardImage extends StatelessWidget {
           if (url == null || url.isEmpty)
             const AppImagePlaceholder()
           else
-            Image.network(
-              url,
+            AppNetworkImage(
+              imageUrl: url,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const AppImagePlaceholder(),
+              memCacheWidth: 240,
             ),
           if (onFavoriteTap != null)
             PositionedDirectional(

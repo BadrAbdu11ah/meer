@@ -8,6 +8,7 @@ import 'package:meer_flutter/presentation/home/screen/widgets/home_header.dart';
 import 'package:meer_flutter/presentation/home/view/home_view.dart';
 import 'package:meer_flutter/presentation/home/view/widgets/home_error.dart';
 import 'package:meer_flutter/presentation/home/view/widgets/home_no_sellers_view.dart';
+import 'package:meer_flutter/presentation/shared/widgets/skeletons/product_card_skeleton.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -171,8 +172,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         message: message,
                       );
                     },
-                    orElse: () => const Center(
-                      child: CircularProgressIndicator(),
+                    orElse: () => ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      children: const [ProductGridSkeleton()],
                     ),
                   );
                 },
