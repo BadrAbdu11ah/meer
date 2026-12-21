@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:meer_flutter/core/function/saudi_phone.dart';
 
 class CheckoutPhoneSection extends StatelessWidget {
   final TextEditingController phoneController;
@@ -36,20 +37,6 @@ class CheckoutPhoneSection extends StatelessWidget {
     required this.onVerifyPhone,
     this.now = DateTime.now,
   });
-
-  bool _isValidSaudiPhone(String phone) {
-    var value = phone.trim().replaceAll(
-      RegExp(r'[\s\-()]'),
-      '',
-    );
-
-    value = value.replaceFirst(
-      RegExp(r'^(?:\+?966|00966|0)+'),
-      '',
-    );
-
-    return RegExp(r'^5\d{8}$').hasMatch(value);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +77,7 @@ class CheckoutPhoneSection extends StatelessWidget {
               return 'رقم الهاتف مطلوب.';
             }
 
-            if (!_isValidSaudiPhone(value)) {
+            if (!isValidSaudiPhone(value)) {
               return 'أدخل رقم جوال سعودي صحيحًا.';
             }
 
