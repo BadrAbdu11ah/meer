@@ -5,6 +5,37 @@ import 'package:meer_flutter/presentation/shared/widgets/product_card/widgets/pr
 
 const double productCardAspectRatio = 0.68;
 
+/// Aspect ratio for product card grid cells.
+///
+/// The card's details section has a fixed minimum content height that grows
+/// with the system text scale, so at larger text scales the cards need to be
+/// taller (a smaller aspect ratio) to avoid overflow.
+double productCardAspectRatioFor(BuildContext context) {
+  final textScaler = MediaQuery.textScalerOf(context);
+  final theme = Theme.of(context);
+  final defaultFontSize = DefaultTextStyle.of(context).style.fontSize;
+
+  // Font sizes rendered inside ProductCard: titleSmall for the name,
+  // 12 for the description and seller button label, and the inherited
+  // default text style for the price. Nonlinear TextScalers can produce a
+  // different ratio per font size, so use the largest effective ratio.
+  final fontSizes = <double>{
+    theme.textTheme.titleSmall?.fontSize ?? 14,
+    defaultFontSize ?? 14,
+    12,
+  };
+
+  var maxTextScale = 1.0;
+  for (final fontSize in fontSizes) {
+    if (fontSize <= 0) continue;
+    final ratio = textScaler.scale(fontSize) / fontSize;
+    if (ratio > maxTextScale) maxTextScale = ratio;
+  }
+
+  if (maxTextScale <= 1) return productCardAspectRatio;
+  return productCardAspectRatio / maxTextScale;
+}
+
 class ProductCard extends StatelessWidget {
   final Product product;
   final String? sellerName;

@@ -18,13 +18,15 @@ class ProductCardPrice extends StatelessWidget {
       width: double.infinity,
       child: Row(
         children: [
-          Text(
-            '${price.toStringAsFixed(2)} ',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: colors.primary,
-              fontWeight: FontWeight.bold,
+          Expanded(
+            child: Text(
+              '${price.toStringAsFixed(2)} ',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: colors.primary,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           SvgPicture.asset(
