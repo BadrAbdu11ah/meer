@@ -67,11 +67,11 @@ class ListProductsSearch extends StatelessWidget {
                 },
                 childCount: products.length,
               ),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 240,
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
-                childAspectRatio: productCardAspectRatio,
+                childAspectRatio: productCardAspectRatioFor(context),
               ),
             ),
           ),

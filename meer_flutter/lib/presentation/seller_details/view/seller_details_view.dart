@@ -117,7 +117,7 @@ class SellerDetailsView extends StatelessWidget {
                         crossAxisCount: columns,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: productCardAspectRatio,
+                        childAspectRatio: productCardAspectRatioFor(context),
                       ),
                       itemBuilder: (context, index) {
                         return ProductCard(
