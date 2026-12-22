@@ -39,6 +39,7 @@ import 'model/chat_stream_event.dart' as _imhydche;
 import 'model/conversation_presentation.dart' as _i33a6to5;
 import 'model/favorite_product.dart' as _i8l2y79r;
 import 'model/image_upload_description.dart' as _ir1pddjn;
+import 'model/linked_auth_methods.dart' as _ieguotw7;
 import 'model/meer_city.dart' as _idc5ggrx;
 import 'model/meer_exception.dart' as _ixmkl8ss;
 import 'model/MeerUserProfile.dart' as _ii0ycxhg;
@@ -67,6 +68,7 @@ export 'model/chat_stream_event.dart';
 export 'model/conversation_presentation.dart';
 export 'model/favorite_product.dart';
 export 'model/image_upload_description.dart';
+export 'model/linked_auth_methods.dart';
 export 'model/meer_city.dart';
 export 'model/meer_exception.dart';
 export 'model/notification_outbox.dart';
@@ -1392,6 +1394,9 @@ class Protocol extends _is.DatabaseSerializationManager {
     if (t == _ir1pddjn.ImageUploadDescription) {
       return _ir1pddjn.ImageUploadDescription.fromJson(data) as T;
     }
+    if (t == _ieguotw7.LinkedAuthMethods) {
+      return _ieguotw7.LinkedAuthMethods.fromJson(data) as T;
+    }
     if (t == _idc5ggrx.MeerCity) {
       return _idc5ggrx.MeerCity.fromJson(data) as T;
     }
@@ -1497,6 +1502,10 @@ class Protocol extends _is.DatabaseSerializationManager {
       return (data != null
               ? _ir1pddjn.ImageUploadDescription.fromJson(data)
               : null)
+          as T;
+    }
+    if (t == _is.getType<_ieguotw7.LinkedAuthMethods?>()) {
+      return (data != null ? _ieguotw7.LinkedAuthMethods.fromJson(data) : null)
           as T;
     }
     if (t == _is.getType<_idc5ggrx.MeerCity?>()) {
@@ -1667,6 +1676,7 @@ class Protocol extends _is.DatabaseSerializationManager {
       _i33a6to5.ConversationPresentation => 'ConversationPresentation',
       _i8l2y79r.FavoriteProduct => 'FavoriteProduct',
       _ir1pddjn.ImageUploadDescription => 'ImageUploadDescription',
+      _ieguotw7.LinkedAuthMethods => 'LinkedAuthMethods',
       _idc5ggrx.MeerCity => 'MeerCity',
       _ixmkl8ss.MeerException => 'MeerException',
       _icptlhmq.NotificationOutbox => 'NotificationOutbox',
@@ -1719,6 +1729,8 @@ class Protocol extends _is.DatabaseSerializationManager {
         return 'FavoriteProduct';
       case _ir1pddjn.ImageUploadDescription():
         return 'ImageUploadDescription';
+      case _ieguotw7.LinkedAuthMethods():
+        return 'LinkedAuthMethods';
       case _idc5ggrx.MeerCity():
         return 'MeerCity';
       case _ixmkl8ss.MeerException():
@@ -1817,6 +1829,9 @@ class Protocol extends _is.DatabaseSerializationManager {
     }
     if (dataClassName == 'ImageUploadDescription') {
       return deserialize<_ir1pddjn.ImageUploadDescription>(data['data']);
+    }
+    if (dataClassName == 'LinkedAuthMethods') {
+      return deserialize<_ieguotw7.LinkedAuthMethods>(data['data']);
     }
     if (dataClassName == 'MeerCity') {
       return deserialize<_idc5ggrx.MeerCity>(data['data']);

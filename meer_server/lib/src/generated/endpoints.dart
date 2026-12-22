@@ -287,6 +287,16 @@ class Endpoints extends _is.EndpointDispatch {
                     params['phone'],
                   ),
         ),
+        'getLinkedAuthMethods': _is.MethodConnector(
+          name: 'getLinkedAuthMethods',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['appAuth'] as _ifrhcmrx.AppAuthEndpoint)
+                  .getLinkedAuthMethods(session),
+        ),
         'verifyOtp': _is.MethodConnector(
           name: 'verifyOtp',
           params: {

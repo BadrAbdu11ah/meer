@@ -158,6 +158,20 @@ class AuthRepository {
     }
   }
 
+  /// جلب طرق تسجيل الدخول المرتبطة بالحساب الحالي.
+  /// يعيد قيمًا منطقية فقط دون أي بيانات حساسة.
+  Future<Either<Failure, LinkedAuthMethods>> getLinkedAuthMethods() async {
+    try {
+      final methods = await client.appAuth.getLinkedAuthMethods();
+
+      return Right(methods);
+    } catch (error, stackTrace) {
+      return Left(
+        mapAuthError(error, AuthAction.linkPhone, stackTrace: stackTrace),
+      );
+    }
+  }
+
   Future<Either<Failure, MeerUserProfile>> linkVerifiedPhone({
     required String phone,
     required String code,

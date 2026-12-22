@@ -28,6 +28,8 @@ import 'package:meer_server/src/generated/model/conversation_presentation.dart'
     as _ilkgfc37;
 import 'package:meer_server/src/generated/model/image_upload_description.dart'
     as _ipzrgtmi;
+import 'package:meer_server/src/generated/model/linked_auth_methods.dart'
+    as _iipoceo5;
 import 'package:meer_server/src/generated/model/meer_city.dart' as _ibpct1hm;
 import 'package:meer_server/src/generated/model/MeerUserProfile.dart'
     as _iy43oh7i;
@@ -557,6 +559,36 @@ class _AppAuthEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<bool>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iipoceo5.LinkedAuthMethods> getLinkedAuthMethods(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'appAuth',
+            method: 'getLinkedAuthMethods',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'appAuth',
+          methodName: 'getLinkedAuthMethods',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iipoceo5.LinkedAuthMethods>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

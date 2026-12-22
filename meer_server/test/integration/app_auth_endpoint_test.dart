@@ -9,6 +9,7 @@ import 'package:meer_server/src/services/otp_rate_limit_service.dart';
 import 'package:meer_server/src/services/sms_service.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
+import 'package:serverpod_auth_idp_server/providers/google.dart';
 import 'package:test/test.dart';
 
 import 'test_tools/serverpod_test_tools.dart';
@@ -80,6 +81,14 @@ void main() {
           ],
           identityProviderBuilders: [
             PhoneOtpIdpConfig(),
+            // بيانات اعتماد وهمية: getLinkedAuthMethods لا يتصل بخوادم Google.
+            GoogleIdpConfig(
+              clientSecret: GoogleClientSecret.fromJsonString(
+                '{"web":{"client_id":"test-client-id",'
+                '"client_secret":"test-client-secret",'
+                '"redirect_uris":[]}}',
+              ),
+            ),
           ],
         );
       });
@@ -964,6 +973,156 @@ void main() {
 
             expect(profile, isNotNull);
             expect(profile!.authUserId, owner.id);
+          },
+        );
+      });
+
+      group('getLinkedAuthMethods', () {
+        /// يضيف حساب Google حقيقيًا مرتبطًا بالجلسة الحالية.
+        Future<void> linkGoogleAccount(Session session, String userId) {
+          return GoogleAccount.db.insertRow(
+            sessionBuilder.build(),
+            GoogleAccount(
+              authUserId: session.authenticated!.authUserId,
+              email: 'user-$userId@example.com',
+              userIdentifier: 'google-sub-$userId',
+            ),
+          );
+        }
+
+        test(
+          'when the caller is not authenticated then it is rejected',
+          () async {
+            await expectLater(
+              endpoint.getLinkedAuthMethods(sessionBuilder.build()),
+              throwsMeerException('AUTHENTICATION_REQUIRED'),
+            );
+          },
+        );
+
+        test(
+          'when the account has only a phone then phoneLinked is true and '
+          'googleLinked is false',
+          () async {
+            const formattedPhone = '966501234580';
+
+            final session = await authenticatedSessionWithProfile(
+              phone: formattedPhone,
+            );
+
+            await PhoneAuthAccount.db.insertRow(
+              sessionBuilder.build(),
+              PhoneAuthAccount(
+                authUserId: session.authenticated!.authUserId,
+                phone: formattedPhone,
+                createdAt: DateTime.now().toUtc(),
+              ),
+            );
+
+            final result = await endpoint.getLinkedAuthMethods(session);
+
+            expect(result.phoneLinked, isTrue);
+            expect(result.googleLinked, isFalse);
+          },
+        );
+
+        test(
+          'when the account has only Google then phoneLinked is false and '
+          'googleLinked is true',
+          () async {
+            final session = await authenticatedSessionWithProfile();
+
+            await linkGoogleAccount(session, 'google-only');
+
+            final result = await endpoint.getLinkedAuthMethods(session);
+
+            expect(result.phoneLinked, isFalse);
+            expect(result.googleLinked, isTrue);
+          },
+        );
+
+        test(
+          'when the account has both methods then both are true',
+          () async {
+            const formattedPhone = '966501234581';
+
+            final session = await authenticatedSessionWithProfile(
+              phone: formattedPhone,
+            );
+
+            await PhoneAuthAccount.db.insertRow(
+              sessionBuilder.build(),
+              PhoneAuthAccount(
+                authUserId: session.authenticated!.authUserId,
+                phone: formattedPhone,
+                createdAt: DateTime.now().toUtc(),
+              ),
+            );
+
+            await linkGoogleAccount(session, 'both');
+
+            final result = await endpoint.getLinkedAuthMethods(session);
+
+            expect(result.phoneLinked, isTrue);
+            expect(result.googleLinked, isTrue);
+          },
+        );
+
+        test(
+          'when the profile has a legacy phone without a phone account row '
+          'then phoneLinked is still true',
+          () async {
+            const formattedPhone = '966501234582';
+
+            final session = await authenticatedSessionWithProfile(
+              phone: formattedPhone,
+            );
+
+            // لا يوجد سجل PhoneAuthAccount: بيانات قديمة قبل إنشاء الجدول.
+            final account = await PhoneAuthAccount.db.findFirstRow(
+              sessionBuilder.build(),
+              where: (t) =>
+                  t.authUserId.equals(session.authenticated!.authUserId),
+            );
+
+            expect(account, isNull);
+
+            final result = await endpoint.getLinkedAuthMethods(session);
+
+            expect(result.phoneLinked, isTrue);
+            expect(result.googleLinked, isFalse);
+          },
+        );
+
+        test(
+          'when the account has neither method then both are false',
+          () async {
+            final session = await authenticatedSessionWithProfile();
+
+            final result = await endpoint.getLinkedAuthMethods(session);
+
+            expect(result.phoneLinked, isFalse);
+            expect(result.googleLinked, isFalse);
+          },
+        );
+
+        test(
+          'the response contains only the phoneLinked and googleLinked '
+          'boolean fields',
+          () async {
+            final session = await authenticatedSessionWithProfile();
+
+            final result = await endpoint.getLinkedAuthMethods(session);
+
+            expect(result.phoneLinked, isA<bool>());
+            expect(result.googleLinked, isA<bool>());
+
+            final serialized = result.toJson()..remove('__className__');
+
+            expect(
+              serialized.keys,
+              unorderedEquals(['phoneLinked', 'googleLinked']),
+            );
           },
         );
       });
