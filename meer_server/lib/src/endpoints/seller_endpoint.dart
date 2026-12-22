@@ -87,6 +87,11 @@ class SellerEndpoint extends Endpoint {
       throw AuthErrors.profileRegistrationIncomplete();
     }
 
+    // لا يمكن تفعيل البيع بدون رقم هاتف موثّق بالصيغة القياسية.
+    if (!RegExp(r'^9665\d{8}$').hasMatch(profile.phone.trim())) {
+      throw SellerErrors.phoneNotVerified();
+    }
+
     // التحقق من البيانات المطلوبة.
     final normalizedStoreName = storeName.trim();
     final normalizedAddress = storeAddress.trim();

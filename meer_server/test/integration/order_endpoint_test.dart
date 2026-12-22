@@ -400,5 +400,42 @@ void main() {
         },
       );
     });
+
+    group('and a user without a verified phone', () {
+      late TestSessionBuilder unverifiedSession;
+
+      setUp(() async {
+        final created = await createUser(phone: '');
+        unverifiedSession = created.$2;
+      });
+
+      test(
+        'when activating selling then it is rejected and the profile stays '
+        'a non-seller',
+        () async {
+          await expectLater(
+            endpoints.seller.activateSeller(
+              unverifiedSession,
+              'أسرة الاختبار',
+              null,
+              _pickupAddress,
+              MeerCity.madinah,
+              null,
+              24.5,
+              39.6,
+              false,
+              0,
+            ),
+            throwsMeerException('SELLER_PHONE_NOT_VERIFIED'),
+          );
+
+          final profile = await endpoints.seller.getMyProfile(
+            unverifiedSession,
+          );
+
+          expect(profile.isSeller, isFalse);
+        },
+      );
+    });
   });
 }

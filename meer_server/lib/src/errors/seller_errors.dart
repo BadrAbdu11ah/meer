@@ -71,4 +71,9 @@ class SellerErrors {
     message:
         'رسوم التوصيل يجب أن تكون بين 0 و${maxFee.toStringAsFixed(0)} ريال.',
   );
+
+  static MeerException phoneNotVerified() => MeerException(
+    code: 'SELLER_PHONE_NOT_VERIFIED',
+    message: 'يجب توثيق رقم هاتفك قبل تفعيل البيع.',
+  );
 }
