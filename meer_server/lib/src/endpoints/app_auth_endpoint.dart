@@ -133,16 +133,27 @@ class AppAuthEndpoint extends Endpoint {
           throw AuthErrors.profileNotFound();
         }
 
-        // لا نسمح بتغيير رقم حساب مرتبط بالهاتف من هذا المسار.
-        if (profile.phone.trim().isNotEmpty) {
-          if (profile.phone == formattedPhone) {
-            return profile;
-          }
-
+        // حساب يملك رقمًا مختلفًا لا يمكنه ربط رقم جديد.
+        if (profile.phone.trim().isNotEmpty &&
+            profile.phone.trim() != formattedPhone) {
           throw AuthErrors.accountAlreadyHasPhone();
         }
 
-        // التأكد من أن الرقم غير مرتبط بحساب آخر.
+        // رفض الرقم إذا كان مسجلًا في ملف مستخدم آخر، حتى لو لم
+        // يوجد سجل PhoneAuthAccount (قد تكون البيانات قديمة).
+        final conflictingProfile = await MeerUserProfile.db.findFirstRow(
+          session,
+          where: (user) =>
+              user.phone.equals(formattedPhone) &
+              user.authUserId.notEquals(authUserId),
+          transaction: transaction,
+        );
+
+        if (conflictingProfile != null) {
+          throw AuthErrors.phoneAlreadyInUse();
+        }
+
+        // التأكد من أن الرقم غير مرتبط بحساب مصادقة آخر.
         final existingAccount = await PhoneAuthAccount.db.findFirstRow(
           session,
           where: (account) => account.phone.equals(formattedPhone),
@@ -154,13 +165,9 @@ class AppAuthEndpoint extends Endpoint {
           throw AuthErrors.phoneAlreadyInUse();
         }
 
-        // إذا كان الحساب مرتبطًا بالفعل بالرقم نفسه.
+        // رقم الحساب نفسه: إرجاع الملف كما هو، مع إصلاح سجل
+        // الربط المفقود إن وُجد.
         if (profile.phone.trim().isNotEmpty) {
-          if (profile.phone.trim() != formattedPhone) {
-            throw AuthErrors.accountAlreadyHasPhone();
-          }
-
-          // إصلاح سجل الربط إذا كان مفقودًا.
           if (existingAccount == null) {
             await PhoneAuthAccount.db.insertRow(
               session,
@@ -201,6 +208,68 @@ class AppAuthEndpoint extends Endpoint {
         isolationLevel: IsolationLevel.readCommitted,
       ),
     );
+  }
+
+  /// فحص توفر رقم الهاتف للربط بالحساب الحالي قبل إرسال OTP.
+  ///
+  /// لا يرسل رسائل ولا يستهلك حدود محاولات الإرسال أو التحقق. الفحص
+  /// النهائي للملكية يبقى داخل المعاملة في [linkVerifiedPhone].
+  Future<bool> checkPhoneAvailableForLink(
+    Session session,
+    String phone,
+  ) async {
+    final authUserId = session.authenticated?.authUserId;
+
+    if (authUserId == null) {
+      throw AuthErrors.loginRequired();
+    }
+
+    final formattedPhone = _smsService.formatPhone(phone);
+
+    if (!_isValidSaudiPhone(formattedPhone)) {
+      throw AuthErrors.invalidPhoneFormat();
+    }
+
+    final profile = await MeerUserProfile.db.findFirstRow(
+      session,
+      where: (user) => user.authUserId.equals(authUserId),
+    );
+
+    if (profile == null || profile.id == null) {
+      throw AuthErrors.profileNotFound();
+    }
+
+    // الحساب الذي يملك رقمًا آخر لا يمكنه ربط رقم جديد.
+    // رقم الحساب نفسه يبقى متاحًا لأن إعادة الربط به آمنة.
+    if (profile.phone.trim().isNotEmpty &&
+        profile.phone.trim() != formattedPhone) {
+      throw AuthErrors.accountAlreadyHasPhone();
+    }
+
+    // التأكد من أن الرقم غير مرتبط بحساب آخر.
+    final existingAccount = await PhoneAuthAccount.db.findFirstRow(
+      session,
+      where: (account) => account.phone.equals(formattedPhone),
+    );
+
+    if (existingAccount != null && existingAccount.authUserId != authUserId) {
+      throw AuthErrors.phoneAlreadyInUse();
+    }
+
+    // البيانات القديمة قد تحمل رقمًا في ملف المستخدم دون سجل
+    // PhoneAuthAccount، لذا نفحص المطالبة من profiles الأخرى أيضًا.
+    final conflictingProfile = await MeerUserProfile.db.findFirstRow(
+      session,
+      where: (user) =>
+          user.phone.equals(formattedPhone) &
+          user.authUserId.notEquals(authUserId),
+    );
+
+    if (conflictingProfile != null) {
+      throw AuthErrors.phoneAlreadyInUse();
+    }
+
+    return true;
   }
 
   @unauthenticatedClientCall

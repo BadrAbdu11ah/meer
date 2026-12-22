@@ -268,6 +268,25 @@ class Endpoints extends _is.EndpointDispatch {
                     params['code'],
                   ),
         ),
+        'checkPhoneAvailableForLink': _is.MethodConnector(
+          name: 'checkPhoneAvailableForLink',
+          params: {
+            'phone': _is.ParameterDescription(
+              name: 'phone',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['appAuth'] as _ifrhcmrx.AppAuthEndpoint)
+                  .checkPhoneAvailableForLink(
+                    session,
+                    params['phone'],
+                  ),
+        ),
         'verifyOtp': _is.MethodConnector(
           name: 'verifyOtp',
           params: {
