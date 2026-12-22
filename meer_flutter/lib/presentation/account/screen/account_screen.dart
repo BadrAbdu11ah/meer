@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/constant/app_route.dart';
 import 'package:meer_flutter/core/id/injection.dart';
-import 'package:meer_flutter/core/services/current_user_profile_store.dart';
 import 'package:meer_flutter/core/services/notification_registration_service.dart';
 import 'package:meer_flutter/presentation/account/bloc/account_bloc.dart';
 import 'package:meer_flutter/presentation/account/view/account_view.dart';
@@ -92,15 +91,8 @@ class _AccountScreenState extends State<AccountScreen> {
       return;
     }
 
-    sl<CurrentUserProfileStore>().clear();
-
-    if (!mounted) return;
-
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      AppRoute.loginScreen,
-      (route) => false,
-    );
+    // AuthStateCleanupService يتولى مسح حالة العميل والتنقل
+    // إلى شاشة الدخول عند انتهاء المصادقة.
   }
 
   Future<void> enableNotifications() async {

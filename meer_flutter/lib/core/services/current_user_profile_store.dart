@@ -8,18 +8,22 @@ class CurrentUserProfileStore {
   CurrentUserProfileStore(
     this._sellerRepository,
     this._authChanges,
-    this._isAuthenticated,
-  ) {
+    this._isAuthenticated, {
+    this._authenticatedUserId,
+  }) {
+    _knownUserId = _authenticatedUserId?.call();
     _authChanges.addListener(_handleAuthChanged);
   }
 
   final SellerRepository _sellerRepository;
   final Listenable _authChanges;
   final bool Function() _isAuthenticated;
+  final String? Function()? _authenticatedUserId;
 
   MeerUserProfile? _profile;
   Future<Either<Failure, MeerUserProfile>>? _profileLoad;
   var _generation = 0;
+  String? _knownUserId;
 
   MeerUserProfile? get profile => _profile;
 
@@ -70,6 +74,7 @@ class CurrentUserProfileStore {
 
   Future<Either<Failure, MeerUserProfile>> _loadProfile() {
     final generation = _generation;
+    final requestUserId = _authenticatedUserId?.call();
     late final Future<Either<Failure, MeerUserProfile>> request;
     request = _sellerRepository
         .getMyProfile()
@@ -77,7 +82,9 @@ class CurrentUserProfileStore {
           return result.fold<Either<Failure, MeerUserProfile>>(
             (failure) => Left(failure),
             (profile) {
-              if (generation != _generation || !_isAuthenticated()) {
+              if (generation != _generation ||
+                  !_isAuthenticated() ||
+                  !_isSameUser(requestUserId)) {
                 return const Left(
                   AuthFailure(
                     'انتهت جلسة تسجيل الدخول. يرجى تسجيل الدخول مجددًا.',
@@ -100,10 +107,30 @@ class CurrentUserProfileStore {
     return request;
   }
 
+  /// هل لا يزال الطلب تابعًا لنفس هوية المستخدم التي بدأ بها؟
+  bool _isSameUser(String? requestUserId) {
+    final userIdCallback = _authenticatedUserId;
+    if (userIdCallback == null || requestUserId == null) return true;
+    return userIdCallback() == requestUserId;
+  }
+
   void _handleAuthChanged() {
     if (!_isAuthenticated()) {
+      _knownUserId = null;
+      clear();
+      return;
+    }
+
+    final userId = _authenticatedUserId?.call();
+
+    // مسح الملف المخزن عند التبديل المباشر بين حسابين دون المرور
+    // بحالة الخروج.
+    if (_knownUserId != null && userId != null && _knownUserId != userId) {
       clear();
     }
+
+    // نحتفظ بآخر معرّف معروف في حال كان المعرّف null مؤقتًا.
+    if (userId != null) _knownUserId = userId;
   }
 
   void dispose() {

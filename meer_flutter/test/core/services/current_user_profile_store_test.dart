@@ -20,6 +20,7 @@ void main() {
       sellerRepository,
       authChanges,
       () => authChanges.isAuthenticated,
+      authenticatedUserId: () => authChanges.userId,
     );
   });
 
@@ -104,10 +105,46 @@ void main() {
       expect(store.profileId, isNull);
     },
   );
+
+  test(
+    'clears the cached profile on a direct user identity change',
+    () async {
+      store.setProfile(_profile(id: 46));
+
+      // انتقال مباشر بين حسابين دون المرور بحالة الخروج.
+      authChanges.userId = 'user-b';
+      authChanges.notifyListeners();
+
+      expect(store.profile, isNull);
+      expect(store.profileId, isNull);
+    },
+  );
+
+  test(
+    'an in-flight profile load cannot repopulate after identity change',
+    () async {
+      final pending = Completer<Either<Failure, MeerUserProfile>>();
+      sellerRepository.profileHandler = () => pending.future;
+
+      final firstRequest = store.getOrLoadProfile();
+      expect(sellerRepository.getMyProfileCalls, 1);
+
+      authChanges.userId = 'user-b';
+      authChanges.notifyListeners();
+
+      pending.complete(Right(_profile(id: 47)));
+      final result = await firstRequest;
+
+      expect(result.isLeft(), isTrue);
+      expect(store.profile, isNull);
+      expect(store.profileId, isNull);
+    },
+  );
 }
 
 class _AuthChanges extends ChangeNotifier {
   bool isAuthenticated = true;
+  String? userId = 'user-a';
 }
 
 class _FakeSellerRepository extends SellerRepository {
