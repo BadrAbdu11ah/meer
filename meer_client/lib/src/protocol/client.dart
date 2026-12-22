@@ -181,6 +181,17 @@ class EndpointAppAuth extends _isc.EndpointRef {
     },
   );
 
+  /// فحص توفر رقم الهاتف للربط بالحساب الحالي قبل إرسال OTP.
+  ///
+  /// لا يرسل رسائل ولا يستهلك حدود محاولات الإرسال أو التحقق. الفحص
+  /// النهائي للملكية يبقى داخل المعاملة في [linkVerifiedPhone].
+  _ida.Future<bool> checkPhoneAvailableForLink(String phone) =>
+      caller.callServerEndpoint<bool>(
+        'appAuth',
+        'checkPhoneAvailableForLink',
+        {'phone': phone},
+      );
+
   _ida.Future<_iacc.AuthSuccess> verifyOtp(
     String phone,
     String code,

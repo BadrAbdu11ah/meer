@@ -606,6 +606,366 @@ void main() {
             expect(account, isNull);
           },
         );
+
+        test(
+          'when the phone is claimed by another profile without a phone '
+          'account then linking is rejected without side effects',
+          () async {
+            const formattedPhone = '966501234575';
+
+            final setupSession = sessionBuilder.build();
+            final owner = await const AuthUsers().create(setupSession);
+
+            // ملف قديم يحمل الرقم دون سجل PhoneAuthAccount.
+            await MeerUserProfile.db.insertRow(
+              setupSession,
+              MeerUserProfile(
+                authUserId: owner.id,
+                fullName: 'Legacy Phone Owner',
+                phone: formattedPhone,
+                role: 'customer',
+                isSeller: false,
+                storeName: null,
+                storeAddress: null,
+                storeCity: null,
+                offersDelivery: false,
+                deliveryFee: 0,
+                createdAt: DateTime.now().toUtc(),
+              ),
+            );
+
+            final session = await authenticatedSessionWithProfile();
+            final currentAuthUserId = session.authenticated!.authUserId;
+
+            await expectLater(
+              endpoint.linkVerifiedPhone(session, '0501234575', '123456'),
+              throwsMeerException('PHONE_ALREADY_IN_USE'),
+            );
+
+            // تم التحقق من OTP قبل رفض الربط داخل المعاملة.
+            expect(smsService.verifyCalls, 1);
+
+            // لم يُنشأ سجل PhoneAuthAccount للرقم.
+            final account = await PhoneAuthAccount.db.findFirstRow(
+              setupSession,
+              where: (t) => t.phone.equals(formattedPhone),
+            );
+
+            expect(account, isNull);
+
+            // ملف المستخدم الحالي لم يتغير.
+            final profile = await MeerUserProfile.db.findFirstRow(
+              setupSession,
+              where: (t) => t.authUserId.equals(currentAuthUserId),
+            );
+
+            expect(profile, isNotNull);
+            expect(profile!.phone, '');
+          },
+        );
+
+        test(
+          'when the profile already has the phone but the link row is '
+          'missing then linking repairs the PhoneAuthAccount',
+          () async {
+            const formattedPhone = '966501234576';
+
+            final session = await authenticatedSessionWithProfile(
+              phone: formattedPhone,
+            );
+
+            final result = await endpoint.linkVerifiedPhone(
+              session,
+              '0501234576',
+              '123456',
+            );
+
+            expect(result.phone, formattedPhone);
+            expect(result.authUserId, session.authenticated!.authUserId);
+
+            final account = await PhoneAuthAccount.db.findFirstRow(
+              sessionBuilder.build(),
+              where: (t) => t.phone.equals(formattedPhone),
+            );
+
+            expect(account, isNotNull);
+            expect(account!.authUserId, session.authenticated!.authUserId);
+          },
+        );
+
+        test(
+          'when the same phone is also claimed by another profile then '
+          'linking is rejected',
+          () async {
+            const formattedPhone = '966501234577';
+
+            final session = await authenticatedSessionWithProfile(
+              phone: formattedPhone,
+            );
+
+            final setupSession = sessionBuilder.build();
+            final otherUser = await const AuthUsers().create(setupSession);
+
+            // ملف مستخدم آخر يطالب بالرقم نفسه.
+            await MeerUserProfile.db.insertRow(
+              setupSession,
+              MeerUserProfile(
+                authUserId: otherUser.id,
+                fullName: 'Other Phone Owner',
+                phone: formattedPhone,
+                role: 'customer',
+                isSeller: false,
+                storeName: null,
+                storeAddress: null,
+                storeCity: null,
+                offersDelivery: false,
+                deliveryFee: 0,
+                createdAt: DateTime.now().toUtc(),
+              ),
+            );
+
+            await expectLater(
+              endpoint.linkVerifiedPhone(session, '0501234577', '123456'),
+              throwsMeerException('PHONE_ALREADY_IN_USE'),
+            );
+
+            // لم يُنشأ سجل ربط مفقود.
+            final account = await PhoneAuthAccount.db.findFirstRow(
+              setupSession,
+              where: (t) => t.phone.equals(formattedPhone),
+            );
+
+            expect(account, isNull);
+          },
+        );
+      });
+
+      group('checkPhoneAvailableForLink', () {
+        test(
+          'when the caller is not authenticated then it is rejected',
+          () async {
+            await expectLater(
+              endpoint.checkPhoneAvailableForLink(
+                sessionBuilder.build(),
+                '0501234567',
+              ),
+              throwsMeerException('AUTHENTICATION_REQUIRED'),
+            );
+
+            expect(smsService.sendCalls, 0);
+            expect(smsService.verifyCalls, 0);
+            expect(rateLimitService.calls, 0);
+          },
+        );
+
+        test(
+          'when phone format is invalid then it is rejected',
+          () async {
+            final session = await authenticatedSessionWithProfile();
+
+            await expectLater(
+              endpoint.checkPhoneAvailableForLink(session, 'invalid-phone'),
+              throwsMeerException('INVALID_PHONE_FORMAT'),
+            );
+
+            expect(smsService.sendCalls, 0);
+            expect(smsService.verifyCalls, 0);
+            expect(rateLimitService.calls, 0);
+          },
+        );
+
+        test(
+          'when the phone is free then it returns true without SMS or '
+          'rate-limit calls',
+          () async {
+            final session = await authenticatedSessionWithProfile();
+
+            final result = await endpoint.checkPhoneAvailableForLink(
+              session,
+              '0501234568',
+            );
+
+            expect(result, isTrue);
+            expect(smsService.sendCalls, 0);
+            expect(smsService.verifyCalls, 0);
+            expect(rateLimitService.calls, 0);
+          },
+        );
+
+        test(
+          'when the phone belongs to another account then it is rejected',
+          () async {
+            const phone = '0501234569';
+            const formattedPhone = '966501234569';
+
+            final setupSession = sessionBuilder.build();
+            final owner = await const AuthUsers().create(setupSession);
+
+            await PhoneAuthAccount.db.insertRow(
+              setupSession,
+              PhoneAuthAccount(
+                authUserId: owner.id,
+                phone: formattedPhone,
+                createdAt: DateTime.now().toUtc(),
+              ),
+            );
+
+            final session = await authenticatedSessionWithProfile();
+
+            await expectLater(
+              endpoint.checkPhoneAvailableForLink(session, phone),
+              throwsMeerException('PHONE_ALREADY_IN_USE'),
+            );
+
+            expect(smsService.sendCalls, 0);
+            expect(smsService.verifyCalls, 0);
+            expect(rateLimitService.calls, 0);
+          },
+        );
+
+        test(
+          'when the phone is claimed by another profile without a phone '
+          'account then it is rejected',
+          () async {
+            const formattedPhone = '966501234574';
+
+            final setupSession = sessionBuilder.build();
+            final owner = await const AuthUsers().create(setupSession);
+
+            // ملف قديم يحمل الرقم دون سجل PhoneAuthAccount.
+            await MeerUserProfile.db.insertRow(
+              setupSession,
+              MeerUserProfile(
+                authUserId: owner.id,
+                fullName: 'Legacy Phone Owner',
+                phone: formattedPhone,
+                role: 'customer',
+                isSeller: false,
+                storeName: null,
+                storeAddress: null,
+                storeCity: null,
+                offersDelivery: false,
+                deliveryFee: 0,
+                createdAt: DateTime.now().toUtc(),
+              ),
+            );
+
+            final session = await authenticatedSessionWithProfile();
+
+            await expectLater(
+              endpoint.checkPhoneAvailableForLink(session, '0501234574'),
+              throwsMeerException('PHONE_ALREADY_IN_USE'),
+            );
+
+            expect(smsService.sendCalls, 0);
+            expect(smsService.verifyCalls, 0);
+            expect(rateLimitService.calls, 0);
+          },
+        );
+
+        test(
+          'when the current account already has a different phone then it '
+          'is rejected',
+          () async {
+            final session = await authenticatedSessionWithProfile(
+              phone: '966500000705',
+            );
+
+            await expectLater(
+              endpoint.checkPhoneAvailableForLink(session, '0500000706'),
+              throwsMeerException('ACCOUNT_ALREADY_HAS_PHONE'),
+            );
+
+            // رقم الحساب نفسه يبقى متاحًا.
+            final samePhone = await endpoint.checkPhoneAvailableForLink(
+              session,
+              '966500000705',
+            );
+
+            expect(samePhone, isTrue);
+          },
+        );
+
+        test(
+          'when the phone row belongs to the current auth user then it is '
+          'not treated as another user\'s phone',
+          () async {
+            const formattedPhone = '966501234571';
+
+            final session = await authenticatedSessionWithProfile();
+            final authUserId = session.authenticated!.authUserId;
+
+            await PhoneAuthAccount.db.insertRow(
+              sessionBuilder.build(),
+              PhoneAuthAccount(
+                authUserId: authUserId,
+                phone: formattedPhone,
+                createdAt: DateTime.now().toUtc(),
+              ),
+            );
+
+            final result = await endpoint.checkPhoneAvailableForLink(
+              session,
+              '0501234571',
+            );
+
+            expect(result, isTrue);
+          },
+        );
+
+        test(
+          'when the phone is already registered then login still sends OTP '
+          'and verifyOtp reuses the existing account',
+          () async {
+            const phone = '0501234572';
+            const formattedPhone = '966501234572';
+
+            final setupSession = sessionBuilder.build();
+            final owner = await const AuthUsers().create(setupSession);
+
+            await PhoneAuthAccount.db.insertRow(
+              setupSession,
+              PhoneAuthAccount(
+                authUserId: owner.id,
+                phone: formattedPhone,
+                createdAt: DateTime.now().toUtc(),
+              ),
+            );
+
+            // الفحص المسبق يرفض الربط من حساب آخر.
+            final otherSession = await authenticatedSessionWithProfile();
+
+            await expectLater(
+              endpoint.checkPhoneAvailableForLink(otherSession, phone),
+              throwsMeerException('PHONE_ALREADY_IN_USE'),
+            );
+
+            // تسجيل الدخول العادي لا يتأثر: يُرسل OTP ويعيد استخدام الحساب.
+            final sent = await endpoint.sendOtp(
+              sessionBuilder.build(),
+              phone,
+            );
+
+            expect(sent, isTrue);
+            expect(smsService.sendCalls, 1);
+
+            final authSuccess = await endpoint.verifyOtp(
+              sessionBuilder.build(),
+              phone,
+              '123456',
+            );
+
+            expect(authSuccess, isA<AuthSuccess>());
+
+            final profile = await MeerUserProfile.db.findFirstRow(
+              setupSession,
+              where: (t) => t.phone.equals(formattedPhone),
+            );
+
+            expect(profile, isNotNull);
+            expect(profile!.authUserId, owner.id);
+          },
+        );
       });
 
       group('with the real OTP rate limiter', () {

@@ -140,6 +140,24 @@ class AuthRepository {
     }
   }
 
+  /// فحص توفر رقم الهاتف للربط بالحساب الحالي قبل إرسال OTP.
+  /// لا يرسل رسائل ولا يستهلك حدود المحاولات.
+  Future<Either<Failure, bool>> checkPhoneAvailableForLink({
+    required String phone,
+  }) async {
+    try {
+      final available = await client.appAuth.checkPhoneAvailableForLink(
+        phone,
+      );
+
+      return Right(available);
+    } catch (error, stackTrace) {
+      return Left(
+        mapAuthError(error, AuthAction.linkPhone, stackTrace: stackTrace),
+      );
+    }
+  }
+
   Future<Either<Failure, MeerUserProfile>> linkVerifiedPhone({
     required String phone,
     required String code,

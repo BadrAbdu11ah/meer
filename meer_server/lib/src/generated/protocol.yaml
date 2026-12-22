@@ -8,6 +8,7 @@ appAuth:
   - hasAccount:
   - sendOtp:
   - linkVerifiedPhone:
+  - checkPhoneAvailableForLink:
   - verifyOtp:
   - syncCurrentUser:
   - syncGoogleUser:
