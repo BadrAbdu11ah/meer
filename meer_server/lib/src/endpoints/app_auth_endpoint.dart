@@ -6,6 +6,7 @@ import 'package:meer_server/src/services/otp_rate_limit_service.dart';
 import 'package:meer_server/src/services/sms_service.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
+import 'package:serverpod_auth_idp_server/providers/google.dart';
 
 class AppAuthEndpoint extends Endpoint {
   AppAuthEndpoint({
@@ -270,6 +271,44 @@ class AppAuthEndpoint extends Endpoint {
     }
 
     return true;
+  }
+
+  /// يعيد طرق تسجيل الدخول المرتبطة بالحساب الحالي كقيم منطقية فقط،
+  /// دون كشف أرقام الهواتف أو البريد الإلكتروني أو معرفات المزودين.
+  Future<LinkedAuthMethods> getLinkedAuthMethods(Session session) async {
+    final authUserId = session.authenticated?.authUserId;
+
+    if (authUserId == null) {
+      throw AuthErrors.loginRequired();
+    }
+
+    final profile = await MeerUserProfile.db.findFirstRow(
+      session,
+      where: (user) => user.authUserId.equals(authUserId),
+    );
+
+    if (profile == null || profile.id == null) {
+      throw AuthErrors.profileNotFound();
+    }
+
+    final phoneAccount = await PhoneAuthAccount.db.findFirstRow(
+      session,
+      where: (account) => account.authUserId.equals(authUserId),
+    );
+
+    // السجلات القديمة قد تحمل رقمًا في ملف المستخدم دون سجل
+    // PhoneAuthAccount، لذا يُحتسب الرقم الكنسي غير الفارغ أيضًا.
+    final phoneLinked =
+        phoneAccount != null || _isValidSaudiPhone(profile.phone.trim());
+
+    final googleLinked = await AuthServices.instance.googleIdp.hasAccount(
+      session,
+    );
+
+    return LinkedAuthMethods(
+      phoneLinked: phoneLinked,
+      googleLinked: googleLinked,
+    );
   }
 
   @unauthenticatedClientCall

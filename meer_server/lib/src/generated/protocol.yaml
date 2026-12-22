@@ -9,6 +9,7 @@ appAuth:
   - sendOtp:
   - linkVerifiedPhone:
   - checkPhoneAvailableForLink:
+  - getLinkedAuthMethods:
   - verifyOtp:
   - syncCurrentUser:
   - syncGoogleUser:

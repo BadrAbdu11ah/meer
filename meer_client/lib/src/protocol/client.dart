@@ -24,6 +24,8 @@ import 'package:meer_client/src/protocol/model/conversation_presentation.dart'
     as _in1w08gq;
 import 'package:meer_client/src/protocol/model/image_upload_description.dart'
     as _i9nqlixc;
+import 'package:meer_client/src/protocol/model/linked_auth_methods.dart'
+    as _irxajdrr;
 import 'package:meer_client/src/protocol/model/meer_city.dart' as _ifagbua2;
 import 'package:meer_client/src/protocol/model/MeerUserProfile.dart'
     as _ihcobg5g;
@@ -190,6 +192,15 @@ class EndpointAppAuth extends _isc.EndpointRef {
         'appAuth',
         'checkPhoneAvailableForLink',
         {'phone': phone},
+      );
+
+  /// يعيد طرق تسجيل الدخول المرتبطة بالحساب الحالي كقيم منطقية فقط،
+  /// دون كشف أرقام الهواتف أو البريد الإلكتروني أو معرفات المزودين.
+  _ida.Future<_irxajdrr.LinkedAuthMethods> getLinkedAuthMethods() =>
+      caller.callServerEndpoint<_irxajdrr.LinkedAuthMethods>(
+        'appAuth',
+        'getLinkedAuthMethods',
+        {},
       );
 
   _ida.Future<_iacc.AuthSuccess> verifyOtp(
