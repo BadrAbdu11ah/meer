@@ -266,6 +266,14 @@ class NotificationNavigationService {
     });
   }
 
+  /// إلغاء أي إشعار مؤجل مرتبط بسياق حساب سابق.
+  ///
+  /// يُستدعى عند التبديل المباشر بين حسابين حتى لا يُعاد تشغيل
+  /// إشعار يخص الحساب السابق على الحساب الجديد.
+  void clearPendingNotification() {
+    _pendingNotification = null;
+  }
+
   /// معالجة تسجيل الدخول عند وجود إشعار مؤجل.
   void _handleAuthChanged() {
     if (_disposed || !_isAuthenticated()) return;

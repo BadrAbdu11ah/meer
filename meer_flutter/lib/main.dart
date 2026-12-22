@@ -6,6 +6,7 @@ import 'package:meer_flutter/core/id/injection.dart';
 import 'package:meer_flutter/core/routes/app_navigator.dart';
 import 'package:meer_flutter/core/routes/app_route_observer.dart';
 import 'package:meer_flutter/core/services/app_service.dart';
+import 'package:meer_flutter/core/services/auth_state_cleanup_service.dart';
 import 'package:meer_flutter/core/services/notification_navigation_service.dart';
 import 'package:meer_flutter/core/services/notification_registration_service.dart';
 import 'package:meer_flutter/core/services/notification_service.dart';
@@ -23,6 +24,8 @@ void main() async {
   await initialService();
   await initializeClient();
   await initGetIt();
+
+  sl<AuthStateCleanupService>().initialize();
 
   await sl<NotificationService>().initialize();
 

@@ -1,6 +1,7 @@
 import 'package:get_it/get_it.dart';
 import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/services/app_service.dart';
+import 'package:meer_flutter/core/services/auth_state_cleanup_service.dart';
 import 'package:meer_flutter/core/services/current_user_profile_store.dart';
 import 'package:meer_flutter/core/services/notification_navigation_service.dart';
 import 'package:meer_flutter/core/services/notification_registration_service.dart';
@@ -78,6 +79,7 @@ Future<void> initGetIt() async {
       sl<SellerRepository>(),
       client.auth.authInfoListenable,
       () => client.auth.isAuthenticated,
+      authenticatedUserId: () => client.auth.authInfo?.authUserId.toString(),
     ),
     dispose: (store) => store.dispose(),
   );
@@ -235,5 +237,20 @@ Future<void> initGetIt() async {
     () => FavoritesBloc(
       sl<FavoritesRepository>(),
     ),
+  );
+
+  // // Auth State Cleanup
+  sl.registerLazySingleton<AuthStateCleanupService>(
+    () => AuthStateCleanupService(
+      authInfoListenable: client.auth.authInfoListenable,
+      isAuthenticated: () => client.auth.isAuthenticated,
+      authenticatedUserId: () => client.auth.authInfo?.authUserId.toString(),
+      cartBloc: sl<CartBloc>(),
+      favoritesBloc: sl<FavoritesBloc>(),
+      profileStore: sl<CurrentUserProfileStore>(),
+      onIdentitySwitch: () =>
+          sl<NotificationNavigationService>().clearPendingNotification(),
+    ),
+    dispose: (service) => service.dispose(),
   );
 }

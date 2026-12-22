@@ -6,6 +6,27 @@ import 'package:meer_flutter/core/services/current_user_profile_store.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
+/// يمسح سجل التنقل بالكامل ويفتح [routeName].
+///
+/// إذا لم يكن الـ Navigator جاهزًا بعد، تعاد المحاولة بعد الإطار
+/// التالي حتى لا تضيع إعادة التوجيه (مثل انتهاء الجلسة).
+void clearStackAndNavigate(String routeName, {Object? arguments}) {
+  final navigator = appNavigatorKey.currentState;
+
+  if (navigator == null) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      clearStackAndNavigate(routeName, arguments: arguments);
+    });
+    return;
+  }
+
+  navigator.pushNamedAndRemoveUntil(
+    routeName,
+    (route) => false,
+    arguments: arguments,
+  );
+}
+
 Future<void> openChatForOrder(
   BuildContext context, {
   required int? orderId,
