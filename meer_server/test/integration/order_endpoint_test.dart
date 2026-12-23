@@ -117,64 +117,79 @@ void main() {
         customerSession = customer.$2;
       });
 
-      test('when creating a delivery order then the server adds the fee to the total', () async {
-        final order = await createOrder(method: 'delivery');
+      test(
+        'when creating a delivery order then the server adds the fee to the total',
+        () async {
+          final order = await createOrder(method: 'delivery');
 
-        expect(order.fulfillmentMethod, 'delivery');
-        expect(order.productsSubtotal, 80);
-        expect(order.deliveryFee, 10);
-        expect(order.totalAmount, 90);
-        expect(order.deliveryAddress, isNotNull);
-      });
+          expect(order.fulfillmentMethod, 'delivery');
+          expect(order.productsSubtotal, 80);
+          expect(order.deliveryFee, 10);
+          expect(order.totalAmount, 90);
+          expect(order.deliveryAddress, isNotNull);
+        },
+      );
 
-      test('when creating a delivery order then the commission base excludes the fee', () async {
-        final order = await createOrder(method: 'delivery');
+      test(
+        'when creating a delivery order then the commission base excludes the fee',
+        () async {
+          final order = await createOrder(method: 'delivery');
 
-        expect(order.commissionBaseAmount, 80);
-      });
+          expect(order.commissionBaseAmount, 80);
+        },
+      );
 
-      test('when creating a pickup order then there is no fee and no pickup address yet', () async {
-        final order = await createOrder(method: 'pickup');
+      test(
+        'when creating a pickup order then there is no fee and no pickup address yet',
+        () async {
+          final order = await createOrder(method: 'pickup');
 
-        expect(order.fulfillmentMethod, 'pickup');
-        expect(order.deliveryFee, 0);
-        expect(order.totalAmount, order.productsSubtotal);
-        expect(order.deliveryAddress, isNull);
-        expect(order.pickupAddress, isNull);
-      });
+          expect(order.fulfillmentMethod, 'pickup');
+          expect(order.deliveryFee, 0);
+          expect(order.totalAmount, order.productsSubtotal);
+          expect(order.deliveryAddress, isNull);
+          expect(order.pickupAddress, isNull);
+        },
+      );
 
-      test('when the family accepts a pickup order then its address is copied to the order', () async {
-        final order = await createOrder(method: 'pickup');
+      test(
+        'when the family accepts a pickup order then its address is copied to the order',
+        () async {
+          final order = await createOrder(method: 'pickup');
 
-        final accepted = await endpoints.order.acceptMyOrder(
-          sellerSession,
-          order.id!,
-        );
+          final accepted = await endpoints.order.acceptMyOrder(
+            sellerSession,
+            order.id!,
+          );
 
-        expect(accepted, isTrue);
+          expect(accepted, isTrue);
 
-        final updated = await OrderInfo.db.findById(
-          sessionBuilder.build(),
-          order.id!,
-        );
+          final updated = await OrderInfo.db.findById(
+            sessionBuilder.build(),
+            order.id!,
+          );
 
-        expect(updated!.status, 'preparing');
-        expect(updated.pickupAddress, _pickupAddress);
-      });
+          expect(updated!.status, 'preparing');
+          expect(updated.pickupAddress, _pickupAddress);
+        },
+      );
 
-      test('when the family rejects a pickup order then its address is never exposed', () async {
-        final order = await createOrder(method: 'pickup');
+      test(
+        'when the family rejects a pickup order then its address is never exposed',
+        () async {
+          final order = await createOrder(method: 'pickup');
 
-        await endpoints.order.rejectMyOrder(sellerSession, order.id!);
+          await endpoints.order.rejectMyOrder(sellerSession, order.id!);
 
-        final updated = await OrderInfo.db.findById(
-          sessionBuilder.build(),
-          order.id!,
-        );
+          final updated = await OrderInfo.db.findById(
+            sessionBuilder.build(),
+            order.id!,
+          );
 
-        expect(updated!.status, 'cancelled');
-        expect(updated.pickupAddress, isNull);
-      });
+          expect(updated!.status, 'cancelled');
+          expect(updated.pickupAddress, isNull);
+        },
+      );
 
       test(
         'when a delivery order has no address then it is rejected',
@@ -235,60 +250,69 @@ void main() {
         expect(order.status, 'pending');
       });
 
-      test('when creating an order with an unavailable product then it returns a user-facing error', () async {
-        product.isAvailable = false;
-        await Product.db.updateRow(sessionBuilder.build(), product);
+      test(
+        'when creating an order with an unavailable product then it returns a user-facing error',
+        () async {
+          product.isAvailable = false;
+          await Product.db.updateRow(sessionBuilder.build(), product);
 
-        await expectLater(
-          createOrder(method: 'pickup'),
-          throwsMeerException('ORDER_PRODUCT_UNAVAILABLE'),
-        );
-      });
+          await expectLater(
+            createOrder(method: 'pickup'),
+            throwsMeerException('ORDER_PRODUCT_UNAVAILABLE'),
+          );
+        },
+      );
 
-      test('when a seller tries to skip an order state then it returns a user-facing error', () async {
-        final order = await createOrder(method: 'pickup');
+      test(
+        'when a seller tries to skip an order state then it returns a user-facing error',
+        () async {
+          final order = await createOrder(method: 'pickup');
 
-        await expectLater(
-          endpoints.order.markMyOrderReady(sellerSession, order.id!),
-          throwsMeerException('ORDER_INVALID_TRANSITION'),
-        );
-      });
+          await expectLater(
+            endpoints.order.markMyOrderReady(sellerSession, order.id!),
+            throwsMeerException('ORDER_INVALID_TRANSITION'),
+          );
+        },
+      );
 
-      test('when an order is missing or belongs to someone else then it returns the same not-found error', () async {
-        final order = await createOrder(method: 'pickup');
+      test(
+        'when an order is missing or belongs to someone else then it returns the same not-found error',
+        () async {
+          final order = await createOrder(method: 'pickup');
 
-        final missingQueryError = await captureMeerException(
-          () => endpoints.order.getMyOrderDetails(
-            customerSession,
-            2147483647,
-            false,
-          ),
-        );
-        final unauthorizedQueryError = await captureMeerException(
-          () => endpoints.order.getMyOrderDetails(
-            sellerSession,
-            order.id!,
-            false,
-          ),
-        );
-        expect(missingQueryError.code, 'ORDER_NOT_FOUND');
-        expect(unauthorizedQueryError.code, 'ORDER_NOT_FOUND');
-        expect(unauthorizedQueryError.message, missingQueryError.message);
-        await expectLater(
-          endpoints.order.getMyOrderDetails(customerSession, order.id!, true),
-          throwsMeerException('SELLER_PERMISSION_REQUIRED'),
-        );
+          final missingQueryError = await captureMeerException(
+            () => endpoints.order.getMyOrderDetails(
+              customerSession,
+              2147483647,
+              false,
+            ),
+          );
+          final unauthorizedQueryError = await captureMeerException(
+            () => endpoints.order.getMyOrderDetails(
+              sellerSession,
+              order.id!,
+              false,
+            ),
+          );
+          expect(missingQueryError.code, 'ORDER_NOT_FOUND');
+          expect(unauthorizedQueryError.code, 'ORDER_NOT_FOUND');
+          expect(unauthorizedQueryError.message, missingQueryError.message);
+          await expectLater(
+            endpoints.order.getMyOrderDetails(customerSession, order.id!, true),
+            throwsMeerException('SELLER_PERMISSION_REQUIRED'),
+          );
 
-        final missingStatusError = await captureMeerException(
-          () => endpoints.order.cancelMyOrder(customerSession, 2147483647),
-        );
-        final unauthorizedStatusError = await captureMeerException(
-          () => endpoints.order.cancelMyOrder(sellerSession, order.id!),
-        );
-        expect(missingStatusError.code, 'ORDER_NOT_FOUND');
-        expect(unauthorizedStatusError.code, 'ORDER_NOT_FOUND');
-        expect(unauthorizedStatusError.message, missingStatusError.message);
-      });
+          final missingStatusError = await captureMeerException(
+            () => endpoints.order.cancelMyOrder(customerSession, 2147483647),
+          );
+          final unauthorizedStatusError = await captureMeerException(
+            () => endpoints.order.cancelMyOrder(sellerSession, order.id!),
+          );
+          expect(missingStatusError.code, 'ORDER_NOT_FOUND');
+          expect(unauthorizedStatusError.code, 'ORDER_NOT_FOUND');
+          expect(unauthorizedStatusError.message, missingStatusError.message);
+        },
+      );
     });
 
     group('and a family setting its delivery fee', () {
