@@ -6,9 +6,8 @@ import 'test_tools/serverpod_test_tools.dart';
 
 const _pickupAddress = 'حي الاختبار، المدينة المنورة';
 
-Matcher throwsMeerException(String code) => throwsA(
-  isA<MeerException>().having((error) => error.code, 'code', code),
-);
+Matcher throwsMeerException(String code) =>
+    throwsA(isA<MeerException>().having((error) => error.code, 'code', code));
 
 Future<MeerException> captureMeerException(
   Future<Object?> Function() call,
@@ -238,24 +237,18 @@ void main() {
         customerSession = customer.$2;
       });
 
-      test(
-        'when creating a delivery order then it is rejected',
-        () async {
-          await expectLater(
-            createOrder(method: 'delivery'),
-            throwsMeerException('ORDER_DELIVERY_UNAVAILABLE'),
-          );
-        },
-      );
+      test('when creating a delivery order then it is rejected', () async {
+        await expectLater(
+          createOrder(method: 'delivery'),
+          throwsMeerException('ORDER_DELIVERY_UNAVAILABLE'),
+        );
+      });
 
-      test(
-        'when creating a pickup order then it succeeds',
-        () async {
-          final order = await createOrder(method: 'pickup');
+      test('when creating a pickup order then it succeeds', () async {
+        final order = await createOrder(method: 'pickup');
 
-          expect(order.status, 'pending');
-        },
-      );
+        expect(order.status, 'pending');
+      });
 
       test(
         'when creating an order with an unavailable product then it returns a user-facing error',
@@ -305,25 +298,15 @@ void main() {
           expect(unauthorizedQueryError.code, 'ORDER_NOT_FOUND');
           expect(unauthorizedQueryError.message, missingQueryError.message);
           await expectLater(
-            endpoints.order.getMyOrderDetails(
-              customerSession,
-              order.id!,
-              true,
-            ),
+            endpoints.order.getMyOrderDetails(customerSession, order.id!, true),
             throwsMeerException('SELLER_PERMISSION_REQUIRED'),
           );
 
           final missingStatusError = await captureMeerException(
-            () => endpoints.order.cancelMyOrder(
-              customerSession,
-              2147483647,
-            ),
+            () => endpoints.order.cancelMyOrder(customerSession, 2147483647),
           );
           final unauthorizedStatusError = await captureMeerException(
-            () => endpoints.order.cancelMyOrder(
-              sellerSession,
-              order.id!,
-            ),
+            () => endpoints.order.cancelMyOrder(sellerSession, order.id!),
           );
           expect(missingStatusError.code, 'ORDER_NOT_FOUND');
           expect(unauthorizedStatusError.code, 'ORDER_NOT_FOUND');
@@ -337,52 +320,9 @@ void main() {
         await createSellerWithProduct(offersDelivery: true, deliveryFee: 10);
       });
 
-      test(
-        'when the fee is above the maximum then it is rejected',
-        () async {
-          await expectLater(
-            endpoints.seller.activateSeller(
-              sellerSession,
-              'أسرة الاختبار',
-              null,
-              _pickupAddress,
-              MeerCity.madinah,
-              null,
-              24.5,
-              39.6,
-              true,
-              501,
-            ),
-            throwsMeerException('SELLER_DELIVERY_FEE_INVALID'),
-          );
-        },
-      );
-
-      test(
-        'when the fee is negative then it is rejected',
-        () async {
-          await expectLater(
-            endpoints.seller.activateSeller(
-              sellerSession,
-              'أسرة الاختبار',
-              null,
-              _pickupAddress,
-              MeerCity.madinah,
-              null,
-              24.5,
-              39.6,
-              true,
-              -1,
-            ),
-            throwsMeerException('SELLER_DELIVERY_FEE_INVALID'),
-          );
-        },
-      );
-
-      test(
-        'when the fee is valid then it is saved',
-        () async {
-          final profile = await endpoints.seller.activateSeller(
+      test('when the fee is above the maximum then it is rejected', () async {
+        await expectLater(
+          endpoints.seller.activateSeller(
             sellerSession,
             'أسرة الاختبار',
             null,
@@ -392,13 +332,47 @@ void main() {
             24.5,
             39.6,
             true,
-            15,
-          );
+            501,
+          ),
+          throwsMeerException('SELLER_DELIVERY_FEE_INVALID'),
+        );
+      });
 
-          expect(profile.deliveryFee, 15);
-          expect(profile.offersDelivery, isTrue);
-        },
-      );
+      test('when the fee is negative then it is rejected', () async {
+        await expectLater(
+          endpoints.seller.activateSeller(
+            sellerSession,
+            'أسرة الاختبار',
+            null,
+            _pickupAddress,
+            MeerCity.madinah,
+            null,
+            24.5,
+            39.6,
+            true,
+            -1,
+          ),
+          throwsMeerException('SELLER_DELIVERY_FEE_INVALID'),
+        );
+      });
+
+      test('when the fee is valid then it is saved', () async {
+        final profile = await endpoints.seller.activateSeller(
+          sellerSession,
+          'أسرة الاختبار',
+          null,
+          _pickupAddress,
+          MeerCity.madinah,
+          null,
+          24.5,
+          39.6,
+          true,
+          15,
+        );
+
+        expect(profile.deliveryFee, 15);
+        expect(profile.offersDelivery, isTrue);
+      });
     });
 
     group('and a user without a verified phone', () {
@@ -409,33 +383,136 @@ void main() {
         unverifiedSession = created.$2;
       });
 
-      test(
-        'when activating selling then it is rejected and the profile stays '
-        'a non-seller',
-        () async {
-          await expectLater(
-            endpoints.seller.activateSeller(
-              unverifiedSession,
-              'أسرة الاختبار',
-              null,
-              _pickupAddress,
-              MeerCity.madinah,
-              null,
-              24.5,
-              39.6,
-              false,
-              0,
-            ),
-            throwsMeerException('SELLER_PHONE_NOT_VERIFIED'),
-          );
-
-          final profile = await endpoints.seller.getMyProfile(
+      test('when activating selling then it is rejected and the profile stays '
+          'a non-seller', () async {
+        await expectLater(
+          endpoints.seller.activateSeller(
             unverifiedSession,
-          );
+            'أسرة الاختبار',
+            null,
+            _pickupAddress,
+            MeerCity.madinah,
+            null,
+            24.5,
+            39.6,
+            false,
+            0,
+          ),
+          throwsMeerException('SELLER_PHONE_NOT_VERIFIED'),
+        );
 
-          expect(profile.isSeller, isFalse);
-        },
-      );
+        final profile = await endpoints.seller.getMyProfile(unverifiedSession);
+
+        expect(profile.isSeller, isFalse);
+      });
+    });
+
+    group('and a Google-only customer without a verified phone', () {
+      late TestSessionBuilder googleSession;
+      late MeerUserProfile googleCustomer;
+
+      /// ينشئ حساب Google مرتبطًا بمستخدم مصادقة وملف مِيْر برقم هاتف فارغ.
+      Future<MeerUserProfile> createGoogleOnlyCustomer() async {
+        final session = sessionBuilder.build();
+        final authUser = await const AuthUsers().create(session);
+
+        await GoogleAccount.db.insertRow(
+          session,
+          GoogleAccount(
+            authUserId: authUser.id,
+            email: 'google-only@example.com',
+            userIdentifier: 'google-sub-google-only',
+          ),
+        );
+
+        return MeerUserProfile.db.insertRow(
+          session,
+          MeerUserProfile(
+            authUserId: authUser.id,
+            fullName: 'عميل Google',
+            phone: '',
+            role: 'customer',
+            isSeller: false,
+            createdAt: DateTime.now().toUtc(),
+          ),
+        );
+      }
+
+      setUp(() async {
+        await createSellerWithProduct(offersDelivery: false);
+        googleCustomer = await createGoogleOnlyCustomer();
+
+        // جهاز مسجل للبائع حتى يُنتج الطلب الناجح سجل إشعار فعليًا.
+        await UserDeviceInstallation.db.insertRow(
+          sessionBuilder.build(),
+          UserDeviceInstallation(
+            authUserId: seller.authUserId!,
+            installationId: 'seller-phone',
+            platform: 'android',
+          ),
+        );
+
+        googleSession = sessionBuilder.copyWith(
+          authentication: AuthenticationOverride.authenticationInfo(
+            googleCustomer.authUserId!.toString(),
+            {},
+          ),
+        );
+      });
+
+      test('when creating an order then it is rejected and no order data is '
+          'stored', () async {
+        final session = sessionBuilder.build();
+        final authUserId = googleCustomer.authUserId!;
+
+        // شروط مسبقة: حساب Google صالح موجود ورقم الهاتف ما زال فارغًا.
+        final googleAccount = await GoogleAccount.db.findFirstRow(
+          session,
+          where: (t) => t.authUserId.equals(authUserId),
+        );
+        expect(googleAccount, isNotNull);
+        expect(googleCustomer.phone, '');
+
+        await expectLater(
+          endpoints.order.createOrder(
+            googleSession,
+            [OrderItemRequest(productId: product.id!, quantity: 1)],
+            null,
+            null,
+            null,
+            'pickup',
+          ),
+          throwsMeerException('ORDER_PHONE_NOT_VERIFIED'),
+        );
+
+        expect(await OrderInfo.db.count(session), 0);
+        expect(await OrderItem.db.count(session), 0);
+        expect(await OrderConversation.db.count(session), 0);
+        expect(await NotificationOutbox.db.count(session), 0);
+      });
+
+      test('when the customer has a verified phone then the same account can '
+          'create an order', () async {
+        // نحاكي الحالة التي يعتمد عليها إنشاء الطلب: وجود رقم موثق في ملف مِيْر.
+        googleCustomer.phone = '966500000099';
+        await MeerUserProfile.db.updateRow(
+          sessionBuilder.build(),
+          googleCustomer,
+        );
+
+        final order = await endpoints.order.createOrder(
+          googleSession,
+          [OrderItemRequest(productId: product.id!, quantity: 1)],
+          null,
+          null,
+          null,
+          'pickup',
+        );
+
+        expect(order.status, 'pending');
+        expect(order.customerId, googleCustomer.id);
+        expect(await NotificationOutbox.db.count(sessionBuilder.build()), 1);
+      });
     });
   });
 }
