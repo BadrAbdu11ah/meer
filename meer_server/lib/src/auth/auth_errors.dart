@@ -83,4 +83,24 @@ class AuthErrors {
     message:
         'يوجد حساب مرتبط بطريقة دخول أخرى. يجب ربط رقم الهاتف بالحساب صراحةً.',
   );
+
+  static MeerException invalidGoogleToken() => MeerException(
+    code: 'INVALID_GOOGLE_TOKEN',
+    message: 'تعذر التحقق من حساب Google. حاول مرة أخرى.',
+  );
+
+  static MeerException phoneNotVerified() => MeerException(
+    code: 'PHONE_NOT_VERIFIED',
+    message: 'يجب توثيق رقم الهاتف قبل ربط حساب Google.',
+  );
+
+  static MeerException googleAccountAlreadyInUse() => MeerException(
+    code: 'GOOGLE_ACCOUNT_ALREADY_IN_USE',
+    message: 'حساب Google مرتبط بمستخدم آخر.',
+  );
+
+  static MeerException accountAlreadyHasGoogle() => MeerException(
+    code: 'ACCOUNT_ALREADY_HAS_GOOGLE',
+    message: 'هذا الحساب مرتبط بحساب Google آخر بالفعل.',
+  );
 }
