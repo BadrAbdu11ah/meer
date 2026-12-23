@@ -1279,6 +1279,553 @@ void main() {
     },
   );
 
+  withServerpod(
+    'Given Google account linking for a phone-verified account',
+    (sessionBuilder, _) {
+      late _FakeGoogleIdTokenVerifier verifier;
+      late AppAuthEndpoint endpoint;
+
+      setUp(() {
+        verifier = _FakeGoogleIdTokenVerifier();
+        endpoint = AppAuthEndpoint(
+          smsService: _FakeSmsService(),
+          rateLimitService: _FakeRateLimitService(),
+          googleIdTokenVerifier: verifier.verify,
+        );
+      });
+
+      /// ينشئ ملف مِيْر برقم هاتف صالح وجهلسة مصادقة مقابلة.
+      Future<(Session, MeerUserProfile)> createPhoneVerifiedUser({
+        String phone = '966500000801',
+      }) async {
+        final session = sessionBuilder.build();
+        final authUser = await const AuthUsers().create(session);
+
+        final profile = await MeerUserProfile.db.insertRow(
+          session,
+          MeerUserProfile(
+            authUserId: authUser.id,
+            fullName: 'Google Link User',
+            phone: phone,
+            role: 'customer',
+            isSeller: false,
+            createdAt: DateTime.now().toUtc(),
+          ),
+        );
+
+        final authenticated = sessionBuilder
+            .copyWith(
+              authentication: AuthenticationOverride.authenticationInfo(
+                authUser.id.toString(),
+                {},
+              ),
+            )
+            .build();
+
+        return (authenticated, profile);
+      }
+
+      group('linkGoogleAccount', () {
+        test(
+          'when the caller is not authenticated then linking is rejected',
+          () async {
+            await expectLater(
+              endpoint.linkGoogleAccount(
+                sessionBuilder.build(),
+                'google-id-token',
+              ),
+              throwsMeerException('AUTHENTICATION_REQUIRED'),
+            );
+
+            expect(verifier.calls, 0);
+          },
+        );
+
+        test(
+          'when the ID token cannot be verified then linking is rejected '
+          'without side effects',
+          () async {
+            verifier.error = GoogleIdTokenVerificationException();
+
+            final (session, _) = await createPhoneVerifiedUser();
+
+            await expectLater(
+              endpoint.linkGoogleAccount(session, 'bad-token'),
+              throwsMeerException('INVALID_GOOGLE_TOKEN'),
+            );
+
+            expect(await GoogleAccount.db.count(sessionBuilder.build()), 0);
+          },
+        );
+
+        test(
+          'when the account has no verified phone then linking is rejected',
+          () async {
+            verifier.resolver = (token) => googleDetails(
+              userIdentifier: 'google-sub-unverified',
+            );
+
+            final (session, _) = await createPhoneVerifiedUser(phone: '');
+
+            await expectLater(
+              endpoint.linkGoogleAccount(session, 'google-id-token'),
+              throwsMeerException('PHONE_NOT_VERIFIED'),
+            );
+
+            expect(await GoogleAccount.db.count(sessionBuilder.build()), 0);
+          },
+        );
+
+        test(
+          'when linking a valid Google identity then it is attached to the '
+          'current AuthUser without changing the profile or session',
+          () async {
+            verifier.resolver = (token) => googleDetails(
+              userIdentifier: 'google-sub-valid',
+              email: 'linked@example.com',
+            );
+
+            final (session, profile) = await createPhoneVerifiedUser();
+            final authUserId = session.authenticated!.authUserId;
+            final authUserCount = await AuthUser.db.count(
+              sessionBuilder.build(),
+            );
+
+            final result = await endpoint.linkGoogleAccount(
+              session,
+              'google-id-token-valid',
+            );
+
+            expect(result.phoneLinked, isTrue);
+            expect(result.googleLinked, isTrue);
+            expect(verifier.lastToken, 'google-id-token-valid');
+
+            final account = await GoogleAccount.db.findFirstRow(
+              sessionBuilder.build(),
+              where: (t) => t.userIdentifier.equals('google-sub-valid'),
+            );
+
+            expect(account, isNotNull);
+            expect(account!.authUserId, authUserId);
+            expect(account.email, 'linked@example.com');
+
+            // لا AuthUser جديد، والملف والجلسة لم تتغير.
+            expect(
+              await AuthUser.db.count(sessionBuilder.build()),
+              authUserCount,
+            );
+
+            final updatedProfile = await MeerUserProfile.db.findById(
+              sessionBuilder.build(),
+              profile.id!,
+            );
+
+            expect(updatedProfile!.id, profile.id);
+            expect(updatedProfile.authUserId, authUserId);
+            expect(updatedProfile.phone, '966500000801');
+            expect(session.authenticated!.authUserId, authUserId);
+          },
+        );
+
+        test(
+          'when linked then the same session reports googleLinked',
+          () async {
+            verifier.resolver = (token) => googleDetails(
+              userIdentifier: 'google-sub-session',
+            );
+
+            final (session, _) = await createPhoneVerifiedUser();
+
+            await endpoint.linkGoogleAccount(session, 'google-id-token');
+
+            final methods = await endpoint.getLinkedAuthMethods(session);
+
+            expect(methods.phoneLinked, isTrue);
+            expect(methods.googleLinked, isTrue);
+          },
+        );
+
+        test(
+          'when the Google identity belongs to another account then linking '
+          'is rejected without side effects',
+          () async {
+            final setupSession = sessionBuilder.build();
+            final otherUser = await const AuthUsers().create(setupSession);
+
+            await GoogleAccount.db.insertRow(
+              setupSession,
+              GoogleAccount(
+                authUserId: otherUser.id,
+                email: 'taken@example.com',
+                userIdentifier: 'google-sub-taken',
+              ),
+            );
+
+            verifier.resolver = (token) => googleDetails(
+              userIdentifier: 'google-sub-taken',
+            );
+
+            final (session, _) = await createPhoneVerifiedUser();
+            final countBefore = await GoogleAccount.db.count(setupSession);
+
+            await expectLater(
+              endpoint.linkGoogleAccount(session, 'google-id-token'),
+              throwsMeerException('GOOGLE_ACCOUNT_ALREADY_IN_USE'),
+            );
+
+            expect(await GoogleAccount.db.count(setupSession), countBefore);
+          },
+        );
+
+        test(
+          'when the account already has a Google identity then a different '
+          'one is rejected and the original is kept',
+          () async {
+            final (session, _) = await createPhoneVerifiedUser();
+            final authUserId = session.authenticated!.authUserId;
+
+            await GoogleAccount.db.insertRow(
+              sessionBuilder.build(),
+              GoogleAccount(
+                authUserId: authUserId,
+                email: 'first@example.com',
+                userIdentifier: 'google-sub-first',
+              ),
+            );
+
+            verifier.resolver = (token) => googleDetails(
+              userIdentifier: 'google-sub-second',
+            );
+
+            await expectLater(
+              endpoint.linkGoogleAccount(session, 'google-id-token-2'),
+              throwsMeerException('ACCOUNT_ALREADY_HAS_GOOGLE'),
+            );
+
+            final accounts = await GoogleAccount.db.find(
+              sessionBuilder.build(),
+              where: (t) => t.authUserId.equals(authUserId),
+            );
+
+            expect(accounts, hasLength(1));
+            expect(accounts.single.userIdentifier, 'google-sub-first');
+          },
+        );
+
+        test(
+          'when two different Google identities share the same email then '
+          'each can link to its own account',
+          () async {
+            // البريد الإلكتروني ليس مفتاح هوية ولا قيدًا فريدًا؛
+            // التمييز يتم عبر userIdentifier فقط.
+            verifier.resolver = (token) => googleDetails(
+              userIdentifier: token == 'token-a'
+                  ? 'google-sub-a'
+                  : 'google-sub-b',
+              email: 'shared@example.com',
+            );
+
+            final (sessionA, profileA) = await createPhoneVerifiedUser(
+              phone: '966500000811',
+            );
+            final (sessionB, profileB) = await createPhoneVerifiedUser(
+              phone: '966500000812',
+            );
+
+            final resultA = await endpoint.linkGoogleAccount(
+              sessionA,
+              'token-a',
+            );
+            final resultB = await endpoint.linkGoogleAccount(
+              sessionB,
+              'token-b',
+            );
+
+            expect(resultA.googleLinked, isTrue);
+            expect(resultB.googleLinked, isTrue);
+
+            final setup = sessionBuilder.build();
+            final accountA = await GoogleAccount.db.findFirstRow(
+              setup,
+              where: (t) => t.userIdentifier.equals('google-sub-a'),
+            );
+            final accountB = await GoogleAccount.db.findFirstRow(
+              setup,
+              where: (t) => t.userIdentifier.equals('google-sub-b'),
+            );
+
+            expect(accountA, isNotNull);
+            expect(accountA!.authUserId, profileA.authUserId);
+            expect(accountB, isNotNull);
+            expect(accountB!.authUserId, profileB.authUserId);
+            expect(accountA.authUserId, isNot(accountB.authUserId));
+          },
+        );
+
+        test(
+          'when the same Google identity is linked twice then the retry is '
+          'idempotent',
+          () async {
+            verifier.resolver = (token) => googleDetails(
+              userIdentifier: 'google-sub-same',
+            );
+
+            final (session, _) = await createPhoneVerifiedUser();
+
+            await endpoint.linkGoogleAccount(session, 'google-id-token');
+
+            final second = await endpoint.linkGoogleAccount(
+              session,
+              'google-id-token',
+            );
+
+            expect(second.phoneLinked, isTrue);
+            expect(second.googleLinked, isTrue);
+            expect(
+              await GoogleAccount.db.count(
+                sessionBuilder.build(),
+                where: (t) => t.userIdentifier.equals('google-sub-same'),
+              ),
+              1,
+            );
+          },
+        );
+      });
+    },
+  );
+
+  withServerpod(
+    'Given concurrent Google account linking attempts',
+    (sessionBuilder, _) {
+      late _FakeGoogleIdTokenVerifier verifier;
+      late AppAuthEndpoint endpoint;
+
+      setUp(() {
+        verifier = _FakeGoogleIdTokenVerifier();
+        verifier.resolver = (token) => googleDetails(
+          userIdentifier: 'google-sub-race',
+        );
+        endpoint = AppAuthEndpoint(
+          smsService: _FakeSmsService(),
+          rateLimitService: _FakeRateLimitService(),
+          googleIdTokenVerifier: verifier.verify,
+        );
+      });
+
+      test(
+        'when two accounts link the same Google identity concurrently then '
+        'only one succeeds',
+        () async {
+          Future<(Session, UuidValue)> createUser() async {
+            final setupSession = sessionBuilder.build();
+            final authUser = await const AuthUsers().create(setupSession);
+
+            await MeerUserProfile.db.insertRow(
+              setupSession,
+              MeerUserProfile(
+                authUserId: authUser.id,
+                fullName: 'Race User',
+                phone: '966500000901',
+                role: 'customer',
+                isSeller: false,
+                createdAt: DateTime.now().toUtc(),
+              ),
+            );
+
+            final session = sessionBuilder
+                .copyWith(
+                  authentication: AuthenticationOverride.authenticationInfo(
+                    authUser.id.toString(),
+                    {},
+                  ),
+                )
+                .build();
+
+            return (session, authUser.id);
+          }
+
+          final (sessionA, authUserIdA) = await createUser();
+          final (sessionB, authUserIdB) = await createUser();
+
+          // حاجز لإطلاق الطلبين معًا بعد التحقق من الرمز.
+          final startGate = Completer<void>();
+          verifier.onVerify = () => startGate.future;
+
+          Future<Object> linkGoogle(Session session) async {
+            try {
+              return await endpoint.linkGoogleAccount(
+                session,
+                'google-id-token-race',
+              );
+            } catch (error) {
+              return error;
+            }
+          }
+
+          final requests = [linkGoogle(sessionA), linkGoogle(sessionB)];
+
+          startGate.complete();
+
+          final results = await Future.wait(requests);
+
+          final successes = results.whereType<LinkedAuthMethods>().toList();
+          final failures = results
+              .where((result) => result is! LinkedAuthMethods)
+              .toList();
+
+          expect(successes, hasLength(1));
+          expect(failures, hasLength(1));
+          expect(
+            failures.single.toString(),
+            contains('GOOGLE_ACCOUNT_ALREADY_IN_USE'),
+          );
+
+          // هوية Google مرتبطة بواحد من المستخدمين فقط.
+          final account = await GoogleAccount.db.findFirstRow(
+            sessionBuilder.build(),
+            where: (t) => t.userIdentifier.equals('google-sub-race'),
+          );
+
+          expect(account, isNotNull);
+          expect(account!.authUserId, anyOf(authUserIdA, authUserIdB));
+        },
+      );
+
+      test(
+        'when one account links two different Google identities '
+        'concurrently then only one succeeds',
+        () async {
+          final setupSession = sessionBuilder.build();
+          final authUser = await const AuthUsers().create(setupSession);
+
+          await MeerUserProfile.db.insertRow(
+            setupSession,
+            MeerUserProfile(
+              authUserId: authUser.id,
+              fullName: 'Single Account Race',
+              phone: '966500000902',
+              role: 'customer',
+              isSeller: false,
+              createdAt: DateTime.now().toUtc(),
+            ),
+          );
+
+          // طلبان متزامنان للحساب نفسه عبر جلستين منفصلتين،
+          // كما لو وصلا من جهازين أو محاولتين متتاليتين.
+          Session authenticatedSession() => sessionBuilder
+              .copyWith(
+                authentication: AuthenticationOverride.authenticationInfo(
+                  authUser.id.toString(),
+                  {},
+                ),
+              )
+              .build();
+
+          final sessionA = authenticatedSession();
+          final sessionB = authenticatedSession();
+
+          // كل رمز ينتج هوية Google مختلفة لنفس الحساب.
+          verifier.resolver = (token) => googleDetails(
+            userIdentifier: token == 'token-a'
+                ? 'google-sub-a'
+                : 'google-sub-b',
+            email: 'same-account@example.com',
+          );
+
+          // حاجز لإطلاق الطلبين معًا بعد التحقق من الرمز.
+          final startGate = Completer<void>();
+          verifier.onVerify = () => startGate.future;
+
+          Future<Object> linkGoogle(Session session, String token) async {
+            try {
+              return await endpoint.linkGoogleAccount(session, token);
+            } catch (error) {
+              return error;
+            }
+          }
+
+          final requests = [
+            linkGoogle(sessionA, 'token-a'),
+            linkGoogle(sessionB, 'token-b'),
+          ];
+
+          startGate.complete();
+
+          final results = await Future.wait(requests);
+
+          final successes = results.whereType<LinkedAuthMethods>().toList();
+          final failures = results
+              .where((result) => result is! LinkedAuthMethods)
+              .toList();
+
+          expect(successes, hasLength(1));
+          expect(failures, hasLength(1));
+          expect(
+            failures.single.toString(),
+            contains('ACCOUNT_ALREADY_HAS_GOOGLE'),
+          );
+
+          // صف GoogleAccount واحد فقط مرتبط بالحساب، والجلسة لم تتغير.
+          final accounts = await GoogleAccount.db.find(
+            setupSession,
+            where: (t) => t.authUserId.equals(authUser.id),
+          );
+
+          expect(accounts, hasLength(1));
+          expect(
+            accounts.single.userIdentifier,
+            anyOf('google-sub-a', 'google-sub-b'),
+          );
+          expect(sessionA.authenticated!.authUserId, authUser.id);
+          expect(sessionB.authenticated!.authUserId, authUser.id);
+        },
+      );
+    },
+    rollbackDatabase: RollbackDatabase.disabled,
+  );
+
+  group('Given Google identity unique violation classification', () {
+    test(
+      'when the violated constraint is the Google userIdentifier index '
+      'then it is classified as an identity conflict',
+      () {
+        final error = DatabaseUniqueViolationException(
+          'duplicate key value violates unique constraint',
+          constraintName: 'serverpod_auth_google_account_user_identifier',
+        );
+
+        expect(isGoogleIdentityUniqueViolation(error), isTrue);
+      },
+    );
+
+    test(
+      'when the violated constraint is unrelated then it is not classified '
+      'as an identity conflict',
+      () {
+        final error = DatabaseUniqueViolationException(
+          'duplicate key value violates unique constraint',
+          constraintName: 'serverpod_auth_idp_google_account_pkey',
+          tableName: 'serverpod_auth_idp_google_account',
+        );
+
+        expect(isGoogleIdentityUniqueViolation(error), isFalse);
+      },
+    );
+
+    test(
+      'when the constraint name is missing then it is not classified as an '
+      'identity conflict',
+      () {
+        final error = DatabaseUniqueViolationException(
+          'duplicate key value violates unique constraint',
+          tableName: 'serverpod_auth_idp_google_account',
+        );
+
+        expect(isGoogleIdentityUniqueViolation(error), isFalse);
+      },
+    );
+  });
+
   group('Given auth errors sent to the client', () {
     final errors = {
       'OTP_RATE_LIMITED': AuthErrors.rateLimited(),
@@ -1524,6 +2071,48 @@ class _FakeSmsService extends SmsService {
     lastOtp = otp;
 
     return verifyResult;
+  }
+}
+
+/// يبني بيانات حساب Google كما تعيدها واجهة التحقق الموثّقة.
+GoogleAccountDetails googleDetails({
+  required String userIdentifier,
+  String? email,
+}) => (
+  userIdentifier: userIdentifier,
+  email: email ?? '$userIdentifier@example.com',
+  name: null,
+  fullName: null,
+  image: null,
+  verifiedEmail: true,
+);
+
+// Fake Google ID token verifier used in tests.
+class _FakeGoogleIdTokenVerifier {
+  int calls = 0;
+  String? lastToken;
+  Object? error;
+  GoogleAccountDetails Function(String idToken)? resolver;
+
+  /// يُستدعى بعد نجاح التحقق من الرمز، قبل فتح معاملة الربط.
+  Future<void> Function()? onVerify;
+
+  Future<GoogleAccountDetails> verify(
+    Session session, {
+    required String idToken,
+  }) async {
+    calls++;
+    lastToken = idToken;
+
+    final failure = error;
+    if (failure != null) throw failure;
+
+    await onVerify?.call();
+
+    final resolve = resolver;
+    if (resolve != null) return resolve(idToken);
+
+    throw StateError('No fake Google account details configured.');
   }
 }
 

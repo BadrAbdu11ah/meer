@@ -1,4 +1,5 @@
 import 'package:meer_server/src/auth/auth_errors.dart';
+import 'package:meer_server/src/auth/google_identity_lock.dart';
 import 'package:meer_server/src/auth/phone_auth_account_lock.dart';
 import 'package:meer_server/src/auth/phone_otp_idp.dart';
 import 'package:meer_server/src/generated/protocol.dart';
@@ -8,15 +9,57 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 import 'package:serverpod_auth_idp_server/providers/google.dart';
 
+/// يتحقق من Google ID token على الخادم ويعيد بيانات الحساب الموثّقة.
+///
+/// القيمة الافتراضية تستخدم [GoogleIdpAdmin.fetchAccountDetails] الذي
+/// يتحقق من توقيع الرمز وجمهوره وصلاحيته. تُستخدم نقطة الحقن هذه في
+/// الاختبارات فقط، ولا يوجد مسار عام يقبل بيانات Google غير موثّقة.
+typedef GoogleIdTokenVerifier =
+    Future<GoogleAccountDetails> Function(
+      Session session, {
+      required String idToken,
+    });
+
+/// التحقق الافتراضي عبر واجهة Google IDP الإدارية في Serverpod.
+Future<GoogleAccountDetails> _verifyGoogleIdTokenWithServerpod(
+  Session session, {
+  required String idToken,
+}) {
+  return AuthServices.instance.googleIdp.admin.fetchAccountDetails(
+    session,
+    idToken: idToken,
+    accessToken: null,
+  );
+}
+
+/// اسم القيد الفريد الذي يحمي ملكية هوية Google (`userIdentifier`).
+const googleIdentityUniqueConstraint =
+    'serverpod_auth_google_account_user_identifier';
+
+/// يتحقق من أن انتهاك القيد الفريد يخص هوية Google تحديدًا.
+///
+/// جدول `serverpod_auth_idp_google_account` لا يملك قيدًا فريدًا على
+/// `email`، والكتابة الوحيدة داخل معاملة الربط هي إدراج صف
+/// `GoogleAccount`. مع ذلك لا نترجم أي انتهاك فريد إلى تعارض حسابات
+/// Google إلا إذا كان القيد هو `userIdentifier`؛ انتهاكات أخرى (مثل
+/// تصادم `id`) أخطاء غير متوقعة يجب أن تبقى ظاهرة.
+bool isGoogleIdentityUniqueViolation(
+  DatabaseUniqueViolationException error,
+) => error.constraintName == googleIdentityUniqueConstraint;
+
 class AppAuthEndpoint extends Endpoint {
   AppAuthEndpoint({
     SmsService? smsService,
     OtpRateLimitService? rateLimitService,
+    GoogleIdTokenVerifier? googleIdTokenVerifier,
   }) : _smsService = smsService ?? SmsService(),
-       _rateLimitService = rateLimitService ?? OtpRateLimitService();
+       _rateLimitService = rateLimitService ?? OtpRateLimitService(),
+       _googleIdTokenVerifier =
+           googleIdTokenVerifier ?? _verifyGoogleIdTokenWithServerpod;
 
   final SmsService _smsService;
   final OtpRateLimitService _rateLimitService;
+  final GoogleIdTokenVerifier _googleIdTokenVerifier;
 
   PhoneOtpIdp get _phoneOtpIdp =>
       AuthServices.getIdentityProvider<PhoneOtpIdp>();
@@ -209,6 +252,137 @@ class AppAuthEndpoint extends Endpoint {
         isolationLevel: IsolationLevel.readCommitted,
       ),
     );
+  }
+
+  /// يربط حساب Google الموثّق بالحساب الحالي.
+  ///
+  /// هذه عملية ربط فقط: لا تنشئ AuthUser جديدًا ولا تصدر جلسة
+  /// مصادقة ولا تدمج حسابين. الهوية الحالية تؤخذ حصرًا من
+  /// `session.authenticated.authUserId`، وبيانات Google من تحقق
+  /// الخادم من الـ ID token — لا يُوثق بأي مدخل من العميل.
+  ///
+  /// يتطلب الحساب ملف مِيْر برقم هاتف سعودي موثّق، ويُعيد رفضًا
+  /// idempotentًا عند تكرار نفس الهوية المرتبطة.
+  Future<LinkedAuthMethods> linkGoogleAccount(
+    Session session,
+    String idToken,
+  ) async {
+    final authUserId = session.authenticated?.authUserId;
+
+    if (authUserId == null) {
+      throw AuthErrors.loginRequired();
+    }
+
+    final token = idToken.trim();
+
+    if (token.isEmpty) {
+      throw AuthErrors.invalidGoogleToken();
+    }
+
+    // التحقق من الرمز خارج المعاملة: استدعاء الشبكة لا يجوز أن
+    // يطيل قفل قاعدة البيانات.
+    final GoogleAccountDetails accountDetails;
+    try {
+      accountDetails = await _googleIdTokenVerifier(
+        session,
+        idToken: token,
+      );
+    } on GoogleIdTokenVerificationException {
+      throw AuthErrors.invalidGoogleToken();
+    }
+
+    try {
+      return await session.db.transaction(
+        (transaction) async {
+          // ترتيب القفل ثابت في كل العمليات: حساب المستخدم أولًا،
+          // ثم هوية Google، لمنع Deadlocks بين المحاولات المتزامنة.
+          await PhoneAuthAccountLock.acquireUser(
+            session: session,
+            transaction: transaction,
+            authUserId: authUserId.toString(),
+          );
+
+          await GoogleIdentityLock.acquire(
+            session: session,
+            transaction: transaction,
+            userIdentifier: accountDetails.userIdentifier,
+          );
+
+          final profile = await MeerUserProfile.db.findFirstRow(
+            session,
+            where: (user) => user.authUserId.equals(authUserId),
+            transaction: transaction,
+          );
+
+          if (profile == null || profile.id == null) {
+            throw AuthErrors.profileNotFound();
+          }
+
+          // الربط متاح فقط للحسابات التي توثّق رقم هاتفها أولًا.
+          if (!_isValidSaudiPhone(profile.phone.trim())) {
+            throw AuthErrors.phoneNotVerified();
+          }
+
+          final userAccounts = await GoogleAccount.db.find(
+            session,
+            where: (t) => t.authUserId.equals(authUserId),
+            transaction: transaction,
+          );
+
+          // إعادة نفس الطلب آمنة: الهوية المطلوبة مرتبطة أصلًا.
+          final alreadyLinked = userAccounts.any(
+            (account) =>
+                account.userIdentifier == accountDetails.userIdentifier,
+          );
+
+          if (alreadyLinked) {
+            return LinkedAuthMethods(
+              phoneLinked: true,
+              googleLinked: true,
+            );
+          }
+
+          // حساب لديه هوية Google أخرى لا يمكنه استبدالها.
+          if (userAccounts.isNotEmpty) {
+            throw AuthErrors.accountAlreadyHasGoogle();
+          }
+
+          // الهوية مملوكة لمستخدم آخر.
+          final ownerId = await GoogleIdpAdmin.findUserByGoogleUserId(
+            session,
+            userIdentifier: accountDetails.userIdentifier,
+            transaction: transaction,
+          );
+
+          if (ownerId != null) {
+            throw AuthErrors.googleAccountAlreadyInUse();
+          }
+
+          await AuthServices.instance.googleIdp.admin.linkGoogleAuthentication(
+            session,
+            authUserId: authUserId,
+            accountDetails: accountDetails,
+            transaction: transaction,
+          );
+
+          return LinkedAuthMethods(
+            phoneLinked: true,
+            googleLinked: true,
+          );
+        },
+        settings: TransactionSettings(
+          isolationLevel: IsolationLevel.readCommitted,
+        ),
+      );
+    } on DatabaseUniqueViolationException catch (error, stackTrace) {
+      // سباق مع تسجيل دخول Google عادي لا يأخذ قفلنا الاستشاري.
+      // نترجم فقط انتهاك قيد ملكية الهوية؛ أي انتهاك قيد فريد آخر
+      // يُرمى كما هو حتى لا يُخطئ تشخيصه كتعارض حسابات Google.
+      if (isGoogleIdentityUniqueViolation(error)) {
+        throw AuthErrors.googleAccountAlreadyInUse();
+      }
+      Error.throwWithStackTrace(error, stackTrace);
+    }
   }
 
   /// فحص توفر رقم الهاتف للربط بالحساب الحالي قبل إرسال OTP.
