@@ -31,7 +31,7 @@ Future<void> initializeClient() async {
   await client.auth.initialize();
 
   // تهيئة تسجيل الدخول بـ Google.
-  client.auth.initializeGoogleSignIn(
+  await client.auth.initializeGoogleSignIn(
     serverClientId:
         '845088443476-sccb74o87mj41oluk6m44ddoti6p9nhu.apps.googleusercontent.com',
   );

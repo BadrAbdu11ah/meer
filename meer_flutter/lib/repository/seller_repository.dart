@@ -5,6 +5,39 @@ import 'package:meer_flutter/core/class/failure.dart';
 import 'package:meer_flutter/core/error/error_mapper.dart';
 
 class SellerRepository {
+  SellerRepository({
+    Future<MeerUserProfile> Function(
+      String fullName,
+      String? address,
+      double? latitude,
+      double? longitude,
+    )?
+    updateMyAccountProfileCall,
+  }) : _updateMyAccountProfileCall =
+           updateMyAccountProfileCall ?? _updateMyAccountProfileOnServer;
+
+  final Future<MeerUserProfile> Function(
+    String fullName,
+    String? address,
+    double? latitude,
+    double? longitude,
+  )
+  _updateMyAccountProfileCall;
+
+  static Future<MeerUserProfile> _updateMyAccountProfileOnServer(
+    String fullName,
+    String? address,
+    double? latitude,
+    double? longitude,
+  ) {
+    return client.seller.updateMyAccountProfile(
+      fullName,
+      address,
+      latitude,
+      longitude,
+    );
+  }
+
   // 1.
   /// جلب المعلومات العامة لأسرة منتجة محددة.
   Future<Either<Failure, SellerPublicInfo>> getPublicSellerInfo({
@@ -106,6 +139,37 @@ class SellerRepository {
         mapErrorToFailure(
           error,
           fallbackMessage: 'تعذر تحميل بيانات الحساب. حاول مرة أخرى.',
+          stackTrace: stackTrace,
+        ),
+      );
+    }
+  }
+
+  /// تحديث البيانات الشخصية للحساب الحالي: الاسم وعنوان التوصيل
+  /// والإحداثيات الاختيارية. لا تمس حقول المتجر.
+  ///
+  /// إرسال `address` و`latitude`/`longitude` كقيمة null معًا يمسح
+  /// موقع التوصيل المحفوظ. العنوان اليدوي مسموح دون إحداثيات.
+  Future<Either<Failure, MeerUserProfile>> updateMyAccountProfile({
+    required String fullName,
+    String? address,
+    double? latitude,
+    double? longitude,
+  }) async {
+    try {
+      final profile = await _updateMyAccountProfileCall(
+        fullName,
+        address,
+        latitude,
+        longitude,
+      );
+
+      return Right(profile);
+    } catch (error, stackTrace) {
+      return Left(
+        mapErrorToFailure(
+          error,
+          fallbackMessage: 'تعذر حفظ بيانات الحساب. حاول مرة أخرى.',
           stackTrace: stackTrace,
         ),
       );

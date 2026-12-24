@@ -44,6 +44,10 @@ dependencies:
   freezed_annotation: ^3.1.0
   geolocator: ^14.0.0
   get_it: ^9.3.0
+  # مطلوب مباشرة لالتقاط Google ID token لربط الحساب دون تسجيل دخول.
+  # الإصدار مثبّت على النسخة المحلولة فعليًا عبر
+  # serverpod_auth_idp_flutter حتى لا يترقى تلقائيًا.
+  google_sign_in: 7.2.0
   image_picker: ^1.2.4
   intl_phone_field: ^3.2.0
   meer_client:

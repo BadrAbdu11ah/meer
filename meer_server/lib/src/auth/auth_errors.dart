@@ -103,4 +103,9 @@ class AuthErrors {
     code: 'ACCOUNT_ALREADY_HAS_GOOGLE',
     message: 'هذا الحساب مرتبط بحساب Google آخر بالفعل.',
   );
+
+  static MeerException fullNameRequired() => MeerException(
+    code: 'FULL_NAME_REQUIRED',
+    message: 'الاسم الكامل مطلوب.',
+  );
 }

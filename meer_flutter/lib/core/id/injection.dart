@@ -8,6 +8,7 @@ import 'package:meer_flutter/core/services/notification_registration_service.dar
 import 'package:meer_flutter/core/services/notification_service.dart';
 import 'package:meer_flutter/core/services/location_service.dart';
 import 'package:meer_flutter/presentation/account/bloc/account_bloc.dart';
+import 'package:meer_flutter/presentation/account_edit/bloc/account_edit_bloc.dart';
 import 'package:meer_flutter/presentation/auth/login/bloc/login_bloc.dart';
 import 'package:meer_flutter/presentation/auth/verify_otp/bloc/verify_otp_bloc.dart';
 import 'package:meer_flutter/presentation/cart/bloc/cart_bloc.dart';
@@ -228,6 +229,16 @@ Future<void> initGetIt() async {
   // // Account BloC
   sl.registerFactory(
     () => AccountBloc(
+      sl<CurrentUserProfileStore>(),
+    ),
+  );
+
+  // Account Edit BloC
+  sl.registerFactory(
+    () => AccountEditBloc(
+      sl<SellerRepository>(),
+      sl<AuthRepository>(),
+      sl<LocationService>(),
       sl<CurrentUserProfileStore>(),
     ),
   );

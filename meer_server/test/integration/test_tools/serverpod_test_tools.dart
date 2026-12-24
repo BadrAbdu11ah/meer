@@ -535,6 +535,37 @@ class _AppAuthEndpoint {
     });
   }
 
+  _ida.Future<_iipoceo5.LinkedAuthMethods> linkGoogleAccount(
+    _ist.TestSessionBuilder sessionBuilder,
+    String idToken,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'appAuth',
+            method: 'linkGoogleAccount',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'appAuth',
+          methodName: 'linkGoogleAccount',
+          parameters: _ist.testObjectToJson({'idToken': idToken}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iipoceo5.LinkedAuthMethods>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Future<bool> checkPhoneAvailableForLink(
     _ist.TestSessionBuilder sessionBuilder,
     String phone,
@@ -2219,6 +2250,45 @@ class _SellerEndpoint {
           endpointPath: 'seller',
           methodName: 'updateMyDeliveryLocation',
           parameters: _ist.testObjectToJson({
+            'address': address,
+            'latitude': latitude,
+            'longitude': longitude,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iy43oh7i.MeerUserProfile>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iy43oh7i.MeerUserProfile> updateMyAccountProfile(
+    _ist.TestSessionBuilder sessionBuilder,
+    String fullName,
+    String? address,
+    double? latitude,
+    double? longitude,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'seller',
+            method: 'updateMyAccountProfile',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'seller',
+          methodName: 'updateMyAccountProfile',
+          parameters: _ist.testObjectToJson({
+            'fullName': fullName,
             'address': address,
             'latitude': latitude,
             'longitude': longitude,

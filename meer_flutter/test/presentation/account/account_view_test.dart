@@ -20,6 +20,7 @@ void main() {
             onEnableNotifications: _noop,
             onSendTestNotification: _noop,
             onStartSelling: _noop,
+            onEditAccount: _noop,
           ),
         ),
       ),
@@ -27,6 +28,7 @@ void main() {
 
     expect(find.text('اختبار الإشعارات'), findsOneWidget);
     expect(find.text('تفعيل الإشعارات'), findsOneWidget);
+    expect(find.text('تعديل معلومات الحساب'), findsOneWidget);
   });
 
   testWidgets(
@@ -47,6 +49,7 @@ void main() {
               onEnableNotifications: _noop,
               onSendTestNotification: null,
               onStartSelling: _noop,
+              onEditAccount: _noop,
             ),
           ),
         ),
