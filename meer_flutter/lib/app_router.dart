@@ -266,8 +266,8 @@ class AppRouter {
         return MaterialPageRoute<bool?>(
           settings: settings,
           builder: (_) => BlocProvider(
-            create: (_) => sl<AccountEditBloc>()
-              ..add(const AccountEditEvent.started()),
+            create: (_) =>
+                sl<AccountEditBloc>()..add(const AccountEditEvent.started()),
             child: const AccountEditScreen(),
           ),
         );

@@ -33,10 +33,8 @@ Failure mapAuthError(
       'PHONE_ALREADY_IN_USE' => 'رقم الهاتف مرتبط بحساب آخر.',
       'ACCOUNT_ALREADY_HAS_PHONE' =>
         'هذا الحساب مرتبط برقم هاتف آخر، ولا يمكن تغييره من هنا.',
-      'INVALID_GOOGLE_TOKEN' =>
-        'تعذر التحقق من حساب Google. حاول مرة أخرى.',
-      'PHONE_NOT_VERIFIED' =>
-        'يجب توثيق رقم الهاتف قبل ربط حساب Google.',
+      'INVALID_GOOGLE_TOKEN' => 'تعذر التحقق من حساب Google. حاول مرة أخرى.',
+      'PHONE_NOT_VERIFIED' => 'يجب توثيق رقم الهاتف قبل ربط حساب Google.',
       'GOOGLE_ACCOUNT_ALREADY_IN_USE' => 'حساب Google مرتبط بمستخدم آخر.',
       'ACCOUNT_ALREADY_HAS_GOOGLE' =>
         'هذا الحساب مرتبط بحساب Google آخر بالفعل.',

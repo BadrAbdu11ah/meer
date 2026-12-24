@@ -114,11 +114,9 @@ void main() {
 
     const expectedMessages = {
       'INVALID_GOOGLE_TOKEN': 'تعذر التحقق من حساب Google. حاول مرة أخرى.',
-      'PHONE_NOT_VERIFIED':
-          'يجب توثيق رقم الهاتف قبل ربط حساب Google.',
+      'PHONE_NOT_VERIFIED': 'يجب توثيق رقم الهاتف قبل ربط حساب Google.',
       'GOOGLE_ACCOUNT_ALREADY_IN_USE': 'حساب Google مرتبط بمستخدم آخر.',
-      'ACCOUNT_ALREADY_HAS_GOOGLE':
-          'هذا الحساب مرتبط بحساب Google آخر بالفعل.',
+      'ACCOUNT_ALREADY_HAS_GOOGLE': 'هذا الحساب مرتبط بحساب Google آخر بالفعل.',
     };
 
     for (final MapEntry(key: code, value: message)
