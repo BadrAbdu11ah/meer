@@ -9,6 +9,8 @@ import 'package:meer_flutter/core/routes/main_screen_route_arguments.dart';
 import 'package:meer_flutter/core/routes/order_details_route_arguments.dart';
 import 'package:meer_flutter/core/routes/product_details_route_arguments.dart';
 import 'package:meer_flutter/core/routes/verify_otp_route_arguments.dart';
+import 'package:meer_flutter/presentation/account_edit/bloc/account_edit_bloc.dart';
+import 'package:meer_flutter/presentation/account_edit/screen/account_edit_screen.dart';
 import 'package:meer_flutter/presentation/auth/login/bloc/login_bloc.dart';
 import 'package:meer_flutter/presentation/auth/login/screen/login_screen.dart';
 import 'package:meer_flutter/presentation/auth/verify_otp/bloc/verify_otp_bloc.dart';
@@ -258,6 +260,15 @@ class AppRouter {
               orderId: argument.orderId,
               isSellerView: argument.isSellerView,
             ),
+          ),
+        );
+      case AppRoute.accountEditScreen:
+        return MaterialPageRoute<bool?>(
+          settings: settings,
+          builder: (_) => BlocProvider(
+            create: (_) => sl<AccountEditBloc>()
+              ..add(const AccountEditEvent.started()),
+            child: const AccountEditScreen(),
           ),
         );
       default:

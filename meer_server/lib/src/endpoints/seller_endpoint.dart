@@ -198,4 +198,63 @@ class SellerEndpoint extends Endpoint {
 
     return await MeerUserProfile.db.updateRow(session, profile);
   }
+
+  /// تحديث البيانات الشخصية للحساب الحالي: الاسم وعنوان التوصيل
+  /// والإحداثيات الاختيارية.
+  ///
+  /// تُستخدم هذه العملية من شاشة تعديل معلومات الحساب، وهي متاحة
+  /// للعملاء والبائعين على حد سواء. لا تمس حقول المتجر
+  /// (`store*`) ولا بيانات الدخول (`phone`/`email`/`role`/`isSeller`).
+  ///
+  /// قواعد التحقق:
+  /// - الاسم مطلوب بعد إزالة المسافات الزائدة.
+  /// - العنوان الفارغ يُعامل كقيمة null.
+  /// - الإحداثيات يجب أن تأتي معًا أو تُرسلا كلتاهما null.
+  /// - إرسال عنوان وإحداثيات null معًا يمسح موقع التوصيل المحفوظ.
+  /// - العنوان اليدوي مسموح دون إحداثيات.
+  Future<MeerUserProfile> updateMyAccountProfile(
+    Session session,
+    String fullName,
+    String? address,
+    double? latitude,
+    double? longitude,
+  ) async {
+    final profile = await getMyProfile(session);
+
+    final normalizedName = fullName.trim();
+
+    if (normalizedName.isEmpty) {
+      throw AuthErrors.fullNameRequired();
+    }
+
+    final normalizedAddress = address?.trim();
+    final hasAddress =
+        normalizedAddress != null && normalizedAddress.isNotEmpty;
+
+    final hasLatitude = latitude != null;
+    final hasLongitude = longitude != null;
+
+    if (hasLatitude != hasLongitude) {
+      throw SellerErrors.invalidLocation();
+    }
+
+    if (hasLatitude && hasLongitude) {
+      if (!latitude.isFinite ||
+          latitude < -90 ||
+          latitude > 90 ||
+          !longitude.isFinite ||
+          longitude < -180 ||
+          longitude > 180) {
+        throw SellerErrors.invalidLocation();
+      }
+    }
+
+    // نحدّث الحقول الشخصية فقط؛ بقية الحقول تبقى كما هي.
+    profile.fullName = normalizedName;
+    profile.address = hasAddress ? normalizedAddress : null;
+    profile.latitude = hasLatitude ? latitude : null;
+    profile.longitude = hasLongitude ? longitude : null;
+
+    return await MeerUserProfile.db.updateRow(session, profile);
+  }
 }

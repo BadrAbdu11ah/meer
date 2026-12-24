@@ -187,6 +187,19 @@ class _AccountScreenState extends State<AccountScreen> {
                         );
                       },
 
+                      onEditAccount: () async {
+                        final updated = await Navigator.pushNamed<bool>(
+                          context,
+                          AppRoute.accountEditScreen,
+                        );
+
+                        if (!context.mounted || updated != true) return;
+
+                        context.read<AccountBloc>().add(
+                          const AccountEvent.refreshRequested(),
+                        );
+                      },
+
                       onSignOut: signOut,
                       onEnableNotifications: enableNotifications,
                       onSendTestNotification: kDebugMode

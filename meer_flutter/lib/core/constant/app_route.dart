@@ -14,4 +14,5 @@ class AppRoute {
   static const String orderDetailsScreen = "/orderDetailsScreen";
   static const String conversationsScreen = "/conversationsScreen";
   static const String chatScreen = "/chatScreen";
+  static const String accountEditScreen = "/accountEditScreen";
 }

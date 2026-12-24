@@ -4,10 +4,11 @@ import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/client.dart';
 import 'package:meer_flutter/core/class/failure.dart';
 import 'package:meer_flutter/core/error/error_mapper.dart';
+import 'package:meer_flutter/core/services/google_id_token_provider.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 /// العملية التي حدث فيها الخطأ، لاختيار الرسالة العامة المناسبة.
-enum AuthAction { googleSignIn, sendOtp, verifyOtp, linkPhone }
+enum AuthAction { googleSignIn, sendOtp, verifyOtp, linkPhone, linkGoogle }
 
 /// يحوّل أي خطأ في عمليات المصادقة إلى رسالة عربية آمنة للمستخدم.
 ///
@@ -32,6 +33,13 @@ Failure mapAuthError(
       'PHONE_ALREADY_IN_USE' => 'رقم الهاتف مرتبط بحساب آخر.',
       'ACCOUNT_ALREADY_HAS_PHONE' =>
         'هذا الحساب مرتبط برقم هاتف آخر، ولا يمكن تغييره من هنا.',
+      'INVALID_GOOGLE_TOKEN' =>
+        'تعذر التحقق من حساب Google. حاول مرة أخرى.',
+      'PHONE_NOT_VERIFIED' =>
+        'يجب توثيق رقم الهاتف قبل ربط حساب Google.',
+      'GOOGLE_ACCOUNT_ALREADY_IN_USE' => 'حساب Google مرتبط بمستخدم آخر.',
+      'ACCOUNT_ALREADY_HAS_GOOGLE' =>
+        'هذا الحساب مرتبط بحساب Google آخر بالفعل.',
       _ => null,
     };
 
@@ -80,6 +88,7 @@ String _fallbackMessage(AuthAction action) {
     AuthAction.sendOtp => smsSendFailedMessage,
     AuthAction.verifyOtp => 'تعذر إتمام تسجيل الدخول. حاول مرة أخرى.',
     AuthAction.linkPhone => 'تعذر توثيق رقم الهاتف. حاول مرة أخرى.',
+    AuthAction.linkGoogle => 'تعذر ربط حساب Google. حاول مرة أخرى.',
   };
 }
 
@@ -89,7 +98,48 @@ String _fallbackMessage(AuthAction action) {
 const smsSendFailedMessage =
     'تعذر إرسال رمز التحقق حاليًا. يرجى المحاولة بعد قليل.';
 
+/// نتيجة عملية ربط حساب Google بالحساب الحالي.
+///
+/// تفرّق بين النجاح والإلغاء والفشل حتى لا تُعامل إلغاء اختيار
+/// الحساب كخطأ ولا يُعرض للمستخدم نص استثناء خام.
+sealed class GoogleLinkResult {
+  const GoogleLinkResult();
+}
+
+/// تم ربط هوية Google بالحساب الحالي بنجاح.
+final class GoogleLinkSucceeded extends GoogleLinkResult {
+  const GoogleLinkSucceeded(this.methods);
+
+  /// طرق تسجيل الدخول بعد الربط كما أعادها الخادم.
+  final LinkedAuthMethods methods;
+}
+
+/// ألغى المستخدم اختيار حساب Google؛ لم يُستدعَ الخادم.
+final class GoogleLinkCancelled extends GoogleLinkResult {
+  const GoogleLinkCancelled();
+}
+
+/// فشل الربط لسبب معروف أو غير متوقع؛ الرسالة آمنة للعرض.
+final class GoogleLinkFailed extends GoogleLinkResult {
+  const GoogleLinkFailed(this.failure);
+
+  final Failure failure;
+}
+
 class AuthRepository {
+  AuthRepository({
+    GoogleIdTokenProvider? googleIdTokenProvider,
+    Future<LinkedAuthMethods> Function(String idToken)? googleAccountLinker,
+  }) : _googleIdTokenProvider =
+           googleIdTokenProvider ?? const GoogleSignInIdTokenProvider(),
+       _googleAccountLinker =
+           googleAccountLinker ??
+           ((idToken) => client.appAuth.linkGoogleAccount(idToken));
+
+  final GoogleIdTokenProvider _googleIdTokenProvider;
+  final Future<LinkedAuthMethods> Function(String idToken) _googleAccountLinker;
+  var _googleLinkInProgress = false;
+
   /// تسجيل الدخول بحساب جوجل وإرجاع ملف تعريف المستخدم (UserProfileModel)
   Future<Either<Failure, MeerUserProfile>> signInWithGoogle() async {
     GoogleAuthController? googleController;
@@ -187,6 +237,49 @@ class AuthRepository {
       return Left(
         mapAuthError(error, AuthAction.linkPhone, stackTrace: stackTrace),
       );
+    }
+  }
+
+  /// يربط حساب Google بالحساب الحالي المصادَق عليه.
+  ///
+  /// هذه عملية ربط فقط: لا تستدعي أي مسار تسجيل دخول
+  /// (`signIn`/`login`/`updateSignedInUser`/`syncGoogleUser`) ولا تغيّر
+  /// جلسة Serverpod أو هوية المستخدم. يُرسل رمز ID الذي ثبّته الخادم
+  /// للتحقق، ولا يُخزَّن أو يُسجَّل في أي مكان.
+  ///
+  /// تُعاد [GoogleLinkCancelled] عند إلغاء المستخدم، ولا يصل الطلب
+  /// إلى الخادم في هذه الحالة أو عند غياب الرمز.
+  Future<GoogleLinkResult> linkGoogleAccount() async {
+    if (_googleLinkInProgress) {
+      return const GoogleLinkFailed(
+        AuthFailure('عملية ربط Google جارية بالفعل. انتظر اكتمالها.'),
+      );
+    }
+
+    _googleLinkInProgress = true;
+
+    try {
+      final String idToken;
+      try {
+        idToken = await _googleIdTokenProvider.obtainIdToken();
+      } on GoogleAccountSelectionCancelled {
+        return const GoogleLinkCancelled();
+      } catch (error, stackTrace) {
+        return GoogleLinkFailed(
+          mapAuthError(error, AuthAction.linkGoogle, stackTrace: stackTrace),
+        );
+      }
+
+      try {
+        final methods = await _googleAccountLinker(idToken);
+        return GoogleLinkSucceeded(methods);
+      } catch (error, stackTrace) {
+        return GoogleLinkFailed(
+          mapAuthError(error, AuthAction.linkGoogle, stackTrace: stackTrace),
+        );
+      }
+    } finally {
+      _googleLinkInProgress = false;
     }
   }
 

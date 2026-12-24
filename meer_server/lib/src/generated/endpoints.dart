@@ -268,6 +268,25 @@ class Endpoints extends _is.EndpointDispatch {
                     params['code'],
                   ),
         ),
+        'linkGoogleAccount': _is.MethodConnector(
+          name: 'linkGoogleAccount',
+          params: {
+            'idToken': _is.ParameterDescription(
+              name: 'idToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['appAuth'] as _ifrhcmrx.AppAuthEndpoint)
+                  .linkGoogleAccount(
+                    session,
+                    params['idToken'],
+                  ),
+        ),
         'checkPhoneAvailableForLink': _is.MethodConnector(
           name: 'checkPhoneAvailableForLink',
           params: {
@@ -1358,6 +1377,43 @@ class Endpoints extends _is.EndpointDispatch {
               ) async => (endpoints['seller'] as _ifhnucmp.SellerEndpoint)
                   .updateMyDeliveryLocation(
                     session,
+                    params['address'],
+                    params['latitude'],
+                    params['longitude'],
+                  ),
+        ),
+        'updateMyAccountProfile': _is.MethodConnector(
+          name: 'updateMyAccountProfile',
+          params: {
+            'fullName': _is.ParameterDescription(
+              name: 'fullName',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'address': _is.ParameterDescription(
+              name: 'address',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'latitude': _is.ParameterDescription(
+              name: 'latitude',
+              type: _is.getType<double?>(),
+              nullable: true,
+            ),
+            'longitude': _is.ParameterDescription(
+              name: 'longitude',
+              type: _is.getType<double?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['seller'] as _ifhnucmp.SellerEndpoint)
+                  .updateMyAccountProfile(
+                    session,
+                    params['fullName'],
                     params['address'],
                     params['latitude'],
                     params['longitude'],

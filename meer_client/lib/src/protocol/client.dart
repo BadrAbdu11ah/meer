@@ -183,6 +183,22 @@ class EndpointAppAuth extends _isc.EndpointRef {
     },
   );
 
+  /// يربط حساب Google الموثّق بالحساب الحالي.
+  ///
+  /// هذه عملية ربط فقط: لا تنشئ AuthUser جديدًا ولا تصدر جلسة
+  /// مصادقة ولا تدمج حسابين. الهوية الحالية تؤخذ حصرًا من
+  /// `session.authenticated.authUserId`، وبيانات Google من تحقق
+  /// الخادم من الـ ID token — لا يُوثق بأي مدخل من العميل.
+  ///
+  /// يتطلب الحساب ملف مِيْر برقم هاتف سعودي موثّق، ويُعيد رفضًا
+  /// idempotentًا عند تكرار نفس الهوية المرتبطة.
+  _ida.Future<_irxajdrr.LinkedAuthMethods> linkGoogleAccount(String idToken) =>
+      caller.callServerEndpoint<_irxajdrr.LinkedAuthMethods>(
+        'appAuth',
+        'linkGoogleAccount',
+        {'idToken': idToken},
+      );
+
   /// فحص توفر رقم الهاتف للربط بالحساب الحالي قبل إرسال OTP.
   ///
   /// لا يرسل رسائل ولا يستهلك حدود محاولات الإرسال أو التحقق. الفحص
@@ -745,6 +761,35 @@ class EndpointSeller extends _isc.EndpointRef {
     'seller',
     'updateMyDeliveryLocation',
     {
+      'address': address,
+      'latitude': latitude,
+      'longitude': longitude,
+    },
+  );
+
+  /// تحديث البيانات الشخصية للحساب الحالي: الاسم وعنوان التوصيل
+  /// والإحداثيات الاختيارية.
+  ///
+  /// تُستخدم هذه العملية من شاشة تعديل معلومات الحساب، وهي متاحة
+  /// للعملاء والبائعين على حد سواء. لا تمس حقول المتجر
+  /// (`store*`) ولا بيانات الدخول (`phone`/`email`/`role`/`isSeller`).
+  ///
+  /// قواعد التحقق:
+  /// - الاسم مطلوب بعد إزالة المسافات الزائدة.
+  /// - العنوان الفارغ يُعامل كقيمة null.
+  /// - الإحداثيات يجب أن تأتي معًا أو تُرسلا كلتاهما null.
+  /// - إرسال عنوان وإحداثيات null معًا يمسح موقع التوصيل المحفوظ.
+  /// - العنوان اليدوي مسموح دون إحداثيات.
+  _ida.Future<_ihcobg5g.MeerUserProfile> updateMyAccountProfile(
+    String fullName,
+    String? address,
+    double? latitude,
+    double? longitude,
+  ) => caller.callServerEndpoint<_ihcobg5g.MeerUserProfile>(
+    'seller',
+    'updateMyAccountProfile',
+    {
+      'fullName': fullName,
       'address': address,
       'latitude': latitude,
       'longitude': longitude,
