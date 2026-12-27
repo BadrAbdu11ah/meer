@@ -55,14 +55,20 @@ extension AccountEditEventPatterns on AccountEditEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( _AccountEditStarted value)?  started,TResult Function( _AccountEditSaveRequested value)?  saveRequested,TResult Function( _AccountEditCurrentLocationRequested value)?  currentLocationRequested,TResult Function( _AccountEditGoogleLinkRequested value)?  googleLinkRequested,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( _AccountEditStarted value)?  started,TResult Function( _AccountEditSaveRequested value)?  saveRequested,TResult Function( _AccountEditCurrentLocationRequested value)?  currentLocationRequested,TResult Function( _AccountEditGoogleLinkRequested value)?  googleLinkRequested,TResult Function( _AccountEditGoogleMergeConfirmationAccepted value)?  googleMergeConfirmationAccepted,TResult Function( _AccountEditGoogleMergeConfirmationCancelled value)?  googleMergeConfirmationCancelled,TResult Function( _AccountEditPhoneLinkOtpRequested value)?  phoneLinkOtpRequested,TResult Function( _AccountEditPhoneLinkVerifyRequested value)?  phoneLinkVerifyRequested,TResult Function( _AccountEditPhoneMergeConfirmationAccepted value)?  phoneMergeConfirmationAccepted,TResult Function( _AccountEditPhoneMergeConfirmationCancelled value)?  phoneMergeConfirmationCancelled,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case _AccountEditStarted() when started != null:
 return started(_that);case _AccountEditSaveRequested() when saveRequested != null:
 return saveRequested(_that);case _AccountEditCurrentLocationRequested() when currentLocationRequested != null:
 return currentLocationRequested(_that);case _AccountEditGoogleLinkRequested() when googleLinkRequested != null:
-return googleLinkRequested(_that);case _:
+return googleLinkRequested(_that);case _AccountEditGoogleMergeConfirmationAccepted() when googleMergeConfirmationAccepted != null:
+return googleMergeConfirmationAccepted(_that);case _AccountEditGoogleMergeConfirmationCancelled() when googleMergeConfirmationCancelled != null:
+return googleMergeConfirmationCancelled(_that);case _AccountEditPhoneLinkOtpRequested() when phoneLinkOtpRequested != null:
+return phoneLinkOtpRequested(_that);case _AccountEditPhoneLinkVerifyRequested() when phoneLinkVerifyRequested != null:
+return phoneLinkVerifyRequested(_that);case _AccountEditPhoneMergeConfirmationAccepted() when phoneMergeConfirmationAccepted != null:
+return phoneMergeConfirmationAccepted(_that);case _AccountEditPhoneMergeConfirmationCancelled() when phoneMergeConfirmationCancelled != null:
+return phoneMergeConfirmationCancelled(_that);case _:
   return orElse();
 
 }
@@ -80,14 +86,20 @@ return googleLinkRequested(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( _AccountEditStarted value)  started,required TResult Function( _AccountEditSaveRequested value)  saveRequested,required TResult Function( _AccountEditCurrentLocationRequested value)  currentLocationRequested,required TResult Function( _AccountEditGoogleLinkRequested value)  googleLinkRequested,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( _AccountEditStarted value)  started,required TResult Function( _AccountEditSaveRequested value)  saveRequested,required TResult Function( _AccountEditCurrentLocationRequested value)  currentLocationRequested,required TResult Function( _AccountEditGoogleLinkRequested value)  googleLinkRequested,required TResult Function( _AccountEditGoogleMergeConfirmationAccepted value)  googleMergeConfirmationAccepted,required TResult Function( _AccountEditGoogleMergeConfirmationCancelled value)  googleMergeConfirmationCancelled,required TResult Function( _AccountEditPhoneLinkOtpRequested value)  phoneLinkOtpRequested,required TResult Function( _AccountEditPhoneLinkVerifyRequested value)  phoneLinkVerifyRequested,required TResult Function( _AccountEditPhoneMergeConfirmationAccepted value)  phoneMergeConfirmationAccepted,required TResult Function( _AccountEditPhoneMergeConfirmationCancelled value)  phoneMergeConfirmationCancelled,}){
 final _that = this;
 switch (_that) {
 case _AccountEditStarted():
 return started(_that);case _AccountEditSaveRequested():
 return saveRequested(_that);case _AccountEditCurrentLocationRequested():
 return currentLocationRequested(_that);case _AccountEditGoogleLinkRequested():
-return googleLinkRequested(_that);}
+return googleLinkRequested(_that);case _AccountEditGoogleMergeConfirmationAccepted():
+return googleMergeConfirmationAccepted(_that);case _AccountEditGoogleMergeConfirmationCancelled():
+return googleMergeConfirmationCancelled(_that);case _AccountEditPhoneLinkOtpRequested():
+return phoneLinkOtpRequested(_that);case _AccountEditPhoneLinkVerifyRequested():
+return phoneLinkVerifyRequested(_that);case _AccountEditPhoneMergeConfirmationAccepted():
+return phoneMergeConfirmationAccepted(_that);case _AccountEditPhoneMergeConfirmationCancelled():
+return phoneMergeConfirmationCancelled(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -101,14 +113,20 @@ return googleLinkRequested(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( _AccountEditStarted value)?  started,TResult? Function( _AccountEditSaveRequested value)?  saveRequested,TResult? Function( _AccountEditCurrentLocationRequested value)?  currentLocationRequested,TResult? Function( _AccountEditGoogleLinkRequested value)?  googleLinkRequested,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( _AccountEditStarted value)?  started,TResult? Function( _AccountEditSaveRequested value)?  saveRequested,TResult? Function( _AccountEditCurrentLocationRequested value)?  currentLocationRequested,TResult? Function( _AccountEditGoogleLinkRequested value)?  googleLinkRequested,TResult? Function( _AccountEditGoogleMergeConfirmationAccepted value)?  googleMergeConfirmationAccepted,TResult? Function( _AccountEditGoogleMergeConfirmationCancelled value)?  googleMergeConfirmationCancelled,TResult? Function( _AccountEditPhoneLinkOtpRequested value)?  phoneLinkOtpRequested,TResult? Function( _AccountEditPhoneLinkVerifyRequested value)?  phoneLinkVerifyRequested,TResult? Function( _AccountEditPhoneMergeConfirmationAccepted value)?  phoneMergeConfirmationAccepted,TResult? Function( _AccountEditPhoneMergeConfirmationCancelled value)?  phoneMergeConfirmationCancelled,}){
 final _that = this;
 switch (_that) {
 case _AccountEditStarted() when started != null:
 return started(_that);case _AccountEditSaveRequested() when saveRequested != null:
 return saveRequested(_that);case _AccountEditCurrentLocationRequested() when currentLocationRequested != null:
 return currentLocationRequested(_that);case _AccountEditGoogleLinkRequested() when googleLinkRequested != null:
-return googleLinkRequested(_that);case _:
+return googleLinkRequested(_that);case _AccountEditGoogleMergeConfirmationAccepted() when googleMergeConfirmationAccepted != null:
+return googleMergeConfirmationAccepted(_that);case _AccountEditGoogleMergeConfirmationCancelled() when googleMergeConfirmationCancelled != null:
+return googleMergeConfirmationCancelled(_that);case _AccountEditPhoneLinkOtpRequested() when phoneLinkOtpRequested != null:
+return phoneLinkOtpRequested(_that);case _AccountEditPhoneLinkVerifyRequested() when phoneLinkVerifyRequested != null:
+return phoneLinkVerifyRequested(_that);case _AccountEditPhoneMergeConfirmationAccepted() when phoneMergeConfirmationAccepted != null:
+return phoneMergeConfirmationAccepted(_that);case _AccountEditPhoneMergeConfirmationCancelled() when phoneMergeConfirmationCancelled != null:
+return phoneMergeConfirmationCancelled(_that);case _:
   return null;
 
 }
@@ -125,13 +143,19 @@ return googleLinkRequested(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  started,TResult Function( String fullName,  String? address,  double? latitude,  double? longitude)?  saveRequested,TResult Function()?  currentLocationRequested,TResult Function()?  googleLinkRequested,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  started,TResult Function( String fullName,  String? address,  double? latitude,  double? longitude)?  saveRequested,TResult Function()?  currentLocationRequested,TResult Function()?  googleLinkRequested,TResult Function()?  googleMergeConfirmationAccepted,TResult Function()?  googleMergeConfirmationCancelled,TResult Function( String phone)?  phoneLinkOtpRequested,TResult Function( String phone,  String code)?  phoneLinkVerifyRequested,TResult Function()?  phoneMergeConfirmationAccepted,TResult Function()?  phoneMergeConfirmationCancelled,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AccountEditStarted() when started != null:
 return started();case _AccountEditSaveRequested() when saveRequested != null:
 return saveRequested(_that.fullName,_that.address,_that.latitude,_that.longitude);case _AccountEditCurrentLocationRequested() when currentLocationRequested != null:
 return currentLocationRequested();case _AccountEditGoogleLinkRequested() when googleLinkRequested != null:
-return googleLinkRequested();case _:
+return googleLinkRequested();case _AccountEditGoogleMergeConfirmationAccepted() when googleMergeConfirmationAccepted != null:
+return googleMergeConfirmationAccepted();case _AccountEditGoogleMergeConfirmationCancelled() when googleMergeConfirmationCancelled != null:
+return googleMergeConfirmationCancelled();case _AccountEditPhoneLinkOtpRequested() when phoneLinkOtpRequested != null:
+return phoneLinkOtpRequested(_that.phone);case _AccountEditPhoneLinkVerifyRequested() when phoneLinkVerifyRequested != null:
+return phoneLinkVerifyRequested(_that.phone,_that.code);case _AccountEditPhoneMergeConfirmationAccepted() when phoneMergeConfirmationAccepted != null:
+return phoneMergeConfirmationAccepted();case _AccountEditPhoneMergeConfirmationCancelled() when phoneMergeConfirmationCancelled != null:
+return phoneMergeConfirmationCancelled();case _:
   return orElse();
 
 }
@@ -149,13 +173,19 @@ return googleLinkRequested();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  started,required TResult Function( String fullName,  String? address,  double? latitude,  double? longitude)  saveRequested,required TResult Function()  currentLocationRequested,required TResult Function()  googleLinkRequested,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  started,required TResult Function( String fullName,  String? address,  double? latitude,  double? longitude)  saveRequested,required TResult Function()  currentLocationRequested,required TResult Function()  googleLinkRequested,required TResult Function()  googleMergeConfirmationAccepted,required TResult Function()  googleMergeConfirmationCancelled,required TResult Function( String phone)  phoneLinkOtpRequested,required TResult Function( String phone,  String code)  phoneLinkVerifyRequested,required TResult Function()  phoneMergeConfirmationAccepted,required TResult Function()  phoneMergeConfirmationCancelled,}) {final _that = this;
 switch (_that) {
 case _AccountEditStarted():
 return started();case _AccountEditSaveRequested():
 return saveRequested(_that.fullName,_that.address,_that.latitude,_that.longitude);case _AccountEditCurrentLocationRequested():
 return currentLocationRequested();case _AccountEditGoogleLinkRequested():
-return googleLinkRequested();}
+return googleLinkRequested();case _AccountEditGoogleMergeConfirmationAccepted():
+return googleMergeConfirmationAccepted();case _AccountEditGoogleMergeConfirmationCancelled():
+return googleMergeConfirmationCancelled();case _AccountEditPhoneLinkOtpRequested():
+return phoneLinkOtpRequested(_that.phone);case _AccountEditPhoneLinkVerifyRequested():
+return phoneLinkVerifyRequested(_that.phone,_that.code);case _AccountEditPhoneMergeConfirmationAccepted():
+return phoneMergeConfirmationAccepted();case _AccountEditPhoneMergeConfirmationCancelled():
+return phoneMergeConfirmationCancelled();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -169,13 +199,19 @@ return googleLinkRequested();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  started,TResult? Function( String fullName,  String? address,  double? latitude,  double? longitude)?  saveRequested,TResult? Function()?  currentLocationRequested,TResult? Function()?  googleLinkRequested,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  started,TResult? Function( String fullName,  String? address,  double? latitude,  double? longitude)?  saveRequested,TResult? Function()?  currentLocationRequested,TResult? Function()?  googleLinkRequested,TResult? Function()?  googleMergeConfirmationAccepted,TResult? Function()?  googleMergeConfirmationCancelled,TResult? Function( String phone)?  phoneLinkOtpRequested,TResult? Function( String phone,  String code)?  phoneLinkVerifyRequested,TResult? Function()?  phoneMergeConfirmationAccepted,TResult? Function()?  phoneMergeConfirmationCancelled,}) {final _that = this;
 switch (_that) {
 case _AccountEditStarted() when started != null:
 return started();case _AccountEditSaveRequested() when saveRequested != null:
 return saveRequested(_that.fullName,_that.address,_that.latitude,_that.longitude);case _AccountEditCurrentLocationRequested() when currentLocationRequested != null:
 return currentLocationRequested();case _AccountEditGoogleLinkRequested() when googleLinkRequested != null:
-return googleLinkRequested();case _:
+return googleLinkRequested();case _AccountEditGoogleMergeConfirmationAccepted() when googleMergeConfirmationAccepted != null:
+return googleMergeConfirmationAccepted();case _AccountEditGoogleMergeConfirmationCancelled() when googleMergeConfirmationCancelled != null:
+return googleMergeConfirmationCancelled();case _AccountEditPhoneLinkOtpRequested() when phoneLinkOtpRequested != null:
+return phoneLinkOtpRequested(_that.phone);case _AccountEditPhoneLinkVerifyRequested() when phoneLinkVerifyRequested != null:
+return phoneLinkVerifyRequested(_that.phone,_that.code);case _AccountEditPhoneMergeConfirmationAccepted() when phoneMergeConfirmationAccepted != null:
+return phoneMergeConfirmationAccepted();case _AccountEditPhoneMergeConfirmationCancelled() when phoneMergeConfirmationCancelled != null:
+return phoneMergeConfirmationCancelled();case _:
   return null;
 
 }
@@ -352,6 +388,268 @@ String toString() {
 
 
 /// @nodoc
+
+
+class _AccountEditGoogleMergeConfirmationAccepted implements AccountEditEvent {
+  const _AccountEditGoogleMergeConfirmationAccepted();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditGoogleMergeConfirmationAccepted);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'AccountEditEvent.googleMergeConfirmationAccepted()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class _AccountEditGoogleMergeConfirmationCancelled implements AccountEditEvent {
+  const _AccountEditGoogleMergeConfirmationCancelled();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditGoogleMergeConfirmationCancelled);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'AccountEditEvent.googleMergeConfirmationCancelled()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class _AccountEditPhoneLinkOtpRequested implements AccountEditEvent {
+  const _AccountEditPhoneLinkOtpRequested({required this.phone});
+
+
+ final  String phone;
+
+/// Create a copy of AccountEditEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$AccountEditPhoneLinkOtpRequestedCopyWith<_AccountEditPhoneLinkOtpRequested> get copyWith => __$AccountEditPhoneLinkOtpRequestedCopyWithImpl<_AccountEditPhoneLinkOtpRequested>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditPhoneLinkOtpRequested&&(identical(other.phone, phone) || other.phone == phone));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,phone);
+
+@override
+String toString() {
+  return 'AccountEditEvent.phoneLinkOtpRequested(phone: $phone)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$AccountEditPhoneLinkOtpRequestedCopyWith<$Res> implements $AccountEditEventCopyWith<$Res> {
+  factory _$AccountEditPhoneLinkOtpRequestedCopyWith(_AccountEditPhoneLinkOtpRequested value, $Res Function(_AccountEditPhoneLinkOtpRequested) _then) = __$AccountEditPhoneLinkOtpRequestedCopyWithImpl;
+@useResult
+$Res call({
+ String phone
+});
+
+
+
+
+}
+/// @nodoc
+class __$AccountEditPhoneLinkOtpRequestedCopyWithImpl<$Res>
+    implements _$AccountEditPhoneLinkOtpRequestedCopyWith<$Res> {
+  __$AccountEditPhoneLinkOtpRequestedCopyWithImpl(this._self, this._then);
+
+  final _AccountEditPhoneLinkOtpRequested _self;
+  final $Res Function(_AccountEditPhoneLinkOtpRequested) _then;
+
+/// Create a copy of AccountEditEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? phone = null,}) {
+  return _then(_AccountEditPhoneLinkOtpRequested(
+phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class _AccountEditPhoneLinkVerifyRequested implements AccountEditEvent {
+  const _AccountEditPhoneLinkVerifyRequested({required this.phone, required this.code});
+
+
+ final  String phone;
+ final  String code;
+
+/// Create a copy of AccountEditEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$AccountEditPhoneLinkVerifyRequestedCopyWith<_AccountEditPhoneLinkVerifyRequested> get copyWith => __$AccountEditPhoneLinkVerifyRequestedCopyWithImpl<_AccountEditPhoneLinkVerifyRequested>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditPhoneLinkVerifyRequested&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.code, code) || other.code == code));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,phone,code);
+
+@override
+String toString() {
+  return 'AccountEditEvent.phoneLinkVerifyRequested(phone: $phone, code: $code)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$AccountEditPhoneLinkVerifyRequestedCopyWith<$Res> implements $AccountEditEventCopyWith<$Res> {
+  factory _$AccountEditPhoneLinkVerifyRequestedCopyWith(_AccountEditPhoneLinkVerifyRequested value, $Res Function(_AccountEditPhoneLinkVerifyRequested) _then) = __$AccountEditPhoneLinkVerifyRequestedCopyWithImpl;
+@useResult
+$Res call({
+ String phone, String code
+});
+
+
+
+
+}
+/// @nodoc
+class __$AccountEditPhoneLinkVerifyRequestedCopyWithImpl<$Res>
+    implements _$AccountEditPhoneLinkVerifyRequestedCopyWith<$Res> {
+  __$AccountEditPhoneLinkVerifyRequestedCopyWithImpl(this._self, this._then);
+
+  final _AccountEditPhoneLinkVerifyRequested _self;
+  final $Res Function(_AccountEditPhoneLinkVerifyRequested) _then;
+
+/// Create a copy of AccountEditEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? phone = null,Object? code = null,}) {
+  return _then(_AccountEditPhoneLinkVerifyRequested(
+phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class _AccountEditPhoneMergeConfirmationAccepted implements AccountEditEvent {
+  const _AccountEditPhoneMergeConfirmationAccepted();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditPhoneMergeConfirmationAccepted);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'AccountEditEvent.phoneMergeConfirmationAccepted()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class _AccountEditPhoneMergeConfirmationCancelled implements AccountEditEvent {
+  const _AccountEditPhoneMergeConfirmationCancelled();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditPhoneMergeConfirmationCancelled);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'AccountEditEvent.phoneMergeConfirmationCancelled()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
 mixin _$AccountEditState {
 
 
@@ -395,7 +693,7 @@ extension AccountEditStatePatterns on AccountEditState {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( _AccountEditLoading value)?  loading,TResult Function( _AccountEditLoadError value)?  loadError,TResult Function( _AccountEditReady value)?  ready,TResult Function( _AccountEditSaving value)?  saving,TResult Function( _AccountEditSaved value)?  saved,TResult Function( _AccountEditSaveError value)?  saveError,TResult Function( _AccountEditLocating value)?  locating,TResult Function( _AccountEditLocationFound value)?  locationFound,TResult Function( _AccountEditLocationError value)?  locationError,TResult Function( _AccountEditLinkingGoogle value)?  linkingGoogle,TResult Function( _AccountEditGoogleLinked value)?  googleLinked,TResult Function( _AccountEditGoogleLinkCancelled value)?  googleLinkCancelled,TResult Function( _AccountEditGoogleLinkError value)?  googleLinkError,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( _AccountEditLoading value)?  loading,TResult Function( _AccountEditLoadError value)?  loadError,TResult Function( _AccountEditReady value)?  ready,TResult Function( _AccountEditSaving value)?  saving,TResult Function( _AccountEditSaved value)?  saved,TResult Function( _AccountEditSaveError value)?  saveError,TResult Function( _AccountEditLocating value)?  locating,TResult Function( _AccountEditLocationFound value)?  locationFound,TResult Function( _AccountEditLocationError value)?  locationError,TResult Function( _AccountEditLinkingGoogle value)?  linkingGoogle,TResult Function( _AccountEditGoogleLinked value)?  googleLinked,TResult Function( _AccountEditGoogleLinkCancelled value)?  googleLinkCancelled,TResult Function( _AccountEditGoogleMergeConfirmationRequired value)?  googleMergeConfirmationRequired,TResult Function( _AccountEditGoogleMergeCompleted value)?  googleMergeCompleted,TResult Function( _AccountEditGoogleLinkError value)?  googleLinkError,TResult Function( _AccountEditSendingPhoneLinkOtp value)?  sendingPhoneLinkOtp,TResult Function( _AccountEditPhoneLinkOtpSent value)?  phoneLinkOtpSent,TResult Function( _AccountEditVerifyingPhoneLink value)?  verifyingPhoneLink,TResult Function( _AccountEditPhoneLinkLinked value)?  phoneLinkLinked,TResult Function( _AccountEditPhoneMergeConfirmationRequired value)?  phoneMergeConfirmationRequired,TResult Function( _AccountEditPhoneMergeCompleted value)?  phoneMergeCompleted,TResult Function( _AccountEditPhoneMergeCompletedUnverified value)?  phoneMergeCompletedUnverified,TResult Function( _AccountEditPhoneLinkOutcomeUnknown value)?  phoneLinkOutcomeUnknown,TResult Function( _AccountEditPhoneLinkCancelled value)?  phoneLinkCancelled,TResult Function( _AccountEditPhoneLinkError value)?  phoneLinkError,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case _AccountEditLoading() when loading != null:
@@ -410,8 +708,20 @@ return locationFound(_that);case _AccountEditLocationError() when locationError 
 return locationError(_that);case _AccountEditLinkingGoogle() when linkingGoogle != null:
 return linkingGoogle(_that);case _AccountEditGoogleLinked() when googleLinked != null:
 return googleLinked(_that);case _AccountEditGoogleLinkCancelled() when googleLinkCancelled != null:
-return googleLinkCancelled(_that);case _AccountEditGoogleLinkError() when googleLinkError != null:
-return googleLinkError(_that);case _:
+return googleLinkCancelled(_that);case _AccountEditGoogleMergeConfirmationRequired() when googleMergeConfirmationRequired != null:
+return googleMergeConfirmationRequired(_that);case _AccountEditGoogleMergeCompleted() when googleMergeCompleted != null:
+return googleMergeCompleted(_that);case _AccountEditGoogleLinkError() when googleLinkError != null:
+return googleLinkError(_that);case _AccountEditSendingPhoneLinkOtp() when sendingPhoneLinkOtp != null:
+return sendingPhoneLinkOtp(_that);case _AccountEditPhoneLinkOtpSent() when phoneLinkOtpSent != null:
+return phoneLinkOtpSent(_that);case _AccountEditVerifyingPhoneLink() when verifyingPhoneLink != null:
+return verifyingPhoneLink(_that);case _AccountEditPhoneLinkLinked() when phoneLinkLinked != null:
+return phoneLinkLinked(_that);case _AccountEditPhoneMergeConfirmationRequired() when phoneMergeConfirmationRequired != null:
+return phoneMergeConfirmationRequired(_that);case _AccountEditPhoneMergeCompleted() when phoneMergeCompleted != null:
+return phoneMergeCompleted(_that);case _AccountEditPhoneMergeCompletedUnverified() when phoneMergeCompletedUnverified != null:
+return phoneMergeCompletedUnverified(_that);case _AccountEditPhoneLinkOutcomeUnknown() when phoneLinkOutcomeUnknown != null:
+return phoneLinkOutcomeUnknown(_that);case _AccountEditPhoneLinkCancelled() when phoneLinkCancelled != null:
+return phoneLinkCancelled(_that);case _AccountEditPhoneLinkError() when phoneLinkError != null:
+return phoneLinkError(_that);case _:
   return orElse();
 
 }
@@ -429,7 +739,7 @@ return googleLinkError(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( _AccountEditLoading value)  loading,required TResult Function( _AccountEditLoadError value)  loadError,required TResult Function( _AccountEditReady value)  ready,required TResult Function( _AccountEditSaving value)  saving,required TResult Function( _AccountEditSaved value)  saved,required TResult Function( _AccountEditSaveError value)  saveError,required TResult Function( _AccountEditLocating value)  locating,required TResult Function( _AccountEditLocationFound value)  locationFound,required TResult Function( _AccountEditLocationError value)  locationError,required TResult Function( _AccountEditLinkingGoogle value)  linkingGoogle,required TResult Function( _AccountEditGoogleLinked value)  googleLinked,required TResult Function( _AccountEditGoogleLinkCancelled value)  googleLinkCancelled,required TResult Function( _AccountEditGoogleLinkError value)  googleLinkError,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( _AccountEditLoading value)  loading,required TResult Function( _AccountEditLoadError value)  loadError,required TResult Function( _AccountEditReady value)  ready,required TResult Function( _AccountEditSaving value)  saving,required TResult Function( _AccountEditSaved value)  saved,required TResult Function( _AccountEditSaveError value)  saveError,required TResult Function( _AccountEditLocating value)  locating,required TResult Function( _AccountEditLocationFound value)  locationFound,required TResult Function( _AccountEditLocationError value)  locationError,required TResult Function( _AccountEditLinkingGoogle value)  linkingGoogle,required TResult Function( _AccountEditGoogleLinked value)  googleLinked,required TResult Function( _AccountEditGoogleLinkCancelled value)  googleLinkCancelled,required TResult Function( _AccountEditGoogleMergeConfirmationRequired value)  googleMergeConfirmationRequired,required TResult Function( _AccountEditGoogleMergeCompleted value)  googleMergeCompleted,required TResult Function( _AccountEditGoogleLinkError value)  googleLinkError,required TResult Function( _AccountEditSendingPhoneLinkOtp value)  sendingPhoneLinkOtp,required TResult Function( _AccountEditPhoneLinkOtpSent value)  phoneLinkOtpSent,required TResult Function( _AccountEditVerifyingPhoneLink value)  verifyingPhoneLink,required TResult Function( _AccountEditPhoneLinkLinked value)  phoneLinkLinked,required TResult Function( _AccountEditPhoneMergeConfirmationRequired value)  phoneMergeConfirmationRequired,required TResult Function( _AccountEditPhoneMergeCompleted value)  phoneMergeCompleted,required TResult Function( _AccountEditPhoneMergeCompletedUnverified value)  phoneMergeCompletedUnverified,required TResult Function( _AccountEditPhoneLinkOutcomeUnknown value)  phoneLinkOutcomeUnknown,required TResult Function( _AccountEditPhoneLinkCancelled value)  phoneLinkCancelled,required TResult Function( _AccountEditPhoneLinkError value)  phoneLinkError,}){
 final _that = this;
 switch (_that) {
 case _AccountEditLoading():
@@ -444,8 +754,20 @@ return locationFound(_that);case _AccountEditLocationError():
 return locationError(_that);case _AccountEditLinkingGoogle():
 return linkingGoogle(_that);case _AccountEditGoogleLinked():
 return googleLinked(_that);case _AccountEditGoogleLinkCancelled():
-return googleLinkCancelled(_that);case _AccountEditGoogleLinkError():
-return googleLinkError(_that);}
+return googleLinkCancelled(_that);case _AccountEditGoogleMergeConfirmationRequired():
+return googleMergeConfirmationRequired(_that);case _AccountEditGoogleMergeCompleted():
+return googleMergeCompleted(_that);case _AccountEditGoogleLinkError():
+return googleLinkError(_that);case _AccountEditSendingPhoneLinkOtp():
+return sendingPhoneLinkOtp(_that);case _AccountEditPhoneLinkOtpSent():
+return phoneLinkOtpSent(_that);case _AccountEditVerifyingPhoneLink():
+return verifyingPhoneLink(_that);case _AccountEditPhoneLinkLinked():
+return phoneLinkLinked(_that);case _AccountEditPhoneMergeConfirmationRequired():
+return phoneMergeConfirmationRequired(_that);case _AccountEditPhoneMergeCompleted():
+return phoneMergeCompleted(_that);case _AccountEditPhoneMergeCompletedUnverified():
+return phoneMergeCompletedUnverified(_that);case _AccountEditPhoneLinkOutcomeUnknown():
+return phoneLinkOutcomeUnknown(_that);case _AccountEditPhoneLinkCancelled():
+return phoneLinkCancelled(_that);case _AccountEditPhoneLinkError():
+return phoneLinkError(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -459,7 +781,7 @@ return googleLinkError(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( _AccountEditLoading value)?  loading,TResult? Function( _AccountEditLoadError value)?  loadError,TResult? Function( _AccountEditReady value)?  ready,TResult? Function( _AccountEditSaving value)?  saving,TResult? Function( _AccountEditSaved value)?  saved,TResult? Function( _AccountEditSaveError value)?  saveError,TResult? Function( _AccountEditLocating value)?  locating,TResult? Function( _AccountEditLocationFound value)?  locationFound,TResult? Function( _AccountEditLocationError value)?  locationError,TResult? Function( _AccountEditLinkingGoogle value)?  linkingGoogle,TResult? Function( _AccountEditGoogleLinked value)?  googleLinked,TResult? Function( _AccountEditGoogleLinkCancelled value)?  googleLinkCancelled,TResult? Function( _AccountEditGoogleLinkError value)?  googleLinkError,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( _AccountEditLoading value)?  loading,TResult? Function( _AccountEditLoadError value)?  loadError,TResult? Function( _AccountEditReady value)?  ready,TResult? Function( _AccountEditSaving value)?  saving,TResult? Function( _AccountEditSaved value)?  saved,TResult? Function( _AccountEditSaveError value)?  saveError,TResult? Function( _AccountEditLocating value)?  locating,TResult? Function( _AccountEditLocationFound value)?  locationFound,TResult? Function( _AccountEditLocationError value)?  locationError,TResult? Function( _AccountEditLinkingGoogle value)?  linkingGoogle,TResult? Function( _AccountEditGoogleLinked value)?  googleLinked,TResult? Function( _AccountEditGoogleLinkCancelled value)?  googleLinkCancelled,TResult? Function( _AccountEditGoogleMergeConfirmationRequired value)?  googleMergeConfirmationRequired,TResult? Function( _AccountEditGoogleMergeCompleted value)?  googleMergeCompleted,TResult? Function( _AccountEditGoogleLinkError value)?  googleLinkError,TResult? Function( _AccountEditSendingPhoneLinkOtp value)?  sendingPhoneLinkOtp,TResult? Function( _AccountEditPhoneLinkOtpSent value)?  phoneLinkOtpSent,TResult? Function( _AccountEditVerifyingPhoneLink value)?  verifyingPhoneLink,TResult? Function( _AccountEditPhoneLinkLinked value)?  phoneLinkLinked,TResult? Function( _AccountEditPhoneMergeConfirmationRequired value)?  phoneMergeConfirmationRequired,TResult? Function( _AccountEditPhoneMergeCompleted value)?  phoneMergeCompleted,TResult? Function( _AccountEditPhoneMergeCompletedUnverified value)?  phoneMergeCompletedUnverified,TResult? Function( _AccountEditPhoneLinkOutcomeUnknown value)?  phoneLinkOutcomeUnknown,TResult? Function( _AccountEditPhoneLinkCancelled value)?  phoneLinkCancelled,TResult? Function( _AccountEditPhoneLinkError value)?  phoneLinkError,}){
 final _that = this;
 switch (_that) {
 case _AccountEditLoading() when loading != null:
@@ -474,8 +796,20 @@ return locationFound(_that);case _AccountEditLocationError() when locationError 
 return locationError(_that);case _AccountEditLinkingGoogle() when linkingGoogle != null:
 return linkingGoogle(_that);case _AccountEditGoogleLinked() when googleLinked != null:
 return googleLinked(_that);case _AccountEditGoogleLinkCancelled() when googleLinkCancelled != null:
-return googleLinkCancelled(_that);case _AccountEditGoogleLinkError() when googleLinkError != null:
-return googleLinkError(_that);case _:
+return googleLinkCancelled(_that);case _AccountEditGoogleMergeConfirmationRequired() when googleMergeConfirmationRequired != null:
+return googleMergeConfirmationRequired(_that);case _AccountEditGoogleMergeCompleted() when googleMergeCompleted != null:
+return googleMergeCompleted(_that);case _AccountEditGoogleLinkError() when googleLinkError != null:
+return googleLinkError(_that);case _AccountEditSendingPhoneLinkOtp() when sendingPhoneLinkOtp != null:
+return sendingPhoneLinkOtp(_that);case _AccountEditPhoneLinkOtpSent() when phoneLinkOtpSent != null:
+return phoneLinkOtpSent(_that);case _AccountEditVerifyingPhoneLink() when verifyingPhoneLink != null:
+return verifyingPhoneLink(_that);case _AccountEditPhoneLinkLinked() when phoneLinkLinked != null:
+return phoneLinkLinked(_that);case _AccountEditPhoneMergeConfirmationRequired() when phoneMergeConfirmationRequired != null:
+return phoneMergeConfirmationRequired(_that);case _AccountEditPhoneMergeCompleted() when phoneMergeCompleted != null:
+return phoneMergeCompleted(_that);case _AccountEditPhoneMergeCompletedUnverified() when phoneMergeCompletedUnverified != null:
+return phoneMergeCompletedUnverified(_that);case _AccountEditPhoneLinkOutcomeUnknown() when phoneLinkOutcomeUnknown != null:
+return phoneLinkOutcomeUnknown(_that);case _AccountEditPhoneLinkCancelled() when phoneLinkCancelled != null:
+return phoneLinkCancelled(_that);case _AccountEditPhoneLinkError() when phoneLinkError != null:
+return phoneLinkError(_that);case _:
   return null;
 
 }
@@ -492,7 +826,7 @@ return googleLinkError(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( String message)?  loadError,TResult Function( MeerUserProfile profile,  LinkedAuthMethods authMethods)?  ready,TResult Function()?  saving,TResult Function( MeerUserProfile profile)?  saved,TResult Function( String message)?  saveError,TResult Function()?  locating,TResult Function( double latitude,  double longitude)?  locationFound,TResult Function( String message)?  locationError,TResult Function()?  linkingGoogle,TResult Function( LinkedAuthMethods methods)?  googleLinked,TResult Function()?  googleLinkCancelled,TResult Function( String message)?  googleLinkError,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( String message)?  loadError,TResult Function( MeerUserProfile profile,  LinkedAuthMethods authMethods)?  ready,TResult Function()?  saving,TResult Function( MeerUserProfile profile)?  saved,TResult Function( String message)?  saveError,TResult Function()?  locating,TResult Function( double latitude,  double longitude)?  locationFound,TResult Function( String message)?  locationError,TResult Function()?  linkingGoogle,TResult Function( LinkedAuthMethods methods)?  googleLinked,TResult Function()?  googleLinkCancelled,TResult Function( GoogleMergeConfirmationDetails details)?  googleMergeConfirmationRequired,TResult Function()?  googleMergeCompleted,TResult Function( String message)?  googleLinkError,TResult Function()?  sendingPhoneLinkOtp,TResult Function( String phone)?  phoneLinkOtpSent,TResult Function()?  verifyingPhoneLink,TResult Function( LinkedAuthMethods methods)?  phoneLinkLinked,TResult Function( PhoneMergeConfirmationDetails details)?  phoneMergeConfirmationRequired,TResult Function( LinkedAuthMethods methods)?  phoneMergeCompleted,TResult Function()?  phoneMergeCompletedUnverified,TResult Function()?  phoneLinkOutcomeUnknown,TResult Function()?  phoneLinkCancelled,TResult Function( String message)?  phoneLinkError,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AccountEditLoading() when loading != null:
 return loading();case _AccountEditLoadError() when loadError != null:
@@ -506,8 +840,20 @@ return locationFound(_that.latitude,_that.longitude);case _AccountEditLocationEr
 return locationError(_that.message);case _AccountEditLinkingGoogle() when linkingGoogle != null:
 return linkingGoogle();case _AccountEditGoogleLinked() when googleLinked != null:
 return googleLinked(_that.methods);case _AccountEditGoogleLinkCancelled() when googleLinkCancelled != null:
-return googleLinkCancelled();case _AccountEditGoogleLinkError() when googleLinkError != null:
-return googleLinkError(_that.message);case _:
+return googleLinkCancelled();case _AccountEditGoogleMergeConfirmationRequired() when googleMergeConfirmationRequired != null:
+return googleMergeConfirmationRequired(_that.details);case _AccountEditGoogleMergeCompleted() when googleMergeCompleted != null:
+return googleMergeCompleted();case _AccountEditGoogleLinkError() when googleLinkError != null:
+return googleLinkError(_that.message);case _AccountEditSendingPhoneLinkOtp() when sendingPhoneLinkOtp != null:
+return sendingPhoneLinkOtp();case _AccountEditPhoneLinkOtpSent() when phoneLinkOtpSent != null:
+return phoneLinkOtpSent(_that.phone);case _AccountEditVerifyingPhoneLink() when verifyingPhoneLink != null:
+return verifyingPhoneLink();case _AccountEditPhoneLinkLinked() when phoneLinkLinked != null:
+return phoneLinkLinked(_that.methods);case _AccountEditPhoneMergeConfirmationRequired() when phoneMergeConfirmationRequired != null:
+return phoneMergeConfirmationRequired(_that.details);case _AccountEditPhoneMergeCompleted() when phoneMergeCompleted != null:
+return phoneMergeCompleted(_that.methods);case _AccountEditPhoneMergeCompletedUnverified() when phoneMergeCompletedUnverified != null:
+return phoneMergeCompletedUnverified();case _AccountEditPhoneLinkOutcomeUnknown() when phoneLinkOutcomeUnknown != null:
+return phoneLinkOutcomeUnknown();case _AccountEditPhoneLinkCancelled() when phoneLinkCancelled != null:
+return phoneLinkCancelled();case _AccountEditPhoneLinkError() when phoneLinkError != null:
+return phoneLinkError(_that.message);case _:
   return orElse();
 
 }
@@ -525,7 +871,7 @@ return googleLinkError(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( String message)  loadError,required TResult Function( MeerUserProfile profile,  LinkedAuthMethods authMethods)  ready,required TResult Function()  saving,required TResult Function( MeerUserProfile profile)  saved,required TResult Function( String message)  saveError,required TResult Function()  locating,required TResult Function( double latitude,  double longitude)  locationFound,required TResult Function( String message)  locationError,required TResult Function()  linkingGoogle,required TResult Function( LinkedAuthMethods methods)  googleLinked,required TResult Function()  googleLinkCancelled,required TResult Function( String message)  googleLinkError,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( String message)  loadError,required TResult Function( MeerUserProfile profile,  LinkedAuthMethods authMethods)  ready,required TResult Function()  saving,required TResult Function( MeerUserProfile profile)  saved,required TResult Function( String message)  saveError,required TResult Function()  locating,required TResult Function( double latitude,  double longitude)  locationFound,required TResult Function( String message)  locationError,required TResult Function()  linkingGoogle,required TResult Function( LinkedAuthMethods methods)  googleLinked,required TResult Function()  googleLinkCancelled,required TResult Function( GoogleMergeConfirmationDetails details)  googleMergeConfirmationRequired,required TResult Function()  googleMergeCompleted,required TResult Function( String message)  googleLinkError,required TResult Function()  sendingPhoneLinkOtp,required TResult Function( String phone)  phoneLinkOtpSent,required TResult Function()  verifyingPhoneLink,required TResult Function( LinkedAuthMethods methods)  phoneLinkLinked,required TResult Function( PhoneMergeConfirmationDetails details)  phoneMergeConfirmationRequired,required TResult Function( LinkedAuthMethods methods)  phoneMergeCompleted,required TResult Function()  phoneMergeCompletedUnverified,required TResult Function()  phoneLinkOutcomeUnknown,required TResult Function()  phoneLinkCancelled,required TResult Function( String message)  phoneLinkError,}) {final _that = this;
 switch (_that) {
 case _AccountEditLoading():
 return loading();case _AccountEditLoadError():
@@ -539,8 +885,20 @@ return locationFound(_that.latitude,_that.longitude);case _AccountEditLocationEr
 return locationError(_that.message);case _AccountEditLinkingGoogle():
 return linkingGoogle();case _AccountEditGoogleLinked():
 return googleLinked(_that.methods);case _AccountEditGoogleLinkCancelled():
-return googleLinkCancelled();case _AccountEditGoogleLinkError():
-return googleLinkError(_that.message);}
+return googleLinkCancelled();case _AccountEditGoogleMergeConfirmationRequired():
+return googleMergeConfirmationRequired(_that.details);case _AccountEditGoogleMergeCompleted():
+return googleMergeCompleted();case _AccountEditGoogleLinkError():
+return googleLinkError(_that.message);case _AccountEditSendingPhoneLinkOtp():
+return sendingPhoneLinkOtp();case _AccountEditPhoneLinkOtpSent():
+return phoneLinkOtpSent(_that.phone);case _AccountEditVerifyingPhoneLink():
+return verifyingPhoneLink();case _AccountEditPhoneLinkLinked():
+return phoneLinkLinked(_that.methods);case _AccountEditPhoneMergeConfirmationRequired():
+return phoneMergeConfirmationRequired(_that.details);case _AccountEditPhoneMergeCompleted():
+return phoneMergeCompleted(_that.methods);case _AccountEditPhoneMergeCompletedUnverified():
+return phoneMergeCompletedUnverified();case _AccountEditPhoneLinkOutcomeUnknown():
+return phoneLinkOutcomeUnknown();case _AccountEditPhoneLinkCancelled():
+return phoneLinkCancelled();case _AccountEditPhoneLinkError():
+return phoneLinkError(_that.message);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -554,7 +912,7 @@ return googleLinkError(_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( String message)?  loadError,TResult? Function( MeerUserProfile profile,  LinkedAuthMethods authMethods)?  ready,TResult? Function()?  saving,TResult? Function( MeerUserProfile profile)?  saved,TResult? Function( String message)?  saveError,TResult? Function()?  locating,TResult? Function( double latitude,  double longitude)?  locationFound,TResult? Function( String message)?  locationError,TResult? Function()?  linkingGoogle,TResult? Function( LinkedAuthMethods methods)?  googleLinked,TResult? Function()?  googleLinkCancelled,TResult? Function( String message)?  googleLinkError,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( String message)?  loadError,TResult? Function( MeerUserProfile profile,  LinkedAuthMethods authMethods)?  ready,TResult? Function()?  saving,TResult? Function( MeerUserProfile profile)?  saved,TResult? Function( String message)?  saveError,TResult? Function()?  locating,TResult? Function( double latitude,  double longitude)?  locationFound,TResult? Function( String message)?  locationError,TResult? Function()?  linkingGoogle,TResult? Function( LinkedAuthMethods methods)?  googleLinked,TResult? Function()?  googleLinkCancelled,TResult? Function( GoogleMergeConfirmationDetails details)?  googleMergeConfirmationRequired,TResult? Function()?  googleMergeCompleted,TResult? Function( String message)?  googleLinkError,TResult? Function()?  sendingPhoneLinkOtp,TResult? Function( String phone)?  phoneLinkOtpSent,TResult? Function()?  verifyingPhoneLink,TResult? Function( LinkedAuthMethods methods)?  phoneLinkLinked,TResult? Function( PhoneMergeConfirmationDetails details)?  phoneMergeConfirmationRequired,TResult? Function( LinkedAuthMethods methods)?  phoneMergeCompleted,TResult? Function()?  phoneMergeCompletedUnverified,TResult? Function()?  phoneLinkOutcomeUnknown,TResult? Function()?  phoneLinkCancelled,TResult? Function( String message)?  phoneLinkError,}) {final _that = this;
 switch (_that) {
 case _AccountEditLoading() when loading != null:
 return loading();case _AccountEditLoadError() when loadError != null:
@@ -568,8 +926,20 @@ return locationFound(_that.latitude,_that.longitude);case _AccountEditLocationEr
 return locationError(_that.message);case _AccountEditLinkingGoogle() when linkingGoogle != null:
 return linkingGoogle();case _AccountEditGoogleLinked() when googleLinked != null:
 return googleLinked(_that.methods);case _AccountEditGoogleLinkCancelled() when googleLinkCancelled != null:
-return googleLinkCancelled();case _AccountEditGoogleLinkError() when googleLinkError != null:
-return googleLinkError(_that.message);case _:
+return googleLinkCancelled();case _AccountEditGoogleMergeConfirmationRequired() when googleMergeConfirmationRequired != null:
+return googleMergeConfirmationRequired(_that.details);case _AccountEditGoogleMergeCompleted() when googleMergeCompleted != null:
+return googleMergeCompleted();case _AccountEditGoogleLinkError() when googleLinkError != null:
+return googleLinkError(_that.message);case _AccountEditSendingPhoneLinkOtp() when sendingPhoneLinkOtp != null:
+return sendingPhoneLinkOtp();case _AccountEditPhoneLinkOtpSent() when phoneLinkOtpSent != null:
+return phoneLinkOtpSent(_that.phone);case _AccountEditVerifyingPhoneLink() when verifyingPhoneLink != null:
+return verifyingPhoneLink();case _AccountEditPhoneLinkLinked() when phoneLinkLinked != null:
+return phoneLinkLinked(_that.methods);case _AccountEditPhoneMergeConfirmationRequired() when phoneMergeConfirmationRequired != null:
+return phoneMergeConfirmationRequired(_that.details);case _AccountEditPhoneMergeCompleted() when phoneMergeCompleted != null:
+return phoneMergeCompleted(_that.methods);case _AccountEditPhoneMergeCompletedUnverified() when phoneMergeCompletedUnverified != null:
+return phoneMergeCompletedUnverified();case _AccountEditPhoneLinkOutcomeUnknown() when phoneLinkOutcomeUnknown != null:
+return phoneLinkOutcomeUnknown();case _AccountEditPhoneLinkCancelled() when phoneLinkCancelled != null:
+return phoneLinkCancelled();case _AccountEditPhoneLinkError() when phoneLinkError != null:
+return phoneLinkError(_that.message);case _:
   return null;
 
 }
@@ -1206,6 +1576,104 @@ String toString() {
 /// @nodoc
 
 
+class _AccountEditGoogleMergeConfirmationRequired implements AccountEditState {
+  const _AccountEditGoogleMergeConfirmationRequired(this.details);
+
+
+ final  GoogleMergeConfirmationDetails details;
+
+/// Create a copy of AccountEditState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$AccountEditGoogleMergeConfirmationRequiredCopyWith<_AccountEditGoogleMergeConfirmationRequired> get copyWith => __$AccountEditGoogleMergeConfirmationRequiredCopyWithImpl<_AccountEditGoogleMergeConfirmationRequired>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditGoogleMergeConfirmationRequired&&(identical(other.details, details) || other.details == details));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,details);
+
+@override
+String toString() {
+  return 'AccountEditState.googleMergeConfirmationRequired(details: $details)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$AccountEditGoogleMergeConfirmationRequiredCopyWith<$Res> implements $AccountEditStateCopyWith<$Res> {
+  factory _$AccountEditGoogleMergeConfirmationRequiredCopyWith(_AccountEditGoogleMergeConfirmationRequired value, $Res Function(_AccountEditGoogleMergeConfirmationRequired) _then) = __$AccountEditGoogleMergeConfirmationRequiredCopyWithImpl;
+@useResult
+$Res call({
+ GoogleMergeConfirmationDetails details
+});
+
+
+
+
+}
+/// @nodoc
+class __$AccountEditGoogleMergeConfirmationRequiredCopyWithImpl<$Res>
+    implements _$AccountEditGoogleMergeConfirmationRequiredCopyWith<$Res> {
+  __$AccountEditGoogleMergeConfirmationRequiredCopyWithImpl(this._self, this._then);
+
+  final _AccountEditGoogleMergeConfirmationRequired _self;
+  final $Res Function(_AccountEditGoogleMergeConfirmationRequired) _then;
+
+/// Create a copy of AccountEditState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? details = null,}) {
+  return _then(_AccountEditGoogleMergeConfirmationRequired(
+null == details ? _self.details : details // ignore: cast_nullable_to_non_nullable
+as GoogleMergeConfirmationDetails,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class _AccountEditGoogleMergeCompleted implements AccountEditState {
+  const _AccountEditGoogleMergeCompleted();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditGoogleMergeCompleted);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'AccountEditState.googleMergeCompleted()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
 class _AccountEditGoogleLinkError implements AccountEditState {
   const _AccountEditGoogleLinkError(this.message);
 
@@ -1261,6 +1729,496 @@ class __$AccountEditGoogleLinkErrorCopyWithImpl<$Res>
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') $Res call({Object? message = null,}) {
   return _then(_AccountEditGoogleLinkError(
+null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class _AccountEditSendingPhoneLinkOtp implements AccountEditState {
+  const _AccountEditSendingPhoneLinkOtp();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditSendingPhoneLinkOtp);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'AccountEditState.sendingPhoneLinkOtp()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class _AccountEditPhoneLinkOtpSent implements AccountEditState {
+  const _AccountEditPhoneLinkOtpSent(this.phone);
+
+
+ final  String phone;
+
+/// Create a copy of AccountEditState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$AccountEditPhoneLinkOtpSentCopyWith<_AccountEditPhoneLinkOtpSent> get copyWith => __$AccountEditPhoneLinkOtpSentCopyWithImpl<_AccountEditPhoneLinkOtpSent>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditPhoneLinkOtpSent&&(identical(other.phone, phone) || other.phone == phone));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,phone);
+
+@override
+String toString() {
+  return 'AccountEditState.phoneLinkOtpSent(phone: $phone)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$AccountEditPhoneLinkOtpSentCopyWith<$Res> implements $AccountEditStateCopyWith<$Res> {
+  factory _$AccountEditPhoneLinkOtpSentCopyWith(_AccountEditPhoneLinkOtpSent value, $Res Function(_AccountEditPhoneLinkOtpSent) _then) = __$AccountEditPhoneLinkOtpSentCopyWithImpl;
+@useResult
+$Res call({
+ String phone
+});
+
+
+
+
+}
+/// @nodoc
+class __$AccountEditPhoneLinkOtpSentCopyWithImpl<$Res>
+    implements _$AccountEditPhoneLinkOtpSentCopyWith<$Res> {
+  __$AccountEditPhoneLinkOtpSentCopyWithImpl(this._self, this._then);
+
+  final _AccountEditPhoneLinkOtpSent _self;
+  final $Res Function(_AccountEditPhoneLinkOtpSent) _then;
+
+/// Create a copy of AccountEditState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? phone = null,}) {
+  return _then(_AccountEditPhoneLinkOtpSent(
+null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class _AccountEditVerifyingPhoneLink implements AccountEditState {
+  const _AccountEditVerifyingPhoneLink();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditVerifyingPhoneLink);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'AccountEditState.verifyingPhoneLink()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class _AccountEditPhoneLinkLinked implements AccountEditState {
+  const _AccountEditPhoneLinkLinked(this.methods);
+
+
+ final  LinkedAuthMethods methods;
+
+/// Create a copy of AccountEditState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$AccountEditPhoneLinkLinkedCopyWith<_AccountEditPhoneLinkLinked> get copyWith => __$AccountEditPhoneLinkLinkedCopyWithImpl<_AccountEditPhoneLinkLinked>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditPhoneLinkLinked&&(identical(other.methods, methods) || other.methods == methods));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,methods);
+
+@override
+String toString() {
+  return 'AccountEditState.phoneLinkLinked(methods: $methods)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$AccountEditPhoneLinkLinkedCopyWith<$Res> implements $AccountEditStateCopyWith<$Res> {
+  factory _$AccountEditPhoneLinkLinkedCopyWith(_AccountEditPhoneLinkLinked value, $Res Function(_AccountEditPhoneLinkLinked) _then) = __$AccountEditPhoneLinkLinkedCopyWithImpl;
+@useResult
+$Res call({
+ LinkedAuthMethods methods
+});
+
+
+
+
+}
+/// @nodoc
+class __$AccountEditPhoneLinkLinkedCopyWithImpl<$Res>
+    implements _$AccountEditPhoneLinkLinkedCopyWith<$Res> {
+  __$AccountEditPhoneLinkLinkedCopyWithImpl(this._self, this._then);
+
+  final _AccountEditPhoneLinkLinked _self;
+  final $Res Function(_AccountEditPhoneLinkLinked) _then;
+
+/// Create a copy of AccountEditState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? methods = null,}) {
+  return _then(_AccountEditPhoneLinkLinked(
+null == methods ? _self.methods : methods // ignore: cast_nullable_to_non_nullable
+as LinkedAuthMethods,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class _AccountEditPhoneMergeConfirmationRequired implements AccountEditState {
+  const _AccountEditPhoneMergeConfirmationRequired(this.details);
+
+
+ final  PhoneMergeConfirmationDetails details;
+
+/// Create a copy of AccountEditState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$AccountEditPhoneMergeConfirmationRequiredCopyWith<_AccountEditPhoneMergeConfirmationRequired> get copyWith => __$AccountEditPhoneMergeConfirmationRequiredCopyWithImpl<_AccountEditPhoneMergeConfirmationRequired>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditPhoneMergeConfirmationRequired&&(identical(other.details, details) || other.details == details));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,details);
+
+@override
+String toString() {
+  return 'AccountEditState.phoneMergeConfirmationRequired(details: $details)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$AccountEditPhoneMergeConfirmationRequiredCopyWith<$Res> implements $AccountEditStateCopyWith<$Res> {
+  factory _$AccountEditPhoneMergeConfirmationRequiredCopyWith(_AccountEditPhoneMergeConfirmationRequired value, $Res Function(_AccountEditPhoneMergeConfirmationRequired) _then) = __$AccountEditPhoneMergeConfirmationRequiredCopyWithImpl;
+@useResult
+$Res call({
+ PhoneMergeConfirmationDetails details
+});
+
+
+
+
+}
+/// @nodoc
+class __$AccountEditPhoneMergeConfirmationRequiredCopyWithImpl<$Res>
+    implements _$AccountEditPhoneMergeConfirmationRequiredCopyWith<$Res> {
+  __$AccountEditPhoneMergeConfirmationRequiredCopyWithImpl(this._self, this._then);
+
+  final _AccountEditPhoneMergeConfirmationRequired _self;
+  final $Res Function(_AccountEditPhoneMergeConfirmationRequired) _then;
+
+/// Create a copy of AccountEditState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? details = null,}) {
+  return _then(_AccountEditPhoneMergeConfirmationRequired(
+null == details ? _self.details : details // ignore: cast_nullable_to_non_nullable
+as PhoneMergeConfirmationDetails,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class _AccountEditPhoneMergeCompleted implements AccountEditState {
+  const _AccountEditPhoneMergeCompleted(this.methods);
+
+
+ final  LinkedAuthMethods methods;
+
+/// Create a copy of AccountEditState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$AccountEditPhoneMergeCompletedCopyWith<_AccountEditPhoneMergeCompleted> get copyWith => __$AccountEditPhoneMergeCompletedCopyWithImpl<_AccountEditPhoneMergeCompleted>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditPhoneMergeCompleted&&(identical(other.methods, methods) || other.methods == methods));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,methods);
+
+@override
+String toString() {
+  return 'AccountEditState.phoneMergeCompleted(methods: $methods)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$AccountEditPhoneMergeCompletedCopyWith<$Res> implements $AccountEditStateCopyWith<$Res> {
+  factory _$AccountEditPhoneMergeCompletedCopyWith(_AccountEditPhoneMergeCompleted value, $Res Function(_AccountEditPhoneMergeCompleted) _then) = __$AccountEditPhoneMergeCompletedCopyWithImpl;
+@useResult
+$Res call({
+ LinkedAuthMethods methods
+});
+
+
+
+
+}
+/// @nodoc
+class __$AccountEditPhoneMergeCompletedCopyWithImpl<$Res>
+    implements _$AccountEditPhoneMergeCompletedCopyWith<$Res> {
+  __$AccountEditPhoneMergeCompletedCopyWithImpl(this._self, this._then);
+
+  final _AccountEditPhoneMergeCompleted _self;
+  final $Res Function(_AccountEditPhoneMergeCompleted) _then;
+
+/// Create a copy of AccountEditState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? methods = null,}) {
+  return _then(_AccountEditPhoneMergeCompleted(
+null == methods ? _self.methods : methods // ignore: cast_nullable_to_non_nullable
+as LinkedAuthMethods,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class _AccountEditPhoneMergeCompletedUnverified implements AccountEditState {
+  const _AccountEditPhoneMergeCompletedUnverified();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditPhoneMergeCompletedUnverified);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'AccountEditState.phoneMergeCompletedUnverified()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class _AccountEditPhoneLinkOutcomeUnknown implements AccountEditState {
+  const _AccountEditPhoneLinkOutcomeUnknown();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditPhoneLinkOutcomeUnknown);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'AccountEditState.phoneLinkOutcomeUnknown()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class _AccountEditPhoneLinkCancelled implements AccountEditState {
+  const _AccountEditPhoneLinkCancelled();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditPhoneLinkCancelled);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'AccountEditState.phoneLinkCancelled()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class _AccountEditPhoneLinkError implements AccountEditState {
+  const _AccountEditPhoneLinkError(this.message);
+
+
+ final  String message;
+
+/// Create a copy of AccountEditState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$AccountEditPhoneLinkErrorCopyWith<_AccountEditPhoneLinkError> get copyWith => __$AccountEditPhoneLinkErrorCopyWithImpl<_AccountEditPhoneLinkError>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AccountEditPhoneLinkError&&(identical(other.message, message) || other.message == message));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,message);
+
+@override
+String toString() {
+  return 'AccountEditState.phoneLinkError(message: $message)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$AccountEditPhoneLinkErrorCopyWith<$Res> implements $AccountEditStateCopyWith<$Res> {
+  factory _$AccountEditPhoneLinkErrorCopyWith(_AccountEditPhoneLinkError value, $Res Function(_AccountEditPhoneLinkError) _then) = __$AccountEditPhoneLinkErrorCopyWithImpl;
+@useResult
+$Res call({
+ String message
+});
+
+
+
+
+}
+/// @nodoc
+class __$AccountEditPhoneLinkErrorCopyWithImpl<$Res>
+    implements _$AccountEditPhoneLinkErrorCopyWith<$Res> {
+  __$AccountEditPhoneLinkErrorCopyWithImpl(this._self, this._then);
+
+  final _AccountEditPhoneLinkError _self;
+  final $Res Function(_AccountEditPhoneLinkError) _then;
+
+/// Create a copy of AccountEditState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? message = null,}) {
+  return _then(_AccountEditPhoneLinkError(
 null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String,
   ));

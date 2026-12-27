@@ -1,0 +1,8 @@
+enum: PhoneLinkStatus
+serialized: byName
+values:
+  - alreadyLinkedToCurrentAccount
+  - linked
+  - phoneAccountMergeRequired
+  - googleAccountConflict
+  - otherConflict

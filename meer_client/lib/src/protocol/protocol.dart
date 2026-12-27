@@ -35,6 +35,7 @@ import 'model/chat_message.dart' as _im0hjx7i;
 import 'model/chat_stream_event.dart' as _imhydche;
 import 'model/conversation_presentation.dart' as _i33a6to5;
 import 'model/favorite_product.dart' as _i8l2y79r;
+import 'model/google_account_merge_request_info.dart' as _idqy10te;
 import 'model/image_upload_description.dart' as _ir1pddjn;
 import 'model/linked_auth_methods.dart' as _ieguotw7;
 import 'model/meer_city.dart' as _idc5ggrx;
@@ -46,7 +47,10 @@ import 'model/order_item.dart' as _iae72vfi;
 import 'model/order_item_request.dart' as _i52izl0k;
 import 'model/order_presentation.dart' as _ipeun42e;
 import 'model/order_stream_event.dart' as _ikhbvwle;
+import 'model/phone_account_merge_request_info.dart' as _i5qy69x3;
 import 'model/phone_auth_result.dart' as _iu539ble;
+import 'model/phone_link_status.dart' as _ituym4ed;
+import 'model/phone_link_verification_result.dart' as _ispsuxb0;
 import 'model/product.dart' as _igfqb4xa;
 import 'model/product_page.dart' as _i2cwna2j;
 import 'model/product_presentation.dart' as _i1kvhqyp;
@@ -61,6 +65,7 @@ export 'model/chat_message.dart';
 export 'model/chat_stream_event.dart';
 export 'model/conversation_presentation.dart';
 export 'model/favorite_product.dart';
+export 'model/google_account_merge_request_info.dart';
 export 'model/image_upload_description.dart';
 export 'model/linked_auth_methods.dart';
 export 'model/meer_city.dart';
@@ -71,7 +76,10 @@ export 'model/order_item.dart';
 export 'model/order_item_request.dart';
 export 'model/order_presentation.dart';
 export 'model/order_stream_event.dart';
+export 'model/phone_account_merge_request_info.dart';
 export 'model/phone_auth_result.dart';
+export 'model/phone_link_status.dart';
+export 'model/phone_link_verification_result.dart';
 export 'model/product.dart';
 export 'model/product_page.dart';
 export 'model/product_presentation.dart';
@@ -138,6 +146,9 @@ class Protocol extends _isc.SerializationManager {
     if (t == _i8l2y79r.FavoriteProduct) {
       return _i8l2y79r.FavoriteProduct.fromJson(data) as T;
     }
+    if (t == _idqy10te.GoogleAccountMergeRequestInfo) {
+      return _idqy10te.GoogleAccountMergeRequestInfo.fromJson(data) as T;
+    }
     if (t == _ir1pddjn.ImageUploadDescription) {
       return _ir1pddjn.ImageUploadDescription.fromJson(data) as T;
     }
@@ -168,8 +179,17 @@ class Protocol extends _isc.SerializationManager {
     if (t == _ikhbvwle.OrderStreamEvent) {
       return _ikhbvwle.OrderStreamEvent.fromJson(data) as T;
     }
+    if (t == _i5qy69x3.PhoneAccountMergeRequestInfo) {
+      return _i5qy69x3.PhoneAccountMergeRequestInfo.fromJson(data) as T;
+    }
     if (t == _iu539ble.PhoneAuthResult) {
       return _iu539ble.PhoneAuthResult.fromJson(data) as T;
+    }
+    if (t == _ituym4ed.PhoneLinkStatus) {
+      return _ituym4ed.PhoneLinkStatus.fromJson(data) as T;
+    }
+    if (t == _ispsuxb0.PhoneLinkVerificationResult) {
+      return _ispsuxb0.PhoneLinkVerificationResult.fromJson(data) as T;
     }
     if (t == _igfqb4xa.Product) {
       return _igfqb4xa.Product.fromJson(data) as T;
@@ -223,6 +243,12 @@ class Protocol extends _isc.SerializationManager {
       return (data != null ? _i8l2y79r.FavoriteProduct.fromJson(data) : null)
           as T;
     }
+    if (t == _isc.getType<_idqy10te.GoogleAccountMergeRequestInfo?>()) {
+      return (data != null
+              ? _idqy10te.GoogleAccountMergeRequestInfo.fromJson(data)
+              : null)
+          as T;
+    }
     if (t == _isc.getType<_ir1pddjn.ImageUploadDescription?>()) {
       return (data != null
               ? _ir1pddjn.ImageUploadDescription.fromJson(data)
@@ -262,8 +288,24 @@ class Protocol extends _isc.SerializationManager {
       return (data != null ? _ikhbvwle.OrderStreamEvent.fromJson(data) : null)
           as T;
     }
+    if (t == _isc.getType<_i5qy69x3.PhoneAccountMergeRequestInfo?>()) {
+      return (data != null
+              ? _i5qy69x3.PhoneAccountMergeRequestInfo.fromJson(data)
+              : null)
+          as T;
+    }
     if (t == _isc.getType<_iu539ble.PhoneAuthResult?>()) {
       return (data != null ? _iu539ble.PhoneAuthResult.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_ituym4ed.PhoneLinkStatus?>()) {
+      return (data != null ? _ituym4ed.PhoneLinkStatus.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_ispsuxb0.PhoneLinkVerificationResult?>()) {
+      return (data != null
+              ? _ispsuxb0.PhoneLinkVerificationResult.fromJson(data)
+              : null)
           as T;
     }
     if (t == _isc.getType<_igfqb4xa.Product?>()) {
@@ -378,6 +420,8 @@ class Protocol extends _isc.SerializationManager {
       _imhydche.ChatStreamEvent => 'ChatStreamEvent',
       _i33a6to5.ConversationPresentation => 'ConversationPresentation',
       _i8l2y79r.FavoriteProduct => 'FavoriteProduct',
+      _idqy10te.GoogleAccountMergeRequestInfo =>
+        'GoogleAccountMergeRequestInfo',
       _ir1pddjn.ImageUploadDescription => 'ImageUploadDescription',
       _ieguotw7.LinkedAuthMethods => 'LinkedAuthMethods',
       _idc5ggrx.MeerCity => 'MeerCity',
@@ -388,7 +432,10 @@ class Protocol extends _isc.SerializationManager {
       _i52izl0k.OrderItemRequest => 'OrderItemRequest',
       _ipeun42e.OrderPresentation => 'OrderPresentation',
       _ikhbvwle.OrderStreamEvent => 'OrderStreamEvent',
+      _i5qy69x3.PhoneAccountMergeRequestInfo => 'PhoneAccountMergeRequestInfo',
       _iu539ble.PhoneAuthResult => 'PhoneAuthResult',
+      _ituym4ed.PhoneLinkStatus => 'PhoneLinkStatus',
+      _ispsuxb0.PhoneLinkVerificationResult => 'PhoneLinkVerificationResult',
       _igfqb4xa.Product => 'Product',
       _i2cwna2j.ProductPage => 'ProductPage',
       _i1kvhqyp.ProductPresentation => 'ProductPresentation',
@@ -425,6 +472,8 @@ class Protocol extends _isc.SerializationManager {
         return 'ConversationPresentation';
       case _i8l2y79r.FavoriteProduct():
         return 'FavoriteProduct';
+      case _idqy10te.GoogleAccountMergeRequestInfo():
+        return 'GoogleAccountMergeRequestInfo';
       case _ir1pddjn.ImageUploadDescription():
         return 'ImageUploadDescription';
       case _ieguotw7.LinkedAuthMethods():
@@ -445,8 +494,14 @@ class Protocol extends _isc.SerializationManager {
         return 'OrderPresentation';
       case _ikhbvwle.OrderStreamEvent():
         return 'OrderStreamEvent';
+      case _i5qy69x3.PhoneAccountMergeRequestInfo():
+        return 'PhoneAccountMergeRequestInfo';
       case _iu539ble.PhoneAuthResult():
         return 'PhoneAuthResult';
+      case _ituym4ed.PhoneLinkStatus():
+        return 'PhoneLinkStatus';
+      case _ispsuxb0.PhoneLinkVerificationResult():
+        return 'PhoneLinkVerificationResult';
       case _igfqb4xa.Product():
         return 'Product';
       case _i2cwna2j.ProductPage():
@@ -509,6 +564,9 @@ class Protocol extends _isc.SerializationManager {
     if (dataClassName == 'FavoriteProduct') {
       return deserialize<_i8l2y79r.FavoriteProduct>(data['data']);
     }
+    if (dataClassName == 'GoogleAccountMergeRequestInfo') {
+      return deserialize<_idqy10te.GoogleAccountMergeRequestInfo>(data['data']);
+    }
     if (dataClassName == 'ImageUploadDescription') {
       return deserialize<_ir1pddjn.ImageUploadDescription>(data['data']);
     }
@@ -539,8 +597,17 @@ class Protocol extends _isc.SerializationManager {
     if (dataClassName == 'OrderStreamEvent') {
       return deserialize<_ikhbvwle.OrderStreamEvent>(data['data']);
     }
+    if (dataClassName == 'PhoneAccountMergeRequestInfo') {
+      return deserialize<_i5qy69x3.PhoneAccountMergeRequestInfo>(data['data']);
+    }
     if (dataClassName == 'PhoneAuthResult') {
       return deserialize<_iu539ble.PhoneAuthResult>(data['data']);
+    }
+    if (dataClassName == 'PhoneLinkStatus') {
+      return deserialize<_ituym4ed.PhoneLinkStatus>(data['data']);
+    }
+    if (dataClassName == 'PhoneLinkVerificationResult') {
+      return deserialize<_ispsuxb0.PhoneLinkVerificationResult>(data['data']);
     }
     if (dataClassName == 'Product') {
       return deserialize<_igfqb4xa.Product>(data['data']);

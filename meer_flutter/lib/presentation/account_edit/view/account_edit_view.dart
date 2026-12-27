@@ -17,10 +17,19 @@ class AccountEditView extends StatelessWidget {
     required this.isSaving,
     required this.isLocating,
     required this.isLinkingGoogle,
+    required this.showPhoneLinkForm,
+    required this.phoneLinkCodeSent,
+    required this.phoneController,
+    required this.phoneLinkCodeController,
+    required this.isPhoneLinkBusy,
     required this.onSave,
     required this.onUseCurrentLocation,
     required this.onClearLocation,
     required this.onLinkGoogle,
+    required this.onStartPhoneLink,
+    required this.onSendPhoneLinkOtp,
+    required this.onVerifyPhoneLink,
+    required this.onCancelPhoneLinkForm,
   });
 
   final GlobalKey<FormState> formKey;
@@ -38,10 +47,27 @@ class AccountEditView extends StatelessWidget {
   final bool isLocating;
   final bool isLinkingGoogle;
 
+  /// هل نموذج ربط الهاتف ظاهر أسفل صف «رقم الهاتف»؟
+  final bool showPhoneLinkForm;
+
+  /// هل أُرسل OTP وبات حقل إدخال الرمز ظاهرًا؟
+  final bool phoneLinkCodeSent;
+
+  /// حقل رقم الهاتف وحقل رمز التحقق — يملكهما Screen.
+  final TextEditingController phoneController;
+  final TextEditingController phoneLinkCodeController;
+
+  /// أي خطوة في تدفق ربط الهاتف جارية (إرسال OTP أو تحقق أو دمج).
+  final bool isPhoneLinkBusy;
+
   final VoidCallback onSave;
   final VoidCallback onUseCurrentLocation;
   final VoidCallback onClearLocation;
   final VoidCallback onLinkGoogle;
+  final VoidCallback onStartPhoneLink;
+  final VoidCallback onSendPhoneLinkOtp;
+  final VoidCallback onVerifyPhoneLink;
+  final VoidCallback onCancelPhoneLinkForm;
 
   String? _validateName(String? value) {
     if (value == null || value.trim().isEmpty) {
@@ -53,7 +79,7 @@ class AccountEditView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isBusy = isSaving || isLocating || isLinkingGoogle;
+    final isBusy = isSaving || isLocating || isLinkingGoogle || isPhoneLinkBusy;
 
     return Form(
       key: formKey,
@@ -160,15 +186,55 @@ class AccountEditView extends StatelessWidget {
                   icon: Icons.phone_outlined,
                   title: 'رقم الهاتف',
                   subtitle: authMethods.phoneLinked
-                      ? 'مرتبط${profile.phone.isEmpty ? '' : ' • ${profile.phone}'}'
+                      ? 'مرتبط${profile.phone.isEmpty ? '' : ' • ${profile.phone}+'}'
                       : 'غير مرتبط',
                   linked: authMethods.phoneLinked,
                 ),
+
+                if (!authMethods.phoneLinked && authMethods.googleLinked)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 40,
+                      top: 12,
+                    ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: isPhoneLinkBusy && !showPhoneLinkForm
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : FilledButton.tonal(
+                              onPressed: isBusy || showPhoneLinkForm
+                                  ? null
+                                  : onStartPhoneLink,
+                              child: const Text('ربط رقم هاتف'),
+                            ),
+                    ),
+                  ),
+
+                if (showPhoneLinkForm &&
+                    !authMethods.phoneLinked &&
+                    authMethods.googleLinked)
+                  _PhoneLinkForm(
+                    phoneController: phoneController,
+                    codeController: phoneLinkCodeController,
+                    codeSent: phoneLinkCodeSent,
+                    isBusy: isBusy,
+                    isPhoneLinkBusy: isPhoneLinkBusy,
+                    onSendOtp: onSendPhoneLinkOtp,
+                    onVerify: onVerifyPhoneLink,
+                    onCancel: onCancelPhoneLinkForm,
+                  ),
+
                 const Divider(height: 24),
                 _AuthMethodRow(
                   icon: Icons.g_mobiledata,
                   title: 'حساب Google',
-                  subtitle: authMethods.googleLinked ? 'مرتبط' : 'غير مرتبط',
+                  subtitle: authMethods.googleLinked
+                      ? 'مرتبط${profile.email == null ? '' : ' • ${profile.email}'}'
+                      : 'غير مرتبط',
                   linked: authMethods.googleLinked,
                   trailing: _googleAction(context),
                 ),
@@ -337,6 +403,96 @@ class _AuthMethodRow extends StatelessWidget {
         ),
         ?trailing,
       ],
+    );
+  }
+}
+
+/// نموذج ربط رقم الهاتف: إدخال الرقم ثم رمز التحقق بعد إرسال OTP.
+class _PhoneLinkForm extends StatelessWidget {
+  const _PhoneLinkForm({
+    required this.phoneController,
+    required this.codeController,
+    required this.codeSent,
+    required this.isBusy,
+    required this.isPhoneLinkBusy,
+    required this.onSendOtp,
+    required this.onVerify,
+    required this.onCancel,
+  });
+
+  final TextEditingController phoneController;
+  final TextEditingController codeController;
+  final bool codeSent;
+  final bool isBusy;
+  final bool isPhoneLinkBusy;
+  final VoidCallback onSendOtp;
+  final VoidCallback onVerify;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 40, top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextFormField(
+            controller: phoneController,
+            enabled: !isBusy && !codeSent,
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(
+              labelText: 'رقم الهاتف',
+              hintText: '05xxxxxxxx',
+              helperText: 'رقم سعودي يبدأ بـ 05',
+              prefixIcon: Icon(Icons.phone_outlined),
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          if (codeSent) ...[
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: codeController,
+              enabled: !isBusy,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(
+                labelText: 'رمز التحقق',
+                hintText: 'رمز OTP المرسل إلى جوالك',
+                prefixIcon: Icon(Icons.sms_outlined),
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              FilledButton.tonal(
+                onPressed: isBusy
+                    ? null
+                    : codeSent
+                    ? onVerify
+                    : onSendOtp,
+                child: isPhoneLinkBusy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(codeSent ? 'تأكيد الربط' : 'إرسال رمز التحقق'),
+              ),
+              TextButton(
+                onPressed: isBusy ? null : onCancel,
+                child: const Text('إلغاء'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

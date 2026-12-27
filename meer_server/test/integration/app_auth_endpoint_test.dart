@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:meer_server/src/auth/auth_errors.dart';
+import 'package:meer_server/src/auth/meer_account_merge_config.dart';
 import 'package:meer_server/src/auth/phone_otp_idp_config.dart';
 import 'package:meer_server/src/endpoints/app_auth_endpoint.dart';
 import 'package:meer_server/src/generated/protocol.dart';
@@ -81,7 +82,6 @@ void main() {
           ],
           identityProviderBuilders: [
             PhoneOtpIdpConfig(),
-            // بيانات اعتماد وهمية: getLinkedAuthMethods لا يتصل بخوادم Google.
             GoogleIdpConfig(
               clientSecret: GoogleClientSecret.fromJsonString(
                 '{"web":{"client_id":"test-client-id",'
@@ -90,6 +90,7 @@ void main() {
               ),
             ),
           ],
+          accountMergeConfig: createMeerAccountMergeConfig(),
         );
       });
 
@@ -1284,13 +1285,28 @@ void main() {
     (sessionBuilder, _) {
       late _FakeGoogleIdTokenVerifier verifier;
       late AppAuthEndpoint endpoint;
+      late List<UuidValue> revokedAuthUserIds;
+      late bool secondaryDeletedWhenRevoked;
 
       setUp(() {
         verifier = _FakeGoogleIdTokenVerifier();
+        revokedAuthUserIds = [];
+        secondaryDeletedWhenRevoked = false;
+
         endpoint = AppAuthEndpoint(
           smsService: _FakeSmsService(),
           rateLimitService: _FakeRateLimitService(),
           googleIdTokenVerifier: verifier.verify,
+          authenticationRevoker: (session, authUserId) async {
+            revokedAuthUserIds.add(authUserId);
+
+            final removedUser = await AuthUser.db.findById(
+              session,
+              authUserId,
+            );
+
+            secondaryDeletedWhenRevoked = removedUser == null;
+          },
         );
       });
 
@@ -1300,18 +1316,32 @@ void main() {
       }) async {
         final session = sessionBuilder.build();
         final authUser = await const AuthUsers().create(session);
+        final now = DateTime.now().toUtc();
+        final normalizedPhone = phone.trim();
 
         final profile = await MeerUserProfile.db.insertRow(
           session,
           MeerUserProfile(
             authUserId: authUser.id,
             fullName: 'Google Link User',
-            phone: phone,
+            phone: normalizedPhone,
             role: 'customer',
             isSeller: false,
-            createdAt: DateTime.now().toUtc(),
+            createdAt: now,
           ),
         );
+
+        // إنشاء هوية الهاتف الفعلية إذا كان الحساب يملك رقمًا موثقًا.
+        if (normalizedPhone.isNotEmpty) {
+          await PhoneAuthAccount.db.insertRow(
+            session,
+            PhoneAuthAccount(
+              authUserId: authUser.id,
+              phone: normalizedPhone,
+              createdAt: now,
+            ),
+          );
+        }
 
         final authenticated = sessionBuilder
             .copyWith(
@@ -1324,6 +1354,25 @@ void main() {
 
         return (authenticated, profile);
       }
+
+      setUpAll(() {
+        AuthServices.set(
+          tokenManagerBuilders: [
+            JwtConfigFromPasswords(),
+          ],
+          identityProviderBuilders: [
+            PhoneOtpIdpConfig(),
+            GoogleIdpConfig(
+              clientSecret: GoogleClientSecret.fromJsonString(
+                '{"web":{"client_id":"test-client-id",'
+                '"client_secret":"test-client-secret",'
+                '"redirect_uris":[]}}',
+              ),
+            ),
+          ],
+          accountMergeConfig: createMeerAccountMergeConfig(),
+        );
+      });
 
       group('linkGoogleAccount', () {
         test(
@@ -1591,7 +1640,1208 @@ void main() {
           },
         );
       });
+
+      group('confirmGoogleAccountMerge', () {
+        test(
+          'when the user confirms merging then the phone identity and '
+          'application data move to Google account and secondary '
+          'authentication is revoked after commit',
+          () async {
+            const phone = '966500000850';
+            const googleIdentifier = 'google-sub-merge-confirm';
+
+            verifier.resolver = (_) => googleDetails(
+              userIdentifier: googleIdentifier,
+              email: 'primary@example.com',
+            );
+
+            final setupSession = sessionBuilder.build();
+            final now = DateTime.now().toUtc();
+
+            // الحساب الأساسي: Google-only.
+            final primaryUser = await const AuthUsers().create(setupSession);
+
+            final primaryProfile = await MeerUserProfile.db.insertRow(
+              setupSession,
+              MeerUserProfile(
+                authUserId: primaryUser.id,
+                fullName: 'Google Primary',
+                phone: '',
+                role: 'customer',
+                isSeller: false,
+                createdAt: now,
+              ),
+            );
+
+            await GoogleAccount.db.insertRow(
+              setupSession,
+              GoogleAccount(
+                authUserId: primaryUser.id,
+                email: 'primary@example.com',
+                userIdentifier: googleIdentifier,
+              ),
+            );
+
+            // الحساب الثانوي: Phone-only.
+            // الدالة تنشئ PhoneAuthAccount أيضًا.
+            final (secondarySession, secondaryProfile) =
+                await createPhoneVerifiedUser(phone: phone);
+
+            final secondaryUserId = secondarySession.authenticated!.authUserId;
+
+            // إنشاء طلب الموافقة أولًا.
+            final mergeRequest = await endpoint.requestGoogleAccountMerge(
+              secondarySession,
+              'google-merge-confirm-token',
+            );
+
+            expect(mergeRequest.primaryDisplayName, 'Google Primary');
+            expect(mergeRequest.primaryIsSeller, isFalse);
+            expect(
+              mergeRequest.expiresAt.isAfter(DateTime.now().toUtc()),
+              isTrue,
+            );
+
+            // تأكيد الدمج باستخدام رمز الطلب الذي أعاده الخادم.
+            await endpoint.confirmGoogleAccountMerge(
+              secondarySession,
+              'google-merge-confirm-token',
+              mergeRequest.requestToken,
+            );
+
+            // محاولة إعادة استخدام نفس رمز الموافقة بعد نجاح الدمج.
+            await expectLater(
+              endpoint.confirmGoogleAccountMerge(
+                secondarySession,
+                'google-merge-confirm-token',
+                mergeRequest.requestToken,
+              ),
+              throwsMeerException('GOOGLE_ACCOUNT_MERGE_UNAVAILABLE'),
+            );
+
+            final verificationSession = sessionBuilder.build();
+
+            // تأكد من حذف الحساب الثانوي.
+            expect(
+              await AuthUser.db.findById(
+                verificationSession,
+                secondaryUserId,
+              ),
+              isNull,
+            );
+
+            // تأكد من حذف ملفه عبر Cascade.
+            expect(
+              await MeerUserProfile.db.findById(
+                verificationSession,
+                secondaryProfile.id!,
+              ),
+              isNull,
+            );
+
+            // ملف الحساب الأساسي محفوظ.
+            final storedPrimaryProfile = await MeerUserProfile.db.findById(
+              verificationSession,
+              primaryProfile.id!,
+            );
+
+            expect(storedPrimaryProfile, isNotNull);
+            expect(storedPrimaryProfile!.authUserId, primaryUser.id);
+            expect(storedPrimaryProfile.fullName, 'Google Primary');
+            expect(storedPrimaryProfile.phone, phone);
+
+            // هوية Google لا تزال مرتبطة بالحساب الأساسي.
+            final googleAccount = await GoogleAccount.db.findFirstRow(
+              verificationSession,
+              where: (t) => t.userIdentifier.equals(googleIdentifier),
+            );
+
+            expect(googleAccount, isNotNull);
+            expect(googleAccount!.authUserId, primaryUser.id);
+
+            // هوية الهاتف انتقلت إلى الحساب الأساسي.
+            final phoneAccount = await PhoneAuthAccount.db.findFirstRow(
+              verificationSession,
+              where: (t) => t.phone.equals(phone),
+            );
+
+            expect(phoneAccount, isNotNull);
+            expect(phoneAccount!.authUserId, primaryUser.id);
+
+            // طلب الموافقة استُهلك وحُذف بعد نجاح الدمج.
+            expect(
+              await GoogleAccountMergeRequest.db.count(
+                verificationSession,
+                where: (t) => t.userToRemoveId.equals(secondaryUserId),
+              ),
+              0,
+            );
+
+            // إبطال المصادقة حدث مرة واحدة وبعد حذف الحساب الثانوي.
+            expect(revokedAuthUserIds, [secondaryUserId]);
+            expect(secondaryDeletedWhenRevoked, isTrue);
+
+            // تم التحقق من Google ثلاث مرات.
+            expect(verifier.calls, 3);
+            expect(verifier.lastToken, 'google-merge-confirm-token');
+          },
+        );
+
+        test(
+          'when primary and secondary profiles have different phone numbers '
+          'then creating the merge request is rejected without side effects',
+          () async {
+            const primaryPhone = '966500000851';
+            const secondaryPhone = '966500000852';
+            const googleIdentifier = 'google-sub-merge-phone-conflict';
+
+            verifier.resolver = (_) => googleDetails(
+              userIdentifier: googleIdentifier,
+            );
+
+            final setupSession = sessionBuilder.build();
+            final now = DateTime.now().toUtc();
+
+            // الحساب الأساسي: Google مع رقم قديم في الملف الشخصي
+            // دون PhoneAuthAccount row.
+            final primaryUser = await const AuthUsers().create(setupSession);
+
+            final primaryProfile = await MeerUserProfile.db.insertRow(
+              setupSession,
+              MeerUserProfile(
+                authUserId: primaryUser.id,
+                fullName: 'Google Primary',
+                phone: primaryPhone,
+                role: 'customer',
+                isSeller: false,
+                createdAt: now,
+              ),
+            );
+
+            await GoogleAccount.db.insertRow(
+              setupSession,
+              GoogleAccount(
+                authUserId: primaryUser.id,
+                email: 'primary@example.com',
+                userIdentifier: googleIdentifier,
+              ),
+            );
+
+            // الحساب الثانوي: هاتف موثق.
+            final (secondarySession, secondaryProfile) =
+                await createPhoneVerifiedUser(phone: secondaryPhone);
+
+            final secondaryUserId = secondarySession.authenticated!.authUserId;
+
+            // يجب رفض إنشاء الطلب بسبب اختلاف الرقمين.
+            await expectLater(
+              endpoint.requestGoogleAccountMerge(
+                secondarySession,
+                'google-merge-phone-conflict-token',
+              ),
+              throwsMeerException('ACCOUNT_MERGE_PHONE_CONFLICT'),
+            );
+
+            final verificationSession = sessionBuilder.build();
+
+            // الحسابان ما زالا موجودين.
+            expect(
+              await AuthUser.db.findById(
+                verificationSession,
+                primaryUser.id,
+              ),
+              isNotNull,
+            );
+
+            expect(
+              await AuthUser.db.findById(
+                verificationSession,
+                secondaryUserId,
+              ),
+              isNotNull,
+            );
+
+            // الملفان لم يتغيرا.
+            final storedPrimaryProfile = await MeerUserProfile.db.findById(
+              verificationSession,
+              primaryProfile.id!,
+            );
+
+            final storedSecondaryProfile = await MeerUserProfile.db.findById(
+              verificationSession,
+              secondaryProfile.id!,
+            );
+
+            expect(storedPrimaryProfile, isNotNull);
+            expect(storedPrimaryProfile!.phone, primaryPhone);
+
+            expect(storedSecondaryProfile, isNotNull);
+            expect(storedSecondaryProfile!.phone, secondaryPhone);
+
+            // هوية الهاتف بقيت في الحساب الثانوي.
+            final phoneAccount = await PhoneAuthAccount.db.findFirstRow(
+              verificationSession,
+              where: (t) => t.phone.equals(secondaryPhone),
+            );
+
+            expect(phoneAccount, isNotNull);
+            expect(phoneAccount!.authUserId, secondaryUserId);
+
+            // هوية Google بقيت في الحساب الأساسي.
+            final googleAccount = await GoogleAccount.db.findFirstRow(
+              verificationSession,
+              where: (t) => t.userIdentifier.equals(googleIdentifier),
+            );
+
+            expect(googleAccount, isNotNull);
+            expect(googleAccount!.authUserId, primaryUser.id);
+
+            // لم يحدث إبطال للمصادقة.
+            expect(revokedAuthUserIds, isEmpty);
+          },
+        );
+
+        test(
+          'when both accounts own stores then creating the merge request '
+          'is rejected without side effects',
+          () async {
+            const phone = '966500000853';
+            const googleIdentifier = 'google-sub-merge-seller-conflict';
+
+            verifier.resolver = (_) => googleDetails(
+              userIdentifier: googleIdentifier,
+            );
+
+            final setupSession = sessionBuilder.build();
+            final now = DateTime.now().toUtc();
+
+            // الحساب الأساسي: Google وبائع.
+            final primaryUser = await const AuthUsers().create(setupSession);
+
+            final primaryProfile = await MeerUserProfile.db.insertRow(
+              setupSession,
+              MeerUserProfile(
+                authUserId: primaryUser.id,
+                fullName: 'Google Primary Seller',
+                phone: '',
+                role: 'seller',
+                isSeller: true,
+                storeName: 'Primary Store',
+                createdAt: now,
+              ),
+            );
+
+            await GoogleAccount.db.insertRow(
+              setupSession,
+              GoogleAccount(
+                authUserId: primaryUser.id,
+                email: 'primary@example.com',
+                userIdentifier: googleIdentifier,
+              ),
+            );
+
+            // الحساب الثانوي: هاتف وبائع.
+            final (secondarySession, secondaryProfile) =
+                await createPhoneVerifiedUser(phone: phone);
+
+            final secondaryUserId = secondarySession.authenticated!.authUserId;
+
+            secondaryProfile
+              ..isSeller = true
+              ..role = 'seller'
+              ..storeName = 'Secondary Store';
+
+            await MeerUserProfile.db.updateRow(
+              setupSession,
+              secondaryProfile,
+            );
+
+            // يجب رفض إنشاء الطلب عند وجود متجرين.
+            await expectLater(
+              endpoint.requestGoogleAccountMerge(
+                secondarySession,
+                'google-merge-seller-conflict-token',
+              ),
+              throwsMeerException('ACCOUNT_MERGE_SELLER_CONFLICT'),
+            );
+
+            final verificationSession = sessionBuilder.build();
+
+            // الحسابان ما زالا موجودين.
+            expect(
+              await AuthUser.db.findById(
+                verificationSession,
+                primaryUser.id,
+              ),
+              isNotNull,
+            );
+
+            expect(
+              await AuthUser.db.findById(
+                verificationSession,
+                secondaryUserId,
+              ),
+              isNotNull,
+            );
+
+            // المتجران لم يتغيرا.
+            final storedPrimary = await MeerUserProfile.db.findById(
+              verificationSession,
+              primaryProfile.id!,
+            );
+
+            final storedSecondary = await MeerUserProfile.db.findById(
+              verificationSession,
+              secondaryProfile.id!,
+            );
+
+            expect(storedPrimary, isNotNull);
+            expect(storedPrimary!.storeName, 'Primary Store');
+            expect(storedPrimary.isSeller, isTrue);
+
+            expect(storedSecondary, isNotNull);
+            expect(storedSecondary!.storeName, 'Secondary Store');
+            expect(storedSecondary.isSeller, isTrue);
+
+            // هوية الهاتف بقيت في الحساب الثانوي.
+            final phoneAccount = await PhoneAuthAccount.db.findFirstRow(
+              verificationSession,
+              where: (t) => t.phone.equals(phone),
+            );
+
+            expect(phoneAccount, isNotNull);
+            expect(phoneAccount!.authUserId, secondaryUserId);
+
+            // لم يحدث إبطال للمصادقة.
+            expect(revokedAuthUserIds, isEmpty);
+          },
+        );
+
+        test(
+          'when the caller is not authenticated then merge is rejected '
+          'without verifying the token',
+          () async {
+            await expectLater(
+              endpoint.confirmGoogleAccountMerge(
+                sessionBuilder.build(),
+                'google-merge-token',
+                'merge-request-token',
+              ),
+              throwsMeerException('AUTHENTICATION_REQUIRED'),
+            );
+
+            expect(verifier.calls, 0);
+            expect(revokedAuthUserIds, isEmpty);
+          },
+        );
+
+        test(
+          'when the Google ID token is invalid then merge is rejected '
+          'without side effects',
+          () async {
+            verifier.error = GoogleIdTokenVerificationException();
+
+            final (secondarySession, secondaryProfile) =
+                await createPhoneVerifiedUser();
+
+            final secondaryUserId = secondarySession.authenticated!.authUserId;
+
+            await expectLater(
+              endpoint.confirmGoogleAccountMerge(
+                secondarySession,
+                'invalid-google-token',
+                'merge-request-token',
+              ),
+              throwsMeerException('INVALID_GOOGLE_TOKEN'),
+            );
+
+            final verificationSession = sessionBuilder.build();
+
+            // الحساب الثانوي لا يزال موجودًا.
+            expect(
+              await AuthUser.db.findById(
+                verificationSession,
+                secondaryUserId,
+              ),
+              isNotNull,
+            );
+
+            // الملف الشخصي لم يُحذف.
+            expect(
+              await MeerUserProfile.db.findById(
+                verificationSession,
+                secondaryProfile.id!,
+              ),
+              isNotNull,
+            );
+
+            // هوية الهاتف لم تتغير.
+            final phoneAccount = await PhoneAuthAccount.db.findFirstRow(
+              verificationSession,
+              where: (t) => t.authUserId.equals(secondaryUserId),
+            );
+
+            expect(phoneAccount, isNotNull);
+            expect(phoneAccount!.authUserId, secondaryUserId);
+
+            expect(revokedAuthUserIds, isEmpty);
+          },
+        );
+
+        test(
+          'when the primary account already has a phone identity '
+          'then creating the merge request is rejected without side effects',
+          () async {
+            const primaryPhone = '966500000860';
+            const secondaryPhone = '966500000861';
+            const googleIdentifier = 'google-sub-primary-has-phone';
+
+            verifier.resolver = (_) => googleDetails(
+              userIdentifier: googleIdentifier,
+            );
+
+            final setupSession = sessionBuilder.build();
+            final now = DateTime.now().toUtc();
+
+            final primaryUser = await const AuthUsers().create(setupSession);
+
+            await MeerUserProfile.db.insertRow(
+              setupSession,
+              MeerUserProfile(
+                authUserId: primaryUser.id,
+                fullName: 'Google Primary',
+                phone: primaryPhone,
+                role: 'customer',
+                isSeller: false,
+                createdAt: now,
+              ),
+            );
+
+            await GoogleAccount.db.insertRow(
+              setupSession,
+              GoogleAccount(
+                authUserId: primaryUser.id,
+                email: 'primary@example.com',
+                userIdentifier: googleIdentifier,
+              ),
+            );
+
+            await PhoneAuthAccount.db.insertRow(
+              setupSession,
+              PhoneAuthAccount(
+                authUserId: primaryUser.id,
+                phone: primaryPhone,
+                createdAt: now,
+              ),
+            );
+
+            final (secondarySession, secondaryProfile) =
+                await createPhoneVerifiedUser(phone: secondaryPhone);
+
+            final secondaryUserId = secondarySession.authenticated!.authUserId;
+
+            await expectLater(
+              endpoint.requestGoogleAccountMerge(
+                secondarySession,
+                'google-primary-has-phone-token',
+              ),
+              throwsMeerException('ACCOUNT_ALREADY_HAS_PHONE'),
+            );
+
+            final verificationSession = sessionBuilder.build();
+
+            expect(
+              await AuthUser.db.findById(
+                verificationSession,
+                primaryUser.id,
+              ),
+              isNotNull,
+            );
+
+            expect(
+              await AuthUser.db.findById(
+                verificationSession,
+                secondaryUserId,
+              ),
+              isNotNull,
+            );
+
+            final primaryPhoneAccount = await PhoneAuthAccount.db.findFirstRow(
+              verificationSession,
+              where: (t) => t.phone.equals(primaryPhone),
+            );
+
+            final secondaryPhoneAccount = await PhoneAuthAccount.db
+                .findFirstRow(
+                  verificationSession,
+                  where: (t) => t.phone.equals(secondaryPhone),
+                );
+
+            expect(primaryPhoneAccount, isNotNull);
+            expect(primaryPhoneAccount!.authUserId, primaryUser.id);
+
+            expect(secondaryPhoneAccount, isNotNull);
+            expect(secondaryPhoneAccount!.authUserId, secondaryUserId);
+
+            expect(
+              await MeerUserProfile.db.findById(
+                verificationSession,
+                secondaryProfile.id!,
+              ),
+              isNotNull,
+            );
+
+            expect(revokedAuthUserIds, isEmpty);
+          },
+        );
+
+        test(
+          'when the secondary account already has another Google identity '
+          'then creating the merge request is rejected without side effects',
+          () async {
+            const phone = '966500000862';
+            const primaryGoogleIdentifier =
+                'google-sub-primary-secondary-google';
+            const secondaryGoogleIdentifier = 'google-sub-secondary-existing';
+
+            verifier.resolver = (_) => googleDetails(
+              userIdentifier: primaryGoogleIdentifier,
+            );
+
+            final setupSession = sessionBuilder.build();
+            final now = DateTime.now().toUtc();
+
+            final primaryUser = await const AuthUsers().create(setupSession);
+
+            await MeerUserProfile.db.insertRow(
+              setupSession,
+              MeerUserProfile(
+                authUserId: primaryUser.id,
+                fullName: 'Google Primary',
+                phone: '',
+                role: 'customer',
+                isSeller: false,
+                createdAt: now,
+              ),
+            );
+
+            await GoogleAccount.db.insertRow(
+              setupSession,
+              GoogleAccount(
+                authUserId: primaryUser.id,
+                email: 'primary@example.com',
+                userIdentifier: primaryGoogleIdentifier,
+              ),
+            );
+
+            final (secondarySession, secondaryProfile) =
+                await createPhoneVerifiedUser(phone: phone);
+
+            final secondaryUserId = secondarySession.authenticated!.authUserId;
+
+            // إضافة هوية Google مختلفة للحساب الثانوي.
+            await GoogleAccount.db.insertRow(
+              setupSession,
+              GoogleAccount(
+                authUserId: secondaryUserId,
+                email: 'secondary@example.com',
+                userIdentifier: secondaryGoogleIdentifier,
+              ),
+            );
+
+            await expectLater(
+              endpoint.requestGoogleAccountMerge(
+                secondarySession,
+                'google-secondary-existing-token',
+              ),
+              throwsMeerException('ACCOUNT_ALREADY_HAS_GOOGLE'),
+            );
+
+            final verificationSession = sessionBuilder.build();
+
+            expect(
+              await AuthUser.db.findById(
+                verificationSession,
+                primaryUser.id,
+              ),
+              isNotNull,
+            );
+
+            expect(
+              await AuthUser.db.findById(
+                verificationSession,
+                secondaryUserId,
+              ),
+              isNotNull,
+            );
+
+            final primaryGoogle = await GoogleAccount.db.findFirstRow(
+              verificationSession,
+              where: (t) => t.userIdentifier.equals(primaryGoogleIdentifier),
+            );
+
+            final secondaryGoogle = await GoogleAccount.db.findFirstRow(
+              verificationSession,
+              where: (t) => t.userIdentifier.equals(secondaryGoogleIdentifier),
+            );
+
+            expect(primaryGoogle, isNotNull);
+            expect(primaryGoogle!.authUserId, primaryUser.id);
+
+            expect(secondaryGoogle, isNotNull);
+            expect(secondaryGoogle!.authUserId, secondaryUserId);
+
+            final phoneAccount = await PhoneAuthAccount.db.findFirstRow(
+              verificationSession,
+              where: (t) => t.phone.equals(phone),
+            );
+
+            expect(phoneAccount, isNotNull);
+            expect(phoneAccount!.authUserId, secondaryUserId);
+
+            expect(
+              await MeerUserProfile.db.findById(
+                verificationSession,
+                secondaryProfile.id!,
+              ),
+              isNotNull,
+            );
+
+            expect(revokedAuthUserIds, isEmpty);
+          },
+        );
+
+        test(
+          'when the confirmation uses a different Google identity '
+          'then the merge request is rejected without side effects',
+          () async {
+            const phone = '966500000854';
+            const primaryGoogleIdentifier = 'google-sub-request-primary';
+            const otherGoogleIdentifier = 'google-sub-request-other';
+
+            verifier.resolver = (token) => googleDetails(
+              userIdentifier: token == 'primary-token'
+                  ? primaryGoogleIdentifier
+                  : otherGoogleIdentifier,
+            );
+
+            final setupSession = sessionBuilder.build();
+            final now = DateTime.now().toUtc();
+
+            // الحساب الأساسي المرتبط بهوية Google الأولى.
+            final primaryUser = await const AuthUsers().create(setupSession);
+
+            await MeerUserProfile.db.insertRow(
+              setupSession,
+              MeerUserProfile(
+                authUserId: primaryUser.id,
+                fullName: 'Primary Google User',
+                phone: '',
+                role: 'customer',
+                isSeller: false,
+                createdAt: now,
+              ),
+            );
+
+            await GoogleAccount.db.insertRow(
+              setupSession,
+              GoogleAccount(
+                authUserId: primaryUser.id,
+                email: 'primary@example.com',
+                userIdentifier: primaryGoogleIdentifier,
+              ),
+            );
+
+            // حساب آخر يملك هوية Google الثانية.
+            final otherUser = await const AuthUsers().create(setupSession);
+
+            await MeerUserProfile.db.insertRow(
+              setupSession,
+              MeerUserProfile(
+                authUserId: otherUser.id,
+                fullName: 'Other Google User',
+                phone: '',
+                role: 'customer',
+                isSeller: false,
+                createdAt: now,
+              ),
+            );
+
+            await GoogleAccount.db.insertRow(
+              setupSession,
+              GoogleAccount(
+                authUserId: otherUser.id,
+                email: 'other@example.com',
+                userIdentifier: otherGoogleIdentifier,
+              ),
+            );
+
+            // الحساب الثانوي المرتبط بالهاتف.
+            final (secondarySession, secondaryProfile) =
+                await createPhoneVerifiedUser(phone: phone);
+
+            final secondaryUserId = secondarySession.authenticated!.authUserId;
+
+            // إنشاء الطلب باستخدام هوية Google الأولى.
+            final mergeRequest = await endpoint.requestGoogleAccountMerge(
+              secondarySession,
+              'primary-token',
+            );
+
+            // محاولة تأكيد الطلب باستخدام هوية Google مختلفة.
+            await expectLater(
+              endpoint.confirmGoogleAccountMerge(
+                secondarySession,
+                'other-token',
+                mergeRequest.requestToken,
+              ),
+              throwsMeerException('GOOGLE_ACCOUNT_MERGE_UNAVAILABLE'),
+            );
+
+            final verificationSession = sessionBuilder.build();
+
+            // الحسابات الثلاثة ما زالت موجودة.
+            expect(
+              await AuthUser.db.findById(verificationSession, primaryUser.id),
+              isNotNull,
+            );
+
+            expect(
+              await AuthUser.db.findById(verificationSession, otherUser.id),
+              isNotNull,
+            );
+
+            expect(
+              await AuthUser.db.findById(verificationSession, secondaryUserId),
+              isNotNull,
+            );
+
+            // هوية Google الأولى لم تتغير.
+            final primaryGoogle = await GoogleAccount.db.findFirstRow(
+              verificationSession,
+              where: (t) => t.userIdentifier.equals(primaryGoogleIdentifier),
+            );
+
+            expect(primaryGoogle, isNotNull);
+            expect(primaryGoogle!.authUserId, primaryUser.id);
+
+            // هوية Google الثانية لم تتغير.
+            final otherGoogle = await GoogleAccount.db.findFirstRow(
+              verificationSession,
+              where: (t) => t.userIdentifier.equals(otherGoogleIdentifier),
+            );
+
+            expect(otherGoogle, isNotNull);
+            expect(otherGoogle!.authUserId, otherUser.id);
+
+            // هوية الهاتف لا تزال في الحساب الثانوي.
+            final phoneAccount = await PhoneAuthAccount.db.findFirstRow(
+              verificationSession,
+              where: (t) => t.phone.equals(phone),
+            );
+
+            expect(phoneAccount, isNotNull);
+            expect(phoneAccount!.authUserId, secondaryUserId);
+
+            expect(
+              await MeerUserProfile.db.findById(
+                verificationSession,
+                secondaryProfile.id!,
+              ),
+              isNotNull,
+            );
+
+            // الطلب لم يُستهلك بسبب فشل التأكيد.
+            expect(
+              await GoogleAccountMergeRequest.db.count(
+                verificationSession,
+                where: (t) => t.userToRemoveId.equals(secondaryUserId),
+              ),
+              1,
+            );
+
+            expect(revokedAuthUserIds, isEmpty);
+            expect(verifier.calls, 2);
+          },
+        );
+
+        test(
+          'when the merge request has expired then confirmation is rejected '
+          'without side effects',
+          () async {
+            const phone = '966500000855';
+            const googleIdentifier = 'google-sub-expired-request';
+
+            verifier.resolver = (_) => googleDetails(
+              userIdentifier: googleIdentifier,
+            );
+
+            final setupSession = sessionBuilder.build();
+            final now = DateTime.now().toUtc();
+
+            // الحساب الأساسي.
+            final primaryUser = await const AuthUsers().create(setupSession);
+
+            await MeerUserProfile.db.insertRow(
+              setupSession,
+              MeerUserProfile(
+                authUserId: primaryUser.id,
+                fullName: 'Google Primary',
+                phone: '',
+                role: 'customer',
+                isSeller: false,
+                createdAt: now,
+              ),
+            );
+
+            await GoogleAccount.db.insertRow(
+              setupSession,
+              GoogleAccount(
+                authUserId: primaryUser.id,
+                email: 'primary@example.com',
+                userIdentifier: googleIdentifier,
+              ),
+            );
+
+            // الحساب الثانوي.
+            final (secondarySession, secondaryProfile) =
+                await createPhoneVerifiedUser(phone: phone);
+
+            final secondaryUserId = secondarySession.authenticated!.authUserId;
+
+            // إنشاء طلب صالح.
+            final mergeRequest = await endpoint.requestGoogleAccountMerge(
+              secondarySession,
+              'google-expired-request-token',
+            );
+
+            // تعديل تاريخ انتهاء الطلب في قاعدة الاختبار لمحاكاة انتهاء المهلة.
+            final requestRow = await GoogleAccountMergeRequest.db.findFirstRow(
+              setupSession,
+              where: (t) => t.userToRemoveId.equals(secondaryUserId),
+            );
+
+            expect(requestRow, isNotNull);
+
+            await GoogleAccountMergeRequest.db.updateRow(
+              setupSession,
+              requestRow!.copyWith(
+                expiresAt: DateTime.now().toUtc().subtract(
+                  const Duration(seconds: 1),
+                ),
+              ),
+            );
+
+            // يجب رفض التأكيد بعد انتهاء الصلاحية.
+            await expectLater(
+              endpoint.confirmGoogleAccountMerge(
+                secondarySession,
+                'google-expired-request-token',
+                mergeRequest.requestToken,
+              ),
+              throwsMeerException('GOOGLE_ACCOUNT_MERGE_UNAVAILABLE'),
+            );
+
+            final verificationSession = sessionBuilder.build();
+
+            // الحسابان ما زالا موجودين.
+            expect(
+              await AuthUser.db.findById(
+                verificationSession,
+                primaryUser.id,
+              ),
+              isNotNull,
+            );
+
+            expect(
+              await AuthUser.db.findById(
+                verificationSession,
+                secondaryUserId,
+              ),
+              isNotNull,
+            );
+
+            // الملف الثانوي لم يُحذف.
+            expect(
+              await MeerUserProfile.db.findById(
+                verificationSession,
+                secondaryProfile.id!,
+              ),
+              isNotNull,
+            );
+
+            // هوية الهاتف لم تنتقل.
+            final phoneAccount = await PhoneAuthAccount.db.findFirstRow(
+              verificationSession,
+              where: (t) => t.phone.equals(phone),
+            );
+
+            expect(phoneAccount, isNotNull);
+            expect(phoneAccount!.authUserId, secondaryUserId);
+
+            // الطلب المنتهي لم يُستهلك أو يُحذف بسبب محاولة التأكيد.
+            expect(
+              await GoogleAccountMergeRequest.db.count(
+                verificationSession,
+                where: (t) => t.userToRemoveId.equals(secondaryUserId),
+              ),
+              1,
+            );
+
+            expect(revokedAuthUserIds, isEmpty);
+            expect(verifier.calls, 2);
+          },
+        );
+      });
     },
+  );
+
+  withServerpod(
+    'Given concurrent Google account merge confirmations',
+    (sessionBuilder, _) {
+      late _FakeGoogleIdTokenVerifier verifier;
+      late AppAuthEndpoint endpoint;
+      late List<UuidValue> revokedAuthUserIds;
+      late bool secondaryDeletedWhenRevoked;
+
+      setUp(() {
+        verifier = _FakeGoogleIdTokenVerifier();
+        revokedAuthUserIds = [];
+        secondaryDeletedWhenRevoked = false;
+
+        verifier.resolver = (_) => googleDetails(
+          userIdentifier: 'google-sub-concurrent-merge',
+          email: 'primary@example.com',
+        );
+
+        endpoint = AppAuthEndpoint(
+          smsService: _FakeSmsService(),
+          rateLimitService: _FakeRateLimitService(),
+          googleIdTokenVerifier: verifier.verify,
+          authenticationRevoker: (session, authUserId) async {
+            revokedAuthUserIds.add(authUserId);
+
+            final removedUser = await AuthUser.db.findById(
+              session,
+              authUserId,
+            );
+
+            secondaryDeletedWhenRevoked = removedUser == null;
+          },
+        );
+      });
+
+      setUpAll(() {
+        AuthServices.set(
+          tokenManagerBuilders: [
+            JwtConfigFromPasswords(),
+          ],
+          identityProviderBuilders: [
+            PhoneOtpIdpConfig(),
+            GoogleIdpConfig(
+              clientSecret: GoogleClientSecret.fromJsonString(
+                '{"web":{"client_id":"test-client-id",'
+                '"client_secret":"test-client-secret",'
+                '"redirect_uris":[]}}',
+              ),
+            ),
+          ],
+          accountMergeConfig: createMeerAccountMergeConfig(),
+        );
+      });
+
+      test(
+        'when two sessions confirm the same merge request concurrently '
+        'then only one merge succeeds and authentication is revoked once',
+        () async {
+          const phone = '966500000856';
+          const googleIdentifier = 'google-sub-concurrent-merge';
+
+          final setupSession = sessionBuilder.build();
+          final now = DateTime.now().toUtc();
+
+          // الحساب الأساسي: Google-only.
+          final primaryUser = await const AuthUsers().create(setupSession);
+
+          await MeerUserProfile.db.insertRow(
+            setupSession,
+            MeerUserProfile(
+              authUserId: primaryUser.id,
+              fullName: 'Google Primary',
+              phone: '',
+              role: 'customer',
+              isSeller: false,
+              createdAt: now,
+            ),
+          );
+
+          await GoogleAccount.db.insertRow(
+            setupSession,
+            GoogleAccount(
+              authUserId: primaryUser.id,
+              email: 'primary@example.com',
+              userIdentifier: googleIdentifier,
+            ),
+          );
+
+          // الحساب الثانوي: Phone-only.
+          final secondaryUser = await const AuthUsers().create(setupSession);
+
+          final secondaryProfile = await MeerUserProfile.db.insertRow(
+            setupSession,
+            MeerUserProfile(
+              authUserId: secondaryUser.id,
+              fullName: 'Phone User',
+              phone: phone,
+              role: 'customer',
+              isSeller: false,
+              createdAt: now,
+            ),
+          );
+
+          await PhoneAuthAccount.db.insertRow(
+            setupSession,
+            PhoneAuthAccount(
+              authUserId: secondaryUser.id,
+              phone: phone,
+              createdAt: now,
+            ),
+          );
+
+          final secondarySession = sessionBuilder
+              .copyWith(
+                authentication: AuthenticationOverride.authenticationInfo(
+                  secondaryUser.id.toString(),
+                  {},
+                ),
+              )
+              .build();
+
+          // إنشاء طلب موافقة واحد.
+          final mergeRequest = await endpoint.requestGoogleAccountMerge(
+            secondarySession,
+            'google-concurrent-merge-token',
+          );
+
+          // إنشاء جلسة ثانية للحساب نفسه.
+          final secondSession = sessionBuilder
+              .copyWith(
+                authentication: AuthenticationOverride.authenticationInfo(
+                  secondaryUser.id.toString(),
+                  {},
+                ),
+              )
+              .build();
+
+          // انتظار وصول محاولتي التأكيد إلى التحقق من Google.
+          final startGate = Completer<void>();
+          verifier.onVerify = () => startGate.future;
+
+          Future<Object?> confirmMerge(Session session) async {
+            try {
+              await endpoint.confirmGoogleAccountMerge(
+                session,
+                'google-concurrent-merge-token',
+                mergeRequest.requestToken,
+              );
+
+              return null;
+            } catch (error) {
+              return error;
+            }
+          }
+
+          final attempts = [
+            confirmMerge(secondarySession),
+            confirmMerge(secondSession),
+          ];
+
+          // إنشاء الطلب + محاولتا التأكيد.
+          expect(verifier.calls, 3);
+
+          // السماح للمحاولتين بالاستمرار.
+          startGate.complete();
+
+          final results = await Future.wait(attempts);
+
+          final successes = results.where((result) => result == null).toList();
+
+          final failures = results.where((result) => result != null).toList();
+
+          // يجب أن تنجح عملية دمج واحدة فقط.
+          expect(successes, hasLength(1));
+          expect(failures, hasLength(1));
+
+          expect(
+            failures.single.toString(),
+            contains('GOOGLE_ACCOUNT_MERGE_UNAVAILABLE'),
+          );
+
+          final verificationSession = sessionBuilder.build();
+
+          // الحساب الأساسي لا يزال موجودًا.
+          expect(
+            await AuthUser.db.findById(
+              verificationSession,
+              primaryUser.id,
+            ),
+            isNotNull,
+          );
+
+          // الحساب الثانوي حُذف.
+          expect(
+            await AuthUser.db.findById(
+              verificationSession,
+              secondaryUser.id,
+            ),
+            isNull,
+          );
+
+          expect(
+            await MeerUserProfile.db.findById(
+              verificationSession,
+              secondaryProfile.id!,
+            ),
+            isNull,
+          );
+
+          // هوية Google مرتبطة بالحساب الأساسي.
+          final googleAccount = await GoogleAccount.db.findFirstRow(
+            verificationSession,
+            where: (t) => t.userIdentifier.equals(googleIdentifier),
+          );
+
+          expect(googleAccount, isNotNull);
+          expect(googleAccount!.authUserId, primaryUser.id);
+
+          // هوية الهاتف انتقلت للحساب الأساسي.
+          final phoneAccount = await PhoneAuthAccount.db.findFirstRow(
+            verificationSession,
+            where: (t) => t.phone.equals(phone),
+          );
+
+          expect(phoneAccount, isNotNull);
+          expect(phoneAccount!.authUserId, primaryUser.id);
+
+          // طلب الموافقة استُهلك.
+          expect(
+            await GoogleAccountMergeRequest.db.count(
+              verificationSession,
+              where: (t) => t.userToRemoveId.equals(secondaryUser.id),
+            ),
+            0,
+          );
+
+          // إبطال المصادقة حدث مرة واحدة فقط وبعد حذف الحساب.
+          expect(revokedAuthUserIds, [secondaryUser.id]);
+          expect(secondaryDeletedWhenRevoked, isTrue);
+
+          // إنشاء الطلب + محاولتا التأكيد.
+          expect(verifier.calls, 3);
+        },
+      );
+    },
+    rollbackDatabase: RollbackDatabase.disabled,
   );
 
   withServerpod(
@@ -2029,6 +3279,1188 @@ void main() {
               );
 
           expect(linkedProfiles.length, 1);
+        },
+      );
+    },
+    rollbackDatabase: RollbackDatabase.disabled,
+  );
+
+  withServerpod(
+    'Given verifyPhoneLinkOtp',
+    (sessionBuilder, _) {
+      late _FakeSmsService smsService;
+      late _FakeRateLimitService rateLimitService;
+      late AppAuthEndpoint endpoint;
+
+      setUp(() {
+        smsService = _FakeSmsService();
+        rateLimitService = _FakeRateLimitService();
+
+        endpoint = AppAuthEndpoint(
+          smsService: smsService,
+          rateLimitService: rateLimitService,
+        );
+      });
+
+      setUpAll(() {
+        AuthServices.set(
+          tokenManagerBuilders: [
+            JwtConfigFromPasswords(),
+          ],
+          identityProviderBuilders: [
+            PhoneOtpIdpConfig(),
+            GoogleIdpConfig(
+              clientSecret: GoogleClientSecret.fromJsonString(
+                '{"web":{"client_id":"test-client-id",'
+                '"client_secret":"test-client-secret",'
+                '"redirect_uris":[]}}',
+              ),
+            ),
+          ],
+          accountMergeConfig: createMeerAccountMergeConfig(),
+        );
+      });
+
+      /// ينشئ حساب Google مصادقًا عليه مع ملف مِيْر اختياري ورقم مختلف.
+      Future<(Session, UuidValue, MeerUserProfile)> createGoogleUser({
+        String phone = '',
+        bool isSeller = false,
+        String? storeName,
+        String fullName = 'Google User',
+        bool withGoogleAccount = true,
+      }) async {
+        final setup = sessionBuilder.build();
+        final authUser = await const AuthUsers().create(setup);
+        final now = DateTime.now().toUtc();
+
+        final profile = await MeerUserProfile.db.insertRow(
+          setup,
+          MeerUserProfile(
+            authUserId: authUser.id,
+            fullName: fullName,
+            phone: phone,
+            role: isSeller ? 'seller' : 'customer',
+            isSeller: isSeller,
+            storeName: storeName,
+            createdAt: now,
+          ),
+        );
+
+        if (withGoogleAccount) {
+          await GoogleAccount.db.insertRow(
+            setup,
+            GoogleAccount(
+              authUserId: authUser.id,
+              email: 'google-${authUser.id}@example.com',
+              userIdentifier: 'google-sub-${authUser.id}',
+            ),
+          );
+        }
+
+        final session = sessionBuilder
+            .copyWith(
+              authentication: AuthenticationOverride.authenticationInfo(
+                authUser.id.toString(),
+                {},
+              ),
+            )
+            .build();
+
+        return (session, authUser.id, profile);
+      }
+
+      /// ينشئ حسابًا هاتفيًا (بدون جلسة مصادقة) مع ملف وهويات اختيارية.
+      Future<(UuidValue, MeerUserProfile)> createPhoneUser({
+        required String phone,
+        String? profilePhone,
+        bool isSeller = false,
+        String? storeName,
+        String fullName = 'Phone User',
+        bool withPhoneAccount = true,
+        bool withGoogleAccount = false,
+        bool blocked = false,
+      }) async {
+        final setup = sessionBuilder.build();
+        final authUser = await const AuthUsers().create(setup);
+        final now = DateTime.now().toUtc();
+
+        if (blocked) {
+          await const AuthUsers().update(
+            setup,
+            authUserId: authUser.id,
+            blocked: true,
+          );
+        }
+
+        final profile = await MeerUserProfile.db.insertRow(
+          setup,
+          MeerUserProfile(
+            authUserId: authUser.id,
+            fullName: fullName,
+            phone: profilePhone ?? phone,
+            role: isSeller ? 'seller' : 'customer',
+            isSeller: isSeller,
+            storeName: storeName,
+            createdAt: now,
+          ),
+        );
+
+        if (withPhoneAccount) {
+          await PhoneAuthAccount.db.insertRow(
+            setup,
+            PhoneAuthAccount(
+              authUserId: authUser.id,
+              phone: phone,
+              createdAt: now,
+            ),
+          );
+        }
+
+        if (withGoogleAccount) {
+          await GoogleAccount.db.insertRow(
+            setup,
+            GoogleAccount(
+              authUserId: authUser.id,
+              email: 'secondary-${authUser.id}@example.com',
+              userIdentifier: 'google-sub-secondary-${authUser.id}',
+            ),
+          );
+        }
+
+        return (authUser.id, profile);
+      }
+
+      Future<MeerUserProfile?> findProfile(UuidValue authUserId) {
+        return MeerUserProfile.db.findFirstRow(
+          sessionBuilder.build(),
+          where: (t) => t.authUserId.equals(authUserId),
+        );
+      }
+
+      Future<PhoneAuthAccount?> findPhoneAccount(String phone) {
+        return PhoneAuthAccount.db.findFirstRow(
+          sessionBuilder.build(),
+          where: (t) => t.phone.equals(phone),
+        );
+      }
+
+      test(
+        'when the caller is not authenticated then linking is rejected',
+        () async {
+          await expectLater(
+            endpoint.verifyPhoneLinkOtp(
+              sessionBuilder.build(),
+              '966501234601',
+              '123456',
+            ),
+            throwsMeerException('AUTHENTICATION_REQUIRED'),
+          );
+
+          expect(smsService.verifyCalls, 0);
+        },
+      );
+
+      test(
+        'when the phone format is invalid then linking is rejected',
+        () async {
+          final (session, _, _) = await createGoogleUser();
+
+          await expectLater(
+            endpoint.verifyPhoneLinkOtp(session, 'invalid-phone', '123456'),
+            throwsMeerException('INVALID_PHONE_FORMAT'),
+          );
+
+          expect(rateLimitService.calls, 0);
+          expect(smsService.verifyCalls, 0);
+        },
+      );
+
+      test(
+        'when the rate limit rejects the attempt then OTP is not verified',
+        () async {
+          rateLimitService.allowed = false;
+
+          final (session, _, _) = await createGoogleUser();
+
+          await expectLater(
+            endpoint.verifyPhoneLinkOtp(
+              session,
+              '966501234602',
+              '123456',
+            ),
+            throwsMeerException('OTP_RATE_LIMITED'),
+          );
+
+          expect(rateLimitService.lastPurpose, 'verify');
+          expect(smsService.verifyCalls, 0);
+        },
+      );
+
+      test(
+        'when the OTP is invalid then no data changes',
+        () async {
+          smsService.verifyResult = false;
+
+          final (session, authUserId, profile) = await createGoogleUser();
+          final authUserCount = await AuthUser.db.count(
+            sessionBuilder.build(),
+          );
+
+          await expectLater(
+            endpoint.verifyPhoneLinkOtp(
+              session,
+              '966501234603',
+              '000000',
+            ),
+            throwsMeerException('INVALID_PHONE_OTP'),
+          );
+
+          expect(smsService.verifyCalls, 1);
+          expect(smsService.lastPhone, '966501234603');
+          expect(
+            await findPhoneAccount('966501234603'),
+            isNull,
+          );
+
+          final storedProfile = await findProfile(authUserId);
+          expect(storedProfile!.phone, '');
+          expect(storedProfile.id, profile.id);
+          expect(
+            await AuthUser.db.count(sessionBuilder.build()),
+            authUserCount,
+          );
+        },
+      );
+
+      test(
+        'when the phone is available then it is linked directly',
+        () async {
+          final (session, authUserId, profile) = await createGoogleUser();
+          final authUserCount = await AuthUser.db.count(
+            sessionBuilder.build(),
+          );
+
+          final result = await endpoint.verifyPhoneLinkOtp(
+            session,
+            '966501234604',
+            '123456',
+          );
+
+          expect(result.status, PhoneLinkStatus.linked);
+          expect(result.mergeRequest, isNull);
+          expect(smsService.verifyCalls, 1);
+
+          final account = await findPhoneAccount('966501234604');
+          expect(account, isNotNull);
+          expect(account!.authUserId, authUserId);
+
+          final storedProfile = await findProfile(authUserId);
+          expect(storedProfile!.phone, '966501234604');
+
+          // لا حساب جديد ولا تغيير في الجلسة الحالية.
+          expect(
+            await AuthUser.db.count(sessionBuilder.build()),
+            authUserCount,
+          );
+          expect(session.authenticated!.authUserId, authUserId);
+        },
+      );
+
+      test(
+        'when the phone identity already belongs to the current account '
+        'then alreadyLinkedToCurrentAccount is returned',
+        () async {
+          const phone = '966501234605';
+
+          final (session, authUserId, _) = await createGoogleUser(
+            phone: phone,
+          );
+
+          await PhoneAuthAccount.db.insertRow(
+            sessionBuilder.build(),
+            PhoneAuthAccount(
+              authUserId: authUserId,
+              phone: phone,
+              createdAt: DateTime.now().toUtc(),
+            ),
+          );
+
+          final result = await endpoint.verifyPhoneLinkOtp(
+            session,
+            phone,
+            '123456',
+          );
+
+          expect(
+            result.status,
+            PhoneLinkStatus.alreadyLinkedToCurrentAccount,
+          );
+
+          final accounts = await PhoneAuthAccount.db.find(
+            sessionBuilder.build(),
+            where: (t) => t.phone.equals(phone),
+          );
+          expect(accounts.length, 1);
+          expect(accounts.single.authUserId, authUserId);
+        },
+      );
+
+      test(
+        'when the phone account exists but the profile phone is empty '
+        'then the profile is repaired',
+        () async {
+          const phone = '966501234606';
+
+          final (session, authUserId, _) = await createGoogleUser();
+
+          await PhoneAuthAccount.db.insertRow(
+            sessionBuilder.build(),
+            PhoneAuthAccount(
+              authUserId: authUserId,
+              phone: phone,
+              createdAt: DateTime.now().toUtc(),
+            ),
+          );
+
+          final result = await endpoint.verifyPhoneLinkOtp(
+            session,
+            phone,
+            '123456',
+          );
+
+          expect(
+            result.status,
+            PhoneLinkStatus.alreadyLinkedToCurrentAccount,
+          );
+          expect((await findProfile(authUserId))!.phone, phone);
+        },
+      );
+
+      test(
+        'when the profile claims the phone but the identity is missing '
+        'then the phone account is repaired',
+        () async {
+          const phone = '966501234607';
+
+          final (session, authUserId, _) = await createGoogleUser(
+            phone: phone,
+          );
+
+          final accountBefore = await findPhoneAccount(phone);
+          expect(accountBefore, isNull);
+
+          final result = await endpoint.verifyPhoneLinkOtp(
+            session,
+            phone,
+            '123456',
+          );
+
+          expect(
+            result.status,
+            PhoneLinkStatus.alreadyLinkedToCurrentAccount,
+          );
+
+          final account = await findPhoneAccount(phone);
+          expect(account, isNotNull);
+          expect(account!.authUserId, authUserId);
+        },
+      );
+
+      test(
+        'when the phone belongs to a phone-only account then a merge '
+        'request is created without moving the identity',
+        () async {
+          const phone = '966501234608';
+
+          final (session, authUserId, _) = await createGoogleUser();
+          final (secondaryId, secondaryProfile) = await createPhoneUser(
+            phone: phone,
+            fullName: 'Phone Secondary',
+            isSeller: true,
+            storeName: 'Secondary Store',
+          );
+
+          final authUserCount = await AuthUser.db.count(
+            sessionBuilder.build(),
+          );
+
+          final result = await endpoint.verifyPhoneLinkOtp(
+            session,
+            phone,
+            '123456',
+          );
+
+          expect(
+            result.status,
+            PhoneLinkStatus.phoneAccountMergeRequired,
+          );
+
+          final info = result.mergeRequest;
+          expect(info, isNotNull);
+          expect(info!.requestToken, isNotEmpty);
+          expect(info.secondaryDisplayName, 'Secondary Store');
+          expect(info.secondaryIsSeller, isTrue);
+          expect(info.expiresAt.isAfter(DateTime.now().toUtc()), isTrue);
+
+          // الرمز الخام لا يُخزن؛ يُخزن الهاش فقط.
+          final requests = await PhoneAccountMergeRequest.db.find(
+            sessionBuilder.build(),
+          );
+
+          expect(requests.length, 1);
+
+          final request = requests.single;
+          expect(request.requestTokenHash, isNot(info.requestToken));
+          expect(request.requestTokenHash.length, 64);
+          expect(request.userToKeepId, authUserId);
+          expect(request.userToRemoveId, secondaryId);
+          expect(request.phone, phone);
+          expect(request.expiresAt.isAfter(DateTime.now().toUtc()), isTrue);
+
+          // الهوية لم تنتقل بعد: لا يوجد confirm في هذه المرحلة.
+          final account = await findPhoneAccount(phone);
+          expect(account!.authUserId, secondaryId);
+
+          // لا حساب جديد ولا تغيير في الجلسة الحالية.
+          expect(
+            await AuthUser.db.count(sessionBuilder.build()),
+            authUserCount,
+          );
+          expect(session.authenticated!.authUserId, authUserId);
+          expect((await findProfile(secondaryId))!.id, secondaryProfile.id);
+        },
+      );
+
+      test(
+        'when the phone owner also has a Google account '
+        'then googleAccountConflict is returned',
+        () async {
+          const phone = '966501234609';
+
+          final (session, _, _) = await createGoogleUser();
+          await createPhoneUser(
+            phone: phone,
+            withGoogleAccount: true,
+          );
+
+          final result = await endpoint.verifyPhoneLinkOtp(
+            session,
+            phone,
+            '123456',
+          );
+
+          expect(result.status, PhoneLinkStatus.googleAccountConflict);
+          expect(result.mergeRequest, isNull);
+          expect(
+            await PhoneAccountMergeRequest.db.count(
+              sessionBuilder.build(),
+            ),
+            0,
+          );
+        },
+      );
+
+      test(
+        'when a legacy profile claims the phone without a phone identity '
+        'then otherConflict is returned',
+        () async {
+          const phone = '966501234610';
+
+          final (session, _, _) = await createGoogleUser();
+
+          // ملف قديم يطالب بالرقم دون PhoneAuthAccount، لحساب آخر.
+          await createPhoneUser(
+            phone: phone,
+            withPhoneAccount: false,
+          );
+
+          final result = await endpoint.verifyPhoneLinkOtp(
+            session,
+            phone,
+            '123456',
+          );
+
+          expect(result.status, PhoneLinkStatus.otherConflict);
+          expect(await findPhoneAccount(phone), isNull);
+        },
+      );
+
+      test(
+        'when the current profile has a different phone '
+        'then otherConflict is returned',
+        () async {
+          final (session, _, _) = await createGoogleUser(
+            phone: '966501234611',
+          );
+
+          final result = await endpoint.verifyPhoneLinkOtp(
+            session,
+            '966501234612',
+            '123456',
+          );
+
+          expect(result.status, PhoneLinkStatus.otherConflict);
+          expect(await findPhoneAccount('966501234612'), isNull);
+        },
+      );
+
+      test(
+        'when the phone owner account is blocked then otherConflict '
+        'is returned',
+        () async {
+          const phone = '966501234613';
+
+          final (session, _, _) = await createGoogleUser();
+          await createPhoneUser(phone: phone, blocked: true);
+
+          final result = await endpoint.verifyPhoneLinkOtp(
+            session,
+            phone,
+            '123456',
+          );
+
+          expect(result.status, PhoneLinkStatus.otherConflict);
+          expect(
+            await PhoneAccountMergeRequest.db.count(
+              sessionBuilder.build(),
+            ),
+            0,
+          );
+        },
+      );
+
+      test(
+        'when both accounts are sellers then otherConflict is returned',
+        () async {
+          const phone = '966501234614';
+
+          final (session, _, _) = await createGoogleUser(
+            isSeller: true,
+            storeName: 'Primary Store',
+          );
+
+          await createPhoneUser(
+            phone: phone,
+            isSeller: true,
+            storeName: 'Secondary Store',
+          );
+
+          final result = await endpoint.verifyPhoneLinkOtp(
+            session,
+            phone,
+            '123456',
+          );
+
+          expect(result.status, PhoneLinkStatus.otherConflict);
+          expect(
+            await PhoneAccountMergeRequest.db.count(
+              sessionBuilder.build(),
+            ),
+            0,
+          );
+        },
+      );
+
+      test(
+        'when the current account has no Google identity '
+        'then the request is rejected',
+        () async {
+          final (session, _, _) = await createGoogleUser(
+            withGoogleAccount: false,
+          );
+
+          await expectLater(
+            endpoint.verifyPhoneLinkOtp(
+              session,
+              '966501234615',
+              '123456',
+            ),
+            throwsMeerException('GOOGLE_ACCOUNT_REQUIRED'),
+          );
+
+          expect(await findPhoneAccount('966501234615'), isNull);
+        },
+      );
+
+      test(
+        'when a new merge request is created it supersedes the previous '
+        'request for the same phone account',
+        () async {
+          const phone = '966501234616';
+
+          final (session, _, _) = await createGoogleUser();
+          final (secondaryId, _) = await createPhoneUser(phone: phone);
+
+          final first = await endpoint.verifyPhoneLinkOtp(
+            session,
+            phone,
+            '123456',
+          );
+
+          final second = await endpoint.verifyPhoneLinkOtp(
+            session,
+            phone,
+            '123456',
+          );
+
+          expect(
+            first.status,
+            PhoneLinkStatus.phoneAccountMergeRequired,
+          );
+          expect(
+            second.status,
+            PhoneLinkStatus.phoneAccountMergeRequired,
+          );
+          expect(
+            second.mergeRequest!.requestToken,
+            isNot(first.mergeRequest!.requestToken),
+          );
+
+          final requests = await PhoneAccountMergeRequest.db.find(
+            sessionBuilder.build(),
+            where: (t) => t.userToRemoveId.equals(secondaryId),
+          );
+
+          expect(requests.length, 1);
+          expect(
+            requests.single.requestTokenHash,
+            isNot(first.mergeRequest!.requestToken),
+          );
+        },
+      );
+
+      group('confirmPhoneAccountMerge', () {
+        const otpCode = '123456';
+
+        /// ينشئ طلب دمج فعليًا عبر verifyPhoneLinkOtp ويعيد مدخلاته.
+        Future<
+          ({
+            Session session,
+            UuidValue keepId,
+            UuidValue removeId,
+            String phone,
+            String token,
+          })
+        >
+        createPendingMerge({
+          required String phone,
+          bool primarySeller = false,
+          bool secondarySeller = false,
+        }) async {
+          final (session, keepId, _) = await createGoogleUser(
+            isSeller: primarySeller,
+            storeName: primarySeller ? 'Primary Store' : null,
+          );
+
+          final (removeId, _) = await createPhoneUser(
+            phone: phone,
+            isSeller: secondarySeller,
+            storeName: secondarySeller ? 'Secondary Store' : null,
+          );
+
+          final result = await endpoint.verifyPhoneLinkOtp(
+            session,
+            phone,
+            otpCode,
+          );
+
+          expect(
+            result.status,
+            PhoneLinkStatus.phoneAccountMergeRequired,
+          );
+
+          return (
+            session: session,
+            keepId: keepId,
+            removeId: removeId,
+            phone: phone,
+            token: result.mergeRequest!.requestToken,
+          );
+        }
+
+        Future<PhoneAccountMergeRequest?> findRequest(UuidValue removeId) {
+          return PhoneAccountMergeRequest.db.findFirstRow(
+            sessionBuilder.build(),
+            where: (t) => t.userToRemoveId.equals(removeId),
+          );
+        }
+
+        test(
+          'when confirmed then the phone identity and phone move to the '
+          'Google account and the secondary account is deleted',
+          () async {
+            final merge = await createPendingMerge(
+              phone: '966501234620',
+            );
+
+            await endpoint.confirmPhoneAccountMerge(
+              merge.session,
+              merge.token,
+            );
+
+            // الحساب الأساسي يبقى وحساب Google لم يتغير.
+            expect(
+              await AuthUser.db.findById(
+                sessionBuilder.build(),
+                merge.keepId,
+              ),
+              isNotNull,
+            );
+
+            final googleAccount = await GoogleAccount.db.findFirstRow(
+              sessionBuilder.build(),
+              where: (t) =>
+                  t.authUserId.equals(merge.keepId) &
+                  t.userIdentifier.equals('google-sub-${merge.keepId}'),
+            );
+
+            expect(googleAccount, isNotNull);
+
+            // الحساب الثانوي وملفه حُذفا.
+            expect(
+              await AuthUser.db.findById(
+                sessionBuilder.build(),
+                merge.removeId,
+              ),
+              isNull,
+            );
+            expect(await findProfile(merge.removeId), isNull);
+
+            // هوية الهاتف ورقم الملف انتقلا للأساسي.
+            final phoneAccount = await findPhoneAccount(merge.phone);
+            expect(phoneAccount, isNotNull);
+            expect(phoneAccount!.authUserId, merge.keepId);
+            expect((await findProfile(merge.keepId))!.phone, merge.phone);
+
+            // الطلب استُهلك.
+            expect(await findRequest(merge.removeId), isNull);
+
+            // جلسة المستخدم الحالي ما زالت للمحاسب الأساسي.
+            expect(
+              merge.session.authenticated!.authUserId,
+              merge.keepId,
+            );
+          },
+        );
+
+        test(
+          'when the request is expired then confirmation is rejected '
+          'without changes',
+          () async {
+            final merge = await createPendingMerge(
+              phone: '966501234621',
+            );
+
+            final request = await findRequest(merge.removeId);
+            expect(request, isNotNull);
+
+            await PhoneAccountMergeRequest.db.updateRow(
+              sessionBuilder.build(),
+              request!
+                ..expiresAt = DateTime.now().toUtc().subtract(
+                  const Duration(minutes: 1),
+                ),
+            );
+
+            await expectLater(
+              endpoint.confirmPhoneAccountMerge(
+                merge.session,
+                merge.token,
+              ),
+              throwsMeerException('PHONE_ACCOUNT_MERGE_UNAVAILABLE'),
+            );
+
+            expect(
+              await AuthUser.db.findById(
+                sessionBuilder.build(),
+                merge.removeId,
+              ),
+              isNotNull,
+            );
+            expect(
+              (await findPhoneAccount(merge.phone))!.authUserId,
+              merge.removeId,
+            );
+          },
+        );
+
+        test(
+          'when the token is wrong then confirmation is rejected',
+          () async {
+            final merge = await createPendingMerge(
+              phone: '966501234622',
+            );
+
+            await expectLater(
+              endpoint.confirmPhoneAccountMerge(
+                merge.session,
+                'not-the-real-token',
+              ),
+              throwsMeerException('PHONE_ACCOUNT_MERGE_UNAVAILABLE'),
+            );
+
+            expect(await findRequest(merge.removeId), isNotNull);
+          },
+        );
+
+        test(
+          'when the request was already consumed then confirmation is '
+          'rejected',
+          () async {
+            final merge = await createPendingMerge(
+              phone: '966501234623',
+            );
+
+            await endpoint.confirmPhoneAccountMerge(
+              merge.session,
+              merge.token,
+            );
+
+            await expectLater(
+              endpoint.confirmPhoneAccountMerge(
+                merge.session,
+                merge.token,
+              ),
+              throwsMeerException('PHONE_ACCOUNT_MERGE_UNAVAILABLE'),
+            );
+          },
+        );
+
+        test(
+          'when a different user confirms the request then it is rejected',
+          () async {
+            final merge = await createPendingMerge(
+              phone: '966501234624',
+            );
+
+            final (otherSession, _, _) = await createGoogleUser(
+              fullName: 'Other Google User',
+            );
+
+            await expectLater(
+              endpoint.confirmPhoneAccountMerge(
+                otherSession,
+                merge.token,
+              ),
+              throwsMeerException('PHONE_ACCOUNT_MERGE_UNAVAILABLE'),
+            );
+
+            expect(await findRequest(merge.removeId), isNotNull);
+            expect(
+              (await findPhoneAccount(merge.phone))!.authUserId,
+              merge.removeId,
+            );
+          },
+        );
+
+        test(
+          'when the secondary account gained a Google identity after the '
+          'request then confirmation is rejected and the request remains',
+          () async {
+            final merge = await createPendingMerge(
+              phone: '966501234625',
+            );
+
+            await GoogleAccount.db.insertRow(
+              sessionBuilder.build(),
+              GoogleAccount(
+                authUserId: merge.removeId,
+                email: 'late-google@example.com',
+                userIdentifier: 'google-sub-late-${merge.removeId}',
+              ),
+            );
+
+            await expectLater(
+              endpoint.confirmPhoneAccountMerge(
+                merge.session,
+                merge.token,
+              ),
+              throwsMeerException('ACCOUNT_ALREADY_HAS_GOOGLE'),
+            );
+
+            expect(await findRequest(merge.removeId), isNotNull);
+            expect(
+              await AuthUser.db.findById(
+                sessionBuilder.build(),
+                merge.removeId,
+              ),
+              isNotNull,
+            );
+          },
+        );
+
+        test(
+          'when the phone identity moved away after the request '
+          'then confirmation is rejected',
+          () async {
+            final merge = await createPendingMerge(
+              phone: '966501234626',
+            );
+
+            final phoneAccount = await findPhoneAccount(merge.phone);
+            phoneAccount!.phone = '966501234699';
+            await PhoneAuthAccount.db.updateRow(
+              sessionBuilder.build(),
+              phoneAccount,
+            );
+
+            await expectLater(
+              endpoint.confirmPhoneAccountMerge(
+                merge.session,
+                merge.token,
+              ),
+              throwsMeerException('PHONE_ACCOUNT_MERGE_UNAVAILABLE'),
+            );
+
+            expect(await findRequest(merge.removeId), isNotNull);
+          },
+        );
+
+        test(
+          'when a third profile claims the phone after the request '
+          'then confirmation is rejected',
+          () async {
+            final merge = await createPendingMerge(
+              phone: '966501234627',
+            );
+
+            await createPhoneUser(
+              phone: merge.phone,
+              withPhoneAccount: false,
+              fullName: 'Claiming User',
+            );
+
+            await expectLater(
+              endpoint.confirmPhoneAccountMerge(
+                merge.session,
+                merge.token,
+              ),
+              throwsMeerException('PHONE_ACCOUNT_MERGE_UNAVAILABLE'),
+            );
+
+            expect(await findRequest(merge.removeId), isNotNull);
+          },
+        );
+
+        test(
+          'when both accounts became sellers after the request '
+          'then confirmation is rejected without consuming the request',
+          () async {
+            final merge = await createPendingMerge(
+              phone: '966501234628',
+            );
+
+            for (final userId in [merge.keepId, merge.removeId]) {
+              final profile = await findProfile(userId);
+              profile!
+                ..isSeller = true
+                ..role = 'seller'
+                ..storeName = 'Store $userId';
+              await MeerUserProfile.db.updateRow(
+                sessionBuilder.build(),
+                profile,
+              );
+            }
+
+            await expectLater(
+              endpoint.confirmPhoneAccountMerge(
+                merge.session,
+                merge.token,
+              ),
+              throwsMeerException('ACCOUNT_MERGE_SELLER_CONFLICT'),
+            );
+
+            // فشل الدمج لا يستهلك الطلب ولا يغير البيانات.
+            expect(await findRequest(merge.removeId), isNotNull);
+            expect(
+              await AuthUser.db.findById(
+                sessionBuilder.build(),
+                merge.removeId,
+              ),
+              isNotNull,
+            );
+            expect(
+              (await findPhoneAccount(merge.phone))!.authUserId,
+              merge.removeId,
+            );
+          },
+        );
+      });
+    },
+  );
+
+  withServerpod(
+    'Given concurrent phone account merge confirmations',
+    (sessionBuilder, _) {
+      late _FakeSmsService smsService;
+      late _FakeRateLimitService rateLimitService;
+      late AppAuthEndpoint endpoint;
+
+      setUp(() {
+        smsService = _FakeSmsService();
+        rateLimitService = _FakeRateLimitService();
+
+        endpoint = AppAuthEndpoint(
+          smsService: smsService,
+          rateLimitService: rateLimitService,
+        );
+      });
+
+      setUpAll(() {
+        AuthServices.set(
+          tokenManagerBuilders: [
+            JwtConfigFromPasswords(),
+          ],
+          identityProviderBuilders: [
+            PhoneOtpIdpConfig(),
+            GoogleIdpConfig(
+              clientSecret: GoogleClientSecret.fromJsonString(
+                '{"web":{"client_id":"test-client-id",'
+                '"client_secret":"test-client-secret",'
+                '"redirect_uris":[]}}',
+              ),
+            ),
+          ],
+          accountMergeConfig: createMeerAccountMergeConfig(),
+        );
+      });
+
+      test(
+        'when two confirmations of the same request arrive concurrently '
+        'then exactly one merge succeeds',
+        () async {
+          const phone = '966501234630';
+
+          // حساب Google أساسي وحساب هاتف ثانوي وطلب دمج حقيقي.
+          final setup = sessionBuilder.build();
+          final now = DateTime.now().toUtc();
+
+          final primaryUser = await const AuthUsers().create(setup);
+          await MeerUserProfile.db.insertRow(
+            setup,
+            MeerUserProfile(
+              authUserId: primaryUser.id,
+              fullName: 'Concurrent Primary',
+              phone: '',
+              role: 'customer',
+              isSeller: false,
+              createdAt: now,
+            ),
+          );
+
+          await GoogleAccount.db.insertRow(
+            setup,
+            GoogleAccount(
+              authUserId: primaryUser.id,
+              email: 'concurrent-primary@example.com',
+              userIdentifier: 'google-sub-concurrent-primary',
+            ),
+          );
+
+          final secondaryUser = await const AuthUsers().create(setup);
+          await MeerUserProfile.db.insertRow(
+            setup,
+            MeerUserProfile(
+              authUserId: secondaryUser.id,
+              fullName: 'Concurrent Secondary',
+              phone: phone,
+              role: 'customer',
+              isSeller: false,
+              createdAt: now,
+            ),
+          );
+
+          await PhoneAuthAccount.db.insertRow(
+            setup,
+            PhoneAuthAccount(
+              authUserId: secondaryUser.id,
+              phone: phone,
+              createdAt: now,
+            ),
+          );
+
+          final session = sessionBuilder
+              .copyWith(
+                authentication: AuthenticationOverride.authenticationInfo(
+                  primaryUser.id.toString(),
+                  {},
+                ),
+              )
+              .build();
+
+          final verification = await endpoint.verifyPhoneLinkOtp(
+            session,
+            phone,
+            '123456',
+          );
+
+          expect(
+            verification.status,
+            PhoneLinkStatus.phoneAccountMergeRequired,
+          );
+
+          final token = verification.mergeRequest!.requestToken;
+
+          // جلستان لنفس الحساب الأساسي تحاكيان طلبَي تأكيد متزامنين.
+          final concurrentSession = sessionBuilder
+              .copyWith(
+                authentication: AuthenticationOverride.authenticationInfo(
+                  primaryUser.id.toString(),
+                  {},
+                ),
+              )
+              .build();
+
+          Future<Object> confirm(Session confirmSession) async {
+            try {
+              await endpoint.confirmPhoneAccountMerge(
+                confirmSession,
+                token,
+              );
+              return 'merged';
+            } catch (error) {
+              return error;
+            }
+          }
+
+          final results = await Future.wait([
+            confirm(session),
+            confirm(concurrentSession),
+          ]);
+
+          final successes = results.where((r) => r == 'merged').length;
+          final failures = results.where((r) => r is! String).length;
+
+          expect(successes, 1);
+          expect(failures, 1);
+          expect(
+            results.firstWhere((r) => r is! String).toString(),
+            contains('PHONE_ACCOUNT_MERGE_UNAVAILABLE'),
+          );
+
+          // الدمج تم مرة واحدة فقط.
+          expect(
+            await AuthUser.db.findById(
+              sessionBuilder.build(),
+              secondaryUser.id,
+            ),
+            isNull,
+          );
+
+          final phoneAccount = await PhoneAuthAccount.db.findFirstRow(
+            sessionBuilder.build(),
+            where: (t) => t.phone.equals(phone),
+          );
+
+          expect(phoneAccount, isNotNull);
+          expect(phoneAccount!.authUserId, primaryUser.id);
+
+          expect(
+            await PhoneAccountMergeRequest.db.count(
+              sessionBuilder.build(),
+            ),
+            0,
+          );
         },
       );
     },

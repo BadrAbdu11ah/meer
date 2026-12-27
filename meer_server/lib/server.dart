@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:meer_server/src/auth/active_auth_user_authentication_handler.dart';
+import 'package:meer_server/src/auth/meer_account_merge_config.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 // import 'package:serverpod_auth_idp_server/providers/email.dart';
 import 'package:serverpod_auth_idp_server/providers/google.dart';
@@ -33,6 +35,19 @@ void run(List<String> args) async {
       //   appDisplayName: 'meer',
       // ),
     ],
+    accountMergeConfig: createMeerAccountMergeConfig(),
+  );
+
+  final delegateAuthenticationHandler = pod.authenticationHandler;
+
+  if (delegateAuthenticationHandler == null) {
+    throw StateError(
+      'Authentication services did not register an authentication handler.',
+    );
+  }
+
+  pod.authenticationHandler = enforceExistingUnblockedAuthUser(
+    delegateAuthenticationHandler,
   );
 
   // Serve all files in the web/static relative directory under /web.

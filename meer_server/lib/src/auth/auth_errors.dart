@@ -108,4 +108,29 @@ class AuthErrors {
     code: 'FULL_NAME_REQUIRED',
     message: 'الاسم الكامل مطلوب.',
   );
+
+  static MeerException accountMergePhoneConflict() => MeerException(
+    code: 'ACCOUNT_MERGE_PHONE_CONFLICT',
+    message: 'لا يمكن دمج الحسابين لأن لكل حساب رقم هاتف مختلفًا.',
+  );
+
+  static MeerException accountMergeSellerConflict() => MeerException(
+    code: 'ACCOUNT_MERGE_SELLER_CONFLICT',
+    message: 'لا يمكن دمج حسابين لكل منهما متجر.',
+  );
+
+  static MeerException googleAccountMergeUnavailable() => MeerException(
+    code: 'GOOGLE_ACCOUNT_MERGE_UNAVAILABLE',
+    message: 'تعذر إكمال دمج حساب Google. أعد محاولة ربط الحساب.',
+  );
+
+  static MeerException googleAccountRequired() => MeerException(
+    code: 'GOOGLE_ACCOUNT_REQUIRED',
+    message: 'هذا الحساب غير مرتبط بحساب Google.',
+  );
+
+  static MeerException phoneAccountMergeUnavailable() => MeerException(
+    code: 'PHONE_ACCOUNT_MERGE_UNAVAILABLE',
+    message: 'تعذر إكمال دمج الحساب. أعد محاولة ربط رقم الهاتف.',
+  );
 }

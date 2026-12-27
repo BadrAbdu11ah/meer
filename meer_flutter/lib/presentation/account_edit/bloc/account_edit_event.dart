@@ -20,4 +20,31 @@ sealed class AccountEditEvent with _$AccountEditEvent {
   /// بدء تدفق اختيار حساب Google وربطه بالحساب الحالي.
   const factory AccountEditEvent.googleLinkRequested() =
       _AccountEditGoogleLinkRequested;
+
+  /// موافقة المستخدم على دمج حساب Google مع الحساب الحالي.
+  const factory AccountEditEvent.googleMergeConfirmationAccepted() =
+      _AccountEditGoogleMergeConfirmationAccepted;
+
+  /// إلغاء المستخدم لطلب دمج الحسابين.
+  const factory AccountEditEvent.googleMergeConfirmationCancelled() =
+      _AccountEditGoogleMergeConfirmationCancelled;
+
+  /// إرسال OTP إلى رقم الهاتف المدخل لبدء ربطه بالحساب الحالي.
+  const factory AccountEditEvent.phoneLinkOtpRequested({
+    required String phone,
+  }) = _AccountEditPhoneLinkOtpRequested;
+
+  /// التحقق من رمز OTP وإتمام ربط الهاتف أو طلب دمج الحساب الثانوي.
+  const factory AccountEditEvent.phoneLinkVerifyRequested({
+    required String phone,
+    required String code,
+  }) = _AccountEditPhoneLinkVerifyRequested;
+
+  /// موافقة المستخدم على دمج حساب الهاتف الثانوي مع الحساب الحالي.
+  const factory AccountEditEvent.phoneMergeConfirmationAccepted() =
+      _AccountEditPhoneMergeConfirmationAccepted;
+
+  /// رفض المستخدم دمج حساب الهاتف الثانوي.
+  const factory AccountEditEvent.phoneMergeConfirmationCancelled() =
+      _AccountEditPhoneMergeConfirmationCancelled;
 }

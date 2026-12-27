@@ -1,0 +1,7 @@
+class: GoogleAccountMergeRequestInfo
+
+fields:
+  requestToken: String
+  primaryDisplayName: String
+  primaryIsSeller: bool
+  expiresAt: DateTime
