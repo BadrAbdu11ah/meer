@@ -49,6 +49,7 @@ class AccountView extends StatelessWidget {
           theme: theme,
           name: profile.fullName,
           phone: profile.phone,
+          onEditAccount: onEditAccount,
         ),
         const SizedBox(height: 28),
 
@@ -111,12 +112,6 @@ class AccountView extends StatelessWidget {
 
         const SizedBox(height: 12),
 
-        AccountActionTile(
-          icon: Icons.manage_accounts_outlined,
-          title: 'تعديل معلومات الحساب',
-          subtitle: 'الاسم وعنوان التوصيل وطرق تسجيل الدخول',
-          onTap: onEditAccount,
-        ),
         AccountActionTile(
           icon: Icons.logout,
           title: 'تسجيل الخروج',

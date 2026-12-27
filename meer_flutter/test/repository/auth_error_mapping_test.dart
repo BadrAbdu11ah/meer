@@ -112,6 +112,7 @@ void main() {
         AuthAction.verifyOtp: 'تعذر إتمام تسجيل الدخول. حاول مرة أخرى.',
         AuthAction.linkPhone: 'تعذر توثيق رقم الهاتف. حاول مرة أخرى.',
         AuthAction.linkGoogle: 'تعذر ربط حساب Google. حاول مرة أخرى.',
+        AuthAction.confirmPhoneMerge: 'تعذر إتمام دمج الحسابين. حاول مرة أخرى.',
       };
 
       for (final action in AuthAction.values) {

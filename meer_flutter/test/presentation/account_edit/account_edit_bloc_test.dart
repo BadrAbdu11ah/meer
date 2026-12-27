@@ -38,6 +38,26 @@ LinkedAuthMethods _methods({
   );
 }
 
+GoogleMergeConfirmationDetails _mergeDetails() {
+  return GoogleMergeConfirmationDetails(
+    primaryDisplayName: 'متجر العائلة',
+    primaryIsSeller: true,
+    expiresAt: DateTime.utc(2026, 12, 26, 13),
+  );
+}
+
+PhoneMergeConfirmationDetails _phoneMergeDetails() {
+  return PhoneMergeConfirmationDetails(
+    secondaryDisplayName: 'حساب هاتف قديم',
+    secondaryIsSeller: true,
+    expiresAt: DateTime.utc(2026, 12, 27, 13),
+  );
+}
+
+LinkedAuthMethods _phoneLinkedMethods() {
+  return _methods(phoneLinked: true, googleLinked: true);
+}
+
 class _FakeSellerRepository extends Fake implements SellerRepository {
   Either<Failure, MeerUserProfile> updateResult = Right(_profile());
   Completer<Either<Failure, MeerUserProfile>>? updateGate;
@@ -79,9 +99,33 @@ class _FakeAuthRepository extends Fake implements AuthRepository {
     _methods(googleLinked: true),
   );
   Completer<GoogleLinkResult>? linkGate;
+  GoogleLinkResult confirmResult = const GoogleLinkMerged();
+  Completer<GoogleLinkResult>? confirmGate;
+
+  var confirmCalls = 0;
+  var cancelCalls = 0;
 
   var methodsCalls = 0;
   var linkCalls = 0;
+
+  Either<Failure, bool> sendOtpResult = const Right(true);
+  Completer<Either<Failure, bool>>? sendOtpGate;
+  final sendOtpPhones = <String>[];
+
+  PhoneLinkResult verifyResult = PhoneLinkLinked(_phoneLinkedMethods());
+  Completer<PhoneLinkResult>? verifyGate;
+  final verifyCalls = <({String phone, String code})>[];
+
+  PhoneLinkResult phoneConfirmResult = PhoneLinkMergeCompleted(
+    _phoneLinkedMethods(),
+  );
+  Completer<PhoneLinkResult>? phoneConfirmGate;
+  var phoneConfirmCalls = 0;
+  var phoneCancelCalls = 0;
+
+  LinkedAuthMethods? phoneMergeRefreshResult;
+  var phoneMergeRefreshCalls = 0;
+  var phoneMergeRefreshPending = false;
 
   @override
   Future<Either<Failure, LinkedAuthMethods>> getLinkedAuthMethods() async {
@@ -90,11 +134,78 @@ class _FakeAuthRepository extends Fake implements AuthRepository {
   }
 
   @override
+  Future<Either<Failure, bool>> sendOtp({required String phone}) async {
+    sendOtpPhones.add(phone);
+
+    final gate = sendOtpGate;
+    if (gate != null) return gate.future;
+
+    return sendOtpResult;
+  }
+
+  @override
+  Future<PhoneLinkResult> verifyPhoneLinkOtp({
+    required String phone,
+    required String code,
+  }) async {
+    verifyCalls.add((phone: phone, code: code));
+
+    final gate = verifyGate;
+    if (gate != null) return gate.future;
+
+    return verifyResult;
+  }
+
+  @override
+  Future<PhoneLinkResult> confirmPhoneAccountMerge() async {
+    phoneConfirmCalls++;
+
+    final gate = phoneConfirmGate;
+    if (gate != null) return gate.future;
+
+    return phoneConfirmResult;
+  }
+
+  @override
+  void cancelPhoneAccountMerge() {
+    phoneCancelCalls++;
+  }
+
+  @override
+  bool get phoneMergeAuthMethodsRefreshPending => phoneMergeRefreshPending;
+
+  @override
+  Future<LinkedAuthMethods?> refreshPhoneMergeAuthMethods() async {
+    phoneMergeRefreshCalls++;
+    final result = phoneMergeRefreshResult;
+
+    // يحاكي المستودع: النجاح المؤكد يمسح التحديث المعلق.
+    if (result != null) phoneMergeRefreshPending = false;
+
+    return result;
+  }
+
+  @override
   Future<GoogleLinkResult> linkGoogleAccount() async {
     linkCalls++;
     final gate = linkGate;
     if (gate != null) return gate.future;
     return linkResult;
+  }
+
+  @override
+  Future<GoogleLinkResult> confirmGoogleAccountMerge() async {
+    confirmCalls++;
+
+    final gate = confirmGate;
+    if (gate != null) return gate.future;
+
+    return confirmResult;
+  }
+
+  @override
+  void cancelGoogleAccountMerge() {
+    cancelCalls++;
   }
 }
 
@@ -114,12 +225,20 @@ class _FakeLocationService extends Fake implements LocationService {
 
 class _FakeProfileStore extends Fake implements CurrentUserProfileStore {
   Either<Failure, MeerUserProfile> loadResult = Right(_profile());
+  Either<Failure, MeerUserProfile> refreshResult = Right(_profile());
   MeerUserProfile? storedProfile;
   var setProfileCalls = 0;
+  var refreshCalls = 0;
 
   @override
   Future<Either<Failure, MeerUserProfile>> getOrLoadProfile() async {
     return loadResult;
+  }
+
+  @override
+  Future<Either<Failure, MeerUserProfile>> refreshProfile() async {
+    refreshCalls++;
+    return refreshResult;
   }
 
   @override
@@ -186,6 +305,98 @@ void main() {
         isTrue,
       );
     });
+
+    test(
+      'pending phone merge recovery updates methods and profile on match',
+      () async {
+        authRepository.methodsResult = Right(
+          _methods(phoneLinked: false, googleLinked: true),
+        );
+        authRepository.phoneMergeRefreshPending = true;
+        authRepository.phoneMergeRefreshResult = _phoneLinkedMethods();
+
+        await startAndSettle();
+
+        expect(isReady(), isTrue);
+        expect(authRepository.phoneMergeRefreshCalls, 1);
+        expect(authRepository.phoneMergeRefreshPending, isFalse);
+        expect(profileStore.refreshCalls, 1);
+
+        final ready = bloc.state.maybeWhen(
+          ready: (_, methods) => methods,
+          orElse: () => null,
+        );
+        expect(ready?.phoneLinked, isTrue);
+        expect(ready?.googleLinked, isTrue);
+      },
+    );
+
+    test(
+      'pending phone merge recovery keeps screen usable on mismatch',
+      () async {
+        authRepository.methodsResult = Right(
+          _methods(phoneLinked: false, googleLinked: true),
+        );
+        authRepository.phoneMergeRefreshPending = true;
+        // الجلب المتحقق يعيد null: الرقم المرتبط ليس المستهدف
+        // أو تعذر الاتصال — في كلتا الحالتين لا نجاح مُعلن.
+        authRepository.phoneMergeRefreshResult = null;
+
+        await startAndSettle();
+
+        // الشاشة تُفتح بالبيانات المحمّلة رغم فشل الاسترداد.
+        expect(isReady(), isTrue);
+        expect(authRepository.phoneMergeRefreshCalls, 1);
+        expect(authRepository.phoneMergeRefreshPending, isTrue);
+        expect(authRepository.phoneConfirmCalls, 0);
+        expect(profileStore.refreshCalls, 0);
+
+        final ready = bloc.state.maybeWhen(
+          ready: (_, methods) => methods,
+          orElse: () => null,
+        );
+        expect(ready?.phoneLinked, isFalse);
+      },
+    );
+
+    test('no pending phone merge skips the recovery path', () async {
+      await startAndSettle();
+
+      expect(isReady(), isTrue);
+      expect(authRepository.phoneMergeRefreshCalls, 0);
+    });
+
+    test(
+      'reopening after a failed recovery retries without remerging',
+      () async {
+        authRepository.methodsResult = Right(
+          _methods(phoneLinked: false, googleLinked: true),
+        );
+        authRepository.phoneMergeRefreshPending = true;
+        authRepository.phoneMergeRefreshResult = null;
+
+        await startAndSettle();
+        expect(isReady(), isTrue);
+        expect(authRepository.phoneMergeRefreshCalls, 1);
+
+        // إعادة الفتح بعد عودة الاتصال: محاولة استرداد جديدة
+        // تتحقق من الرقم وتحدّث الحالة — دون تنفيذ الدمج مجددًا.
+        authRepository.phoneMergeRefreshResult = _phoneLinkedMethods();
+
+        bloc.add(const AccountEditEvent.started());
+        await pumpEventQueue();
+
+        expect(authRepository.phoneMergeRefreshCalls, 2);
+        expect(authRepository.phoneConfirmCalls, 0);
+        expect(authRepository.phoneMergeRefreshPending, isFalse);
+
+        final ready = bloc.state.maybeWhen(
+          ready: (_, methods) => methods,
+          orElse: () => null,
+        );
+        expect(ready?.phoneLinked, isTrue);
+      },
+    );
   });
 
   group('saveRequested', () {
@@ -436,6 +647,136 @@ void main() {
     });
   });
 
+  group('googleMergeConfirmation', () {
+    test('link request emits confirmation details without merging', () async {
+      final details = _mergeDetails();
+      authRepository.linkResult = GoogleLinkMergeConfirmationRequired(details);
+
+      final emittedDetails = <GoogleMergeConfirmationDetails>[];
+      final sub = bloc.stream.listen((state) {
+        state.maybeWhen(
+          googleMergeConfirmationRequired: emittedDetails.add,
+          orElse: () {},
+        );
+      });
+
+      await startAndSettle();
+
+      bloc.add(const AccountEditEvent.googleLinkRequested());
+      await pumpEventQueue();
+
+      expect(authRepository.linkCalls, 1);
+      expect(authRepository.confirmCalls, 0);
+      expect(emittedDetails, hasLength(1));
+      expect(emittedDetails.single, same(details));
+      expect(
+        bloc.state.maybeWhen(
+          googleMergeConfirmationRequired: (actualDetails) =>
+              identical(actualDetails, details),
+          orElse: () => false,
+        ),
+        isTrue,
+      );
+
+      await sub.cancel();
+    });
+
+    test('accepted confirmation completes the merge', () async {
+      authRepository.linkResult = GoogleLinkMergeConfirmationRequired(
+        _mergeDetails(),
+      );
+      authRepository.confirmResult = const GoogleLinkMerged();
+
+      await startAndSettle();
+
+      bloc.add(const AccountEditEvent.googleLinkRequested());
+      await pumpEventQueue();
+
+      bloc.add(
+        const AccountEditEvent.googleMergeConfirmationAccepted(),
+      );
+      await pumpEventQueue();
+
+      expect(authRepository.confirmCalls, 1);
+      expect(
+        bloc.state.maybeWhen(
+          googleMergeCompleted: () => true,
+          orElse: () => false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('confirmation failure emits error and returns to ready', () async {
+      authRepository.linkResult = GoogleLinkMergeConfirmationRequired(
+        _mergeDetails(),
+      );
+      authRepository.confirmResult = const GoogleLinkFailed(
+        AuthFailure('تعذر تأكيد الدمج'),
+      );
+
+      final errors = <String>[];
+      final sub = bloc.stream.listen((state) {
+        state.maybeWhen(
+          googleLinkError: errors.add,
+          orElse: () {},
+        );
+      });
+
+      await startAndSettle();
+
+      bloc.add(const AccountEditEvent.googleLinkRequested());
+      await pumpEventQueue();
+
+      bloc.add(
+        const AccountEditEvent.googleMergeConfirmationAccepted(),
+      );
+      await pumpEventQueue();
+
+      expect(authRepository.confirmCalls, 1);
+      expect(errors, ['تعذر تأكيد الدمج']);
+      expect(isReady(), isTrue);
+
+      await sub.cancel();
+    });
+
+    test(
+      'cancelled confirmation clears pending request and returns to ready',
+      () async {
+        authRepository.linkResult = GoogleLinkMergeConfirmationRequired(
+          _mergeDetails(),
+        );
+
+        final cancelledStates = <bool>[];
+        final sub = bloc.stream.listen((state) {
+          cancelledStates.add(
+            state.maybeWhen(
+              googleLinkCancelled: () => true,
+              orElse: () => false,
+            ),
+          );
+        });
+
+        await startAndSettle();
+
+        bloc.add(const AccountEditEvent.googleLinkRequested());
+        await pumpEventQueue();
+
+        bloc.add(
+          const AccountEditEvent.googleMergeConfirmationCancelled(),
+        );
+        await pumpEventQueue();
+
+        expect(authRepository.cancelCalls, 1);
+        expect(authRepository.confirmCalls, 0);
+        expect(cancelledStates, contains(true));
+        expect(isReady(), isTrue);
+
+        await sub.cancel();
+      },
+    );
+  });
+
   group('operation exclusion', () {
     test(
       'saving rejects location and Google linking until it completes',
@@ -541,6 +882,507 @@ void main() {
         );
         await pumpEventQueue();
         expect(isReady(), isTrue);
+      },
+    );
+  });
+
+  group('phoneLink', () {
+    test(
+      'sendOtp success emits phoneLinkOtpSent then returns to ready',
+      () async {
+        final sent = <String>[];
+        final sub = bloc.stream.listen((state) {
+          state.maybeWhen(
+            phoneLinkOtpSent: sent.add,
+            orElse: () {},
+          );
+        });
+
+        await startAndSettle();
+
+        bloc.add(
+          const AccountEditEvent.phoneLinkOtpRequested(
+            phone: '  0500000001  ',
+          ),
+        );
+        await pumpEventQueue();
+
+        expect(authRepository.sendOtpPhones, ['0500000001']);
+        expect(sent, ['0500000001']);
+        expect(isReady(), isTrue);
+
+        await sub.cancel();
+      },
+    );
+
+    test('sendOtp failure emits phoneLinkError and stays ready', () async {
+      authRepository.sendOtpResult = const Left(
+        ServerFailure('تعذر إرسال رمز التحقق حاليًا. يرجى المحاولة بعد قليل.'),
+      );
+
+      final errors = <String>[];
+      final sub = bloc.stream.listen((state) {
+        state.maybeWhen(
+          phoneLinkError: errors.add,
+          orElse: () {},
+        );
+      });
+
+      await startAndSettle();
+
+      bloc.add(
+        const AccountEditEvent.phoneLinkOtpRequested(phone: '0500000001'),
+      );
+      await pumpEventQueue();
+
+      expect(errors, [
+        'تعذر إرسال رمز التحقق حاليًا. يرجى المحاولة بعد قليل.',
+      ]);
+      expect(isReady(), isTrue);
+
+      await sub.cancel();
+    });
+
+    test(
+      'verify linked refreshes methods, profile and emits success',
+      () async {
+        authRepository.verifyResult = PhoneLinkLinked(_phoneLinkedMethods());
+
+        await startAndSettle();
+
+        bloc.add(
+          const AccountEditEvent.phoneLinkVerifyRequested(
+            phone: '0500000001',
+            code: '123456',
+          ),
+        );
+        await pumpEventQueue();
+
+        expect(authRepository.verifyCalls, [
+          (phone: '0500000001', code: '123456'),
+        ]);
+        expect(profileStore.refreshCalls, 1);
+
+        final ready = bloc.state.maybeWhen(
+          ready: (_, methods) => methods,
+          orElse: () => null,
+        );
+        expect(ready?.phoneLinked, isTrue);
+        expect(ready?.googleLinked, isTrue);
+      },
+    );
+
+    test('alreadyLinkedToCurrentAccount is treated as success', () async {
+      // المسار في المستودع يوحّد الحالتين في PhoneLinkLinked؛
+      // هنا نتحقق أن bloc يتعامل مع النتيجة نفسها بنجاح.
+      authRepository.verifyResult = PhoneLinkLinked(_phoneLinkedMethods());
+
+      await startAndSettle();
+
+      bloc.add(
+        const AccountEditEvent.phoneLinkVerifyRequested(
+          phone: '0500000001',
+          code: '123456',
+        ),
+      );
+      await pumpEventQueue();
+
+      expect(isReady(), isTrue);
+
+      final ready = bloc.state.maybeWhen(
+        ready: (_, methods) => methods,
+        orElse: () => null,
+      );
+      expect(ready?.phoneLinked, isTrue);
+    });
+
+    test(
+      'mergeRequired emits confirmation details without confirming',
+      () async {
+        final details = _phoneMergeDetails();
+        authRepository.verifyResult = PhoneLinkMergeConfirmationRequired(
+          details,
+        );
+
+        final emitted = <PhoneMergeConfirmationDetails>[];
+        final sub = bloc.stream.listen((state) {
+          state.maybeWhen(
+            phoneMergeConfirmationRequired: emitted.add,
+            orElse: () {},
+          );
+        });
+
+        await startAndSettle();
+
+        bloc.add(
+          const AccountEditEvent.phoneLinkVerifyRequested(
+            phone: '0500000001',
+            code: '123456',
+          ),
+        );
+        await pumpEventQueue();
+
+        expect(authRepository.phoneConfirmCalls, 0);
+        expect(emitted, hasLength(1));
+        expect(emitted.single, same(details));
+        expect(
+          bloc.state.maybeWhen(
+            phoneMergeConfirmationRequired: (actual) =>
+                identical(actual, details),
+            orElse: () => false,
+          ),
+          isTrue,
+        );
+
+        await sub.cancel();
+      },
+    );
+
+    test(
+      'accepted merge confirmation completes and refreshes methods',
+      () async {
+        authRepository.verifyResult = PhoneLinkMergeConfirmationRequired(
+          _phoneMergeDetails(),
+        );
+        authRepository.phoneConfirmResult = PhoneLinkMergeCompleted(
+          _phoneLinkedMethods(),
+        );
+
+        await startAndSettle();
+
+        bloc.add(
+          const AccountEditEvent.phoneLinkVerifyRequested(
+            phone: '0500000001',
+            code: '123456',
+          ),
+        );
+        await pumpEventQueue();
+
+        bloc.add(const AccountEditEvent.phoneMergeConfirmationAccepted());
+        await pumpEventQueue();
+
+        expect(authRepository.phoneConfirmCalls, 1);
+        expect(profileStore.refreshCalls, 1);
+
+        final ready = bloc.state.maybeWhen(
+          ready: (_, methods) => methods,
+          orElse: () => null,
+        );
+        expect(ready?.phoneLinked, isTrue);
+      },
+    );
+
+    test(
+      'merge confirmation failure emits error and returns to ready',
+      () async {
+        authRepository.verifyResult = PhoneLinkMergeConfirmationRequired(
+          _phoneMergeDetails(),
+        );
+        authRepository.phoneConfirmResult = const PhoneLinkFailed(
+          AuthFailure('انتهت صلاحية طلب الدمج. ابدأ ربط رقم الهاتف من جديد.'),
+        );
+
+        final errors = <String>[];
+        final sub = bloc.stream.listen((state) {
+          state.maybeWhen(
+            phoneLinkError: errors.add,
+            orElse: () {},
+          );
+        });
+
+        await startAndSettle();
+
+        bloc.add(
+          const AccountEditEvent.phoneLinkVerifyRequested(
+            phone: '0500000001',
+            code: '123456',
+          ),
+        );
+        await pumpEventQueue();
+
+        bloc.add(const AccountEditEvent.phoneMergeConfirmationAccepted());
+        await pumpEventQueue();
+
+        expect(authRepository.phoneConfirmCalls, 1);
+        expect(errors, [
+          'انتهت صلاحية طلب الدمج. ابدأ ربط رقم الهاتف من جديد.',
+        ]);
+        expect(isReady(), isTrue);
+
+        await sub.cancel();
+      },
+    );
+
+    test(
+      'cancelled merge confirmation clears pending request without merging',
+      () async {
+        authRepository.verifyResult = PhoneLinkMergeConfirmationRequired(
+          _phoneMergeDetails(),
+        );
+
+        final cancelled = <bool>[];
+        final sub = bloc.stream.listen((state) {
+          cancelled.add(
+            state.maybeWhen(
+              phoneLinkCancelled: () => true,
+              orElse: () => false,
+            ),
+          );
+        });
+
+        await startAndSettle();
+
+        bloc.add(
+          const AccountEditEvent.phoneLinkVerifyRequested(
+            phone: '0500000001',
+            code: '123456',
+          ),
+        );
+        await pumpEventQueue();
+
+        bloc.add(const AccountEditEvent.phoneMergeConfirmationCancelled());
+        await pumpEventQueue();
+
+        expect(authRepository.phoneCancelCalls, 1);
+        expect(authRepository.phoneConfirmCalls, 0);
+        expect(cancelled, contains(true));
+        expect(isReady(), isTrue);
+
+        await sub.cancel();
+      },
+    );
+
+    test('verify conflict failures emit phoneLinkError', () async {
+      authRepository.verifyResult = const PhoneLinkFailed(
+        AuthFailure(
+          'رقم الهاتف مرتبط بحساب Google آخر، ولا يمكن دمجه مع حسابك.',
+        ),
+      );
+
+      final errors = <String>[];
+      final sub = bloc.stream.listen((state) {
+        state.maybeWhen(
+          phoneLinkError: errors.add,
+          orElse: () {},
+        );
+      });
+
+      await startAndSettle();
+
+      bloc.add(
+        const AccountEditEvent.phoneLinkVerifyRequested(
+          phone: '0500000001',
+          code: '123456',
+        ),
+      );
+      await pumpEventQueue();
+
+      expect(errors, [
+        'رقم الهاتف مرتبط بحساب Google آخر، ولا يمكن دمجه مع حسابك.',
+      ]);
+      expect(isReady(), isTrue);
+
+      await sub.cancel();
+    });
+
+    test(
+      'overlapping verify calls are rejected while one is in progress',
+      () async {
+        authRepository.verifyGate = Completer();
+
+        await startAndSettle();
+
+        bloc.add(
+          const AccountEditEvent.phoneLinkVerifyRequested(
+            phone: '0500000001',
+            code: '123456',
+          ),
+        );
+        bloc.add(
+          const AccountEditEvent.phoneLinkVerifyRequested(
+            phone: '0500000001',
+            code: '654321',
+          ),
+        );
+        await pumpEventQueue();
+
+        expect(authRepository.verifyCalls, hasLength(1));
+
+        authRepository.verifyGate!.complete(
+          PhoneLinkLinked(_phoneLinkedMethods()),
+        );
+        await pumpEventQueue();
+        expect(isReady(), isTrue);
+      },
+    );
+
+    test(
+      'unverified merge completion refreshes methods without remerging',
+      () async {
+        authRepository.verifyResult = PhoneLinkMergeConfirmationRequired(
+          _phoneMergeDetails(),
+        );
+        authRepository.phoneConfirmResult =
+            const PhoneLinkMergeCompletedUnverified();
+        authRepository.phoneMergeRefreshResult = _phoneLinkedMethods();
+
+        await startAndSettle();
+
+        bloc.add(
+          const AccountEditEvent.phoneLinkVerifyRequested(
+            phone: '0500000001',
+            code: '123456',
+          ),
+        );
+        await pumpEventQueue();
+
+        bloc.add(const AccountEditEvent.phoneMergeConfirmationAccepted());
+        await pumpEventQueue();
+
+        expect(authRepository.phoneConfirmCalls, 1);
+        expect(authRepository.phoneMergeRefreshCalls, 1);
+        expect(profileStore.refreshCalls, 1);
+
+        final ready = bloc.state.maybeWhen(
+          ready: (_, methods) => methods,
+          orElse: () => null,
+        );
+        expect(ready?.phoneLinked, isTrue);
+        expect(ready?.googleLinked, isTrue);
+      },
+    );
+
+    test(
+      'unverified merge completion keeps phone linked in ready state',
+      () async {
+        authRepository.verifyResult = PhoneLinkMergeConfirmationRequired(
+          _phoneMergeDetails(),
+        );
+        authRepository.phoneConfirmResult =
+            const PhoneLinkMergeCompletedUnverified();
+        authRepository.methodsResult = Right(
+          _methods(phoneLinked: false, googleLinked: true),
+        );
+        // إعادة الجلب المتحقق تفشل: تبقى الحالة محلية متفائلة لأن
+        // الخادم أكد الدمج — لا يعود الهاتف ليظهر غير مربوط.
+        authRepository.phoneMergeRefreshResult = null;
+
+        var unverifiedSeen = false;
+        final sub = bloc.stream.listen((state) {
+          unverifiedSeen =
+              unverifiedSeen ||
+              state.maybeWhen(
+                phoneMergeCompletedUnverified: () => true,
+                orElse: () => false,
+              );
+        });
+
+        await startAndSettle();
+
+        bloc.add(
+          const AccountEditEvent.phoneLinkVerifyRequested(
+            phone: '0500000001',
+            code: '123456',
+          ),
+        );
+        await pumpEventQueue();
+
+        bloc.add(const AccountEditEvent.phoneMergeConfirmationAccepted());
+        await pumpEventQueue();
+
+        expect(unverifiedSeen, isTrue);
+        expect(authRepository.phoneConfirmCalls, 1);
+        expect(authRepository.phoneMergeRefreshCalls, 1);
+
+        final ready = bloc.state.maybeWhen(
+          ready: (_, methods) => methods,
+          orElse: () => null,
+        );
+        expect(ready, isNotNull);
+        expect(ready?.phoneLinked, isTrue);
+        expect(ready?.googleLinked, isTrue);
+
+        await sub.cancel();
+      },
+    );
+
+    test(
+      'unknown merge outcome resolves to completed when refresh verifies',
+      () async {
+        authRepository.verifyResult = PhoneLinkMergeConfirmationRequired(
+          _phoneMergeDetails(),
+        );
+        authRepository.phoneConfirmResult = const PhoneLinkOutcomeUnknown();
+        authRepository.phoneMergeRefreshResult = _phoneLinkedMethods();
+
+        await startAndSettle();
+
+        bloc.add(
+          const AccountEditEvent.phoneLinkVerifyRequested(
+            phone: '0500000001',
+            code: '123456',
+          ),
+        );
+        await pumpEventQueue();
+
+        bloc.add(const AccountEditEvent.phoneMergeConfirmationAccepted());
+        await pumpEventQueue();
+
+        // الجلب المتحقق حسم أن الدمج تم؛ لا إعادة تنفيذ للدمج.
+        expect(authRepository.phoneConfirmCalls, 1);
+        expect(authRepository.phoneMergeRefreshCalls, 1);
+
+        final ready = bloc.state.maybeWhen(
+          ready: (_, methods) => methods,
+          orElse: () => null,
+        );
+        expect(ready?.phoneLinked, isTrue);
+      },
+    );
+
+    test(
+      'unknown merge outcome emits neutral state without claiming failure',
+      () async {
+        authRepository.verifyResult = PhoneLinkMergeConfirmationRequired(
+          _phoneMergeDetails(),
+        );
+        authRepository.phoneConfirmResult = const PhoneLinkOutcomeUnknown();
+
+        var unknownSeen = false;
+        var errorSeen = false;
+        final sub = bloc.stream.listen((state) {
+          unknownSeen =
+              unknownSeen ||
+              state.maybeWhen(
+                phoneLinkOutcomeUnknown: () => true,
+                orElse: () => false,
+              );
+          errorSeen =
+              errorSeen ||
+              state.maybeWhen(
+                phoneLinkError: (_) => true,
+                orElse: () => false,
+              );
+        });
+
+        await startAndSettle();
+
+        bloc.add(
+          const AccountEditEvent.phoneLinkVerifyRequested(
+            phone: '0500000001',
+            code: '123456',
+          ),
+        );
+        await pumpEventQueue();
+
+        bloc.add(const AccountEditEvent.phoneMergeConfirmationAccepted());
+        await pumpEventQueue();
+
+        expect(unknownSeen, isTrue);
+        expect(errorSeen, isFalse);
+        expect(isReady(), isTrue);
+
+        await sub.cancel();
       },
     );
   });

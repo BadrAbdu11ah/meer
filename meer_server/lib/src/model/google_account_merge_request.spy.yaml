@@ -1,0 +1,35 @@
+class: GoogleAccountMergeRequest
+table: google_account_merge_request
+serverOnly: true
+
+fields:
+  # SHA-256 of the random, one-time request token.
+  requestTokenHash: String
+
+  # The Google account that the user explicitly agreed to keep.
+  userToKeepId: UuidValue
+
+  # The currently authenticated phone account to be removed.
+  userToRemoveId: UuidValue
+
+  # SHA-256 of the verified Google userIdentifier (sub).
+  googleUserIdentifierHash: String
+
+  # Short-lived confirmation window.
+  expiresAt: DateTime
+
+  createdAt: DateTime, defaultModel=now
+
+indexes:
+  google_account_merge_request_token_hash_unique_idx:
+    fields: requestTokenHash
+    unique: true
+
+  google_account_merge_request_secondary_expiry_idx:
+    fields: userToRemoveId, expiresAt
+
+  google_account_merge_request_primary_expiry_idx:
+    fields: userToKeepId, expiresAt
+
+  google_account_merge_request_expiry_idx:
+    fields: expiresAt

@@ -1,0 +1,38 @@
+class: PhoneAccountMergeRequest
+table: phone_account_merge_request
+serverOnly: true
+
+fields:
+  # SHA-256 of the random, one-time request token.
+  requestTokenHash: String
+
+  # The Google account that the user explicitly agreed to keep.
+  userToKeepId: UuidValue
+
+  # The phone-only account to be removed.
+  userToRemoveId: UuidValue
+
+  # The verified Saudi phone number in normalized 9665xxxxxxxx form.
+  phone: String
+
+  # Short-lived confirmation window.
+  expiresAt: DateTime
+
+  createdAt: DateTime, defaultModel=now
+
+indexes:
+  phone_account_merge_request_token_hash_unique_idx:
+    fields: requestTokenHash
+    unique: true
+
+  phone_account_merge_request_phone_idx:
+    fields: phone
+
+  phone_account_merge_request_secondary_expiry_idx:
+    fields: userToRemoveId, expiresAt
+
+  phone_account_merge_request_primary_expiry_idx:
+    fields: userToKeepId, expiresAt
+
+  phone_account_merge_request_expiry_idx:
+    fields: expiresAt

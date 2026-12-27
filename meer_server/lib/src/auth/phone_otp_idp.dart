@@ -144,16 +144,10 @@ class PhoneOtpIdp implements IdentityProvider {
     required UuidValue userToRemoveId,
     required Transaction transaction,
   }) async {
+    // نقل هوية الهاتف فقط إلى حساب المصادقة الأساسي.
+    // دمج ملفات MeerUserProfile مسؤولية معالج التطبيق،
+    // لأن الحساب الأساسي يملك ملفًا بالفعل.
     await PhoneAuthAccount.db.updateWhere(
-      session,
-      where: (t) => t.authUserId.equals(userToRemoveId),
-      columnValues: (t) => [
-        t.authUserId(userToKeepId),
-      ],
-      transaction: transaction,
-    );
-
-    await MeerUserProfile.db.updateWhere(
       session,
       where: (t) => t.authUserId.equals(userToRemoveId),
       columnValues: (t) => [

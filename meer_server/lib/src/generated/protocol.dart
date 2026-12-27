@@ -38,6 +38,8 @@ import 'model/chat_message.dart' as _im0hjx7i;
 import 'model/chat_stream_event.dart' as _imhydche;
 import 'model/conversation_presentation.dart' as _i33a6to5;
 import 'model/favorite_product.dart' as _i8l2y79r;
+import 'model/google_account_merge_request.dart' as _i1987ehs;
+import 'model/google_account_merge_request_info.dart' as _idqy10te;
 import 'model/image_upload_description.dart' as _ir1pddjn;
 import 'model/linked_auth_methods.dart' as _ieguotw7;
 import 'model/meer_city.dart' as _idc5ggrx;
@@ -51,8 +53,12 @@ import 'model/order_item_request.dart' as _i52izl0k;
 import 'model/order_presentation.dart' as _ipeun42e;
 import 'model/order_stream_event.dart' as _ikhbvwle;
 import 'model/otp_attempt.dart' as _iqg2um0o;
+import 'model/phone_account_merge_request.dart' as _i2xv71rz;
+import 'model/phone_account_merge_request_info.dart' as _i5qy69x3;
 import 'model/phone_auth_account.dart' as _iv7s17wm;
 import 'model/phone_auth_result.dart' as _iu539ble;
+import 'model/phone_link_status.dart' as _ituym4ed;
+import 'model/phone_link_verification_result.dart' as _ispsuxb0;
 import 'model/product.dart' as _igfqb4xa;
 import 'model/product_page.dart' as _i2cwna2j;
 import 'model/product_presentation.dart' as _i1kvhqyp;
@@ -67,6 +73,8 @@ export 'model/chat_message.dart';
 export 'model/chat_stream_event.dart';
 export 'model/conversation_presentation.dart';
 export 'model/favorite_product.dart';
+export 'model/google_account_merge_request.dart';
+export 'model/google_account_merge_request_info.dart';
 export 'model/image_upload_description.dart';
 export 'model/linked_auth_methods.dart';
 export 'model/meer_city.dart';
@@ -79,8 +87,12 @@ export 'model/order_item_request.dart';
 export 'model/order_presentation.dart';
 export 'model/order_stream_event.dart';
 export 'model/otp_attempt.dart';
+export 'model/phone_account_merge_request.dart';
+export 'model/phone_account_merge_request_info.dart';
 export 'model/phone_auth_account.dart';
 export 'model/phone_auth_result.dart';
+export 'model/phone_link_status.dart';
+export 'model/phone_link_verification_result.dart';
 export 'model/product.dart';
 export 'model/product_page.dart';
 export 'model/product_presentation.dart';
@@ -362,6 +374,121 @@ class Protocol extends _is.DatabaseSerializationManager {
           ],
           type: 'btree',
           isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'google_account_merge_request',
+      dartName: 'GoogleAccountMergeRequest',
+      schema: 'public',
+      module: 'meer',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'requestTokenHash',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'userToKeepId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'userToRemoveId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'googleUserIdentifierHash',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'expiresAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'google_account_merge_request_token_hash_unique_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'requestTokenHash',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'google_account_merge_request_secondary_expiry_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'userToRemoveId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'expiresAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'google_account_merge_request_primary_expiry_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'userToKeepId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'expiresAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'google_account_merge_request_expiry_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'expiresAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
           isPrimary: false,
         ),
       ],
@@ -948,6 +1075,134 @@ class Protocol extends _is.DatabaseSerializationManager {
       managed: true,
     ),
     _isp.TableDefinition(
+      name: 'phone_account_merge_request',
+      dartName: 'PhoneAccountMergeRequest',
+      schema: 'public',
+      module: 'meer',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'requestTokenHash',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'userToKeepId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'userToRemoveId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'phone',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'expiresAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'phone_account_merge_request_token_hash_unique_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'requestTokenHash',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'phone_account_merge_request_phone_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'phone',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'phone_account_merge_request_secondary_expiry_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'userToRemoveId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'expiresAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'phone_account_merge_request_primary_expiry_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'userToKeepId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'expiresAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'phone_account_merge_request_expiry_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'expiresAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
       name: 'phone_auth_account',
       dartName: 'PhoneAuthAccount',
       schema: 'public',
@@ -1391,6 +1646,12 @@ class Protocol extends _is.DatabaseSerializationManager {
     if (t == _i8l2y79r.FavoriteProduct) {
       return _i8l2y79r.FavoriteProduct.fromJson(data) as T;
     }
+    if (t == _i1987ehs.GoogleAccountMergeRequest) {
+      return _i1987ehs.GoogleAccountMergeRequest.fromJson(data) as T;
+    }
+    if (t == _idqy10te.GoogleAccountMergeRequestInfo) {
+      return _idqy10te.GoogleAccountMergeRequestInfo.fromJson(data) as T;
+    }
     if (t == _ir1pddjn.ImageUploadDescription) {
       return _ir1pddjn.ImageUploadDescription.fromJson(data) as T;
     }
@@ -1427,11 +1688,23 @@ class Protocol extends _is.DatabaseSerializationManager {
     if (t == _iqg2um0o.OtpAttempt) {
       return _iqg2um0o.OtpAttempt.fromJson(data) as T;
     }
+    if (t == _i2xv71rz.PhoneAccountMergeRequest) {
+      return _i2xv71rz.PhoneAccountMergeRequest.fromJson(data) as T;
+    }
+    if (t == _i5qy69x3.PhoneAccountMergeRequestInfo) {
+      return _i5qy69x3.PhoneAccountMergeRequestInfo.fromJson(data) as T;
+    }
     if (t == _iv7s17wm.PhoneAuthAccount) {
       return _iv7s17wm.PhoneAuthAccount.fromJson(data) as T;
     }
     if (t == _iu539ble.PhoneAuthResult) {
       return _iu539ble.PhoneAuthResult.fromJson(data) as T;
+    }
+    if (t == _ituym4ed.PhoneLinkStatus) {
+      return _ituym4ed.PhoneLinkStatus.fromJson(data) as T;
+    }
+    if (t == _ispsuxb0.PhoneLinkVerificationResult) {
+      return _ispsuxb0.PhoneLinkVerificationResult.fromJson(data) as T;
     }
     if (t == _igfqb4xa.Product) {
       return _igfqb4xa.Product.fromJson(data) as T;
@@ -1498,6 +1771,18 @@ class Protocol extends _is.DatabaseSerializationManager {
       return (data != null ? _i8l2y79r.FavoriteProduct.fromJson(data) : null)
           as T;
     }
+    if (t == _is.getType<_i1987ehs.GoogleAccountMergeRequest?>()) {
+      return (data != null
+              ? _i1987ehs.GoogleAccountMergeRequest.fromJson(data)
+              : null)
+          as T;
+    }
+    if (t == _is.getType<_idqy10te.GoogleAccountMergeRequestInfo?>()) {
+      return (data != null
+              ? _idqy10te.GoogleAccountMergeRequestInfo.fromJson(data)
+              : null)
+          as T;
+    }
     if (t == _is.getType<_ir1pddjn.ImageUploadDescription?>()) {
       return (data != null
               ? _ir1pddjn.ImageUploadDescription.fromJson(data)
@@ -1544,12 +1829,34 @@ class Protocol extends _is.DatabaseSerializationManager {
     if (t == _is.getType<_iqg2um0o.OtpAttempt?>()) {
       return (data != null ? _iqg2um0o.OtpAttempt.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_i2xv71rz.PhoneAccountMergeRequest?>()) {
+      return (data != null
+              ? _i2xv71rz.PhoneAccountMergeRequest.fromJson(data)
+              : null)
+          as T;
+    }
+    if (t == _is.getType<_i5qy69x3.PhoneAccountMergeRequestInfo?>()) {
+      return (data != null
+              ? _i5qy69x3.PhoneAccountMergeRequestInfo.fromJson(data)
+              : null)
+          as T;
+    }
     if (t == _is.getType<_iv7s17wm.PhoneAuthAccount?>()) {
       return (data != null ? _iv7s17wm.PhoneAuthAccount.fromJson(data) : null)
           as T;
     }
     if (t == _is.getType<_iu539ble.PhoneAuthResult?>()) {
       return (data != null ? _iu539ble.PhoneAuthResult.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_ituym4ed.PhoneLinkStatus?>()) {
+      return (data != null ? _ituym4ed.PhoneLinkStatus.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_ispsuxb0.PhoneLinkVerificationResult?>()) {
+      return (data != null
+              ? _ispsuxb0.PhoneLinkVerificationResult.fromJson(data)
+              : null)
           as T;
     }
     if (t == _is.getType<_igfqb4xa.Product?>()) {
@@ -1675,6 +1982,9 @@ class Protocol extends _is.DatabaseSerializationManager {
       _imhydche.ChatStreamEvent => 'ChatStreamEvent',
       _i33a6to5.ConversationPresentation => 'ConversationPresentation',
       _i8l2y79r.FavoriteProduct => 'FavoriteProduct',
+      _i1987ehs.GoogleAccountMergeRequest => 'GoogleAccountMergeRequest',
+      _idqy10te.GoogleAccountMergeRequestInfo =>
+        'GoogleAccountMergeRequestInfo',
       _ir1pddjn.ImageUploadDescription => 'ImageUploadDescription',
       _ieguotw7.LinkedAuthMethods => 'LinkedAuthMethods',
       _idc5ggrx.MeerCity => 'MeerCity',
@@ -1687,8 +1997,12 @@ class Protocol extends _is.DatabaseSerializationManager {
       _ipeun42e.OrderPresentation => 'OrderPresentation',
       _ikhbvwle.OrderStreamEvent => 'OrderStreamEvent',
       _iqg2um0o.OtpAttempt => 'OtpAttempt',
+      _i2xv71rz.PhoneAccountMergeRequest => 'PhoneAccountMergeRequest',
+      _i5qy69x3.PhoneAccountMergeRequestInfo => 'PhoneAccountMergeRequestInfo',
       _iv7s17wm.PhoneAuthAccount => 'PhoneAuthAccount',
       _iu539ble.PhoneAuthResult => 'PhoneAuthResult',
+      _ituym4ed.PhoneLinkStatus => 'PhoneLinkStatus',
+      _ispsuxb0.PhoneLinkVerificationResult => 'PhoneLinkVerificationResult',
       _igfqb4xa.Product => 'Product',
       _i2cwna2j.ProductPage => 'ProductPage',
       _i1kvhqyp.ProductPresentation => 'ProductPresentation',
@@ -1727,6 +2041,10 @@ class Protocol extends _is.DatabaseSerializationManager {
         return 'ConversationPresentation';
       case _i8l2y79r.FavoriteProduct():
         return 'FavoriteProduct';
+      case _i1987ehs.GoogleAccountMergeRequest():
+        return 'GoogleAccountMergeRequest';
+      case _idqy10te.GoogleAccountMergeRequestInfo():
+        return 'GoogleAccountMergeRequestInfo';
       case _ir1pddjn.ImageUploadDescription():
         return 'ImageUploadDescription';
       case _ieguotw7.LinkedAuthMethods():
@@ -1751,10 +2069,18 @@ class Protocol extends _is.DatabaseSerializationManager {
         return 'OrderStreamEvent';
       case _iqg2um0o.OtpAttempt():
         return 'OtpAttempt';
+      case _i2xv71rz.PhoneAccountMergeRequest():
+        return 'PhoneAccountMergeRequest';
+      case _i5qy69x3.PhoneAccountMergeRequestInfo():
+        return 'PhoneAccountMergeRequestInfo';
       case _iv7s17wm.PhoneAuthAccount():
         return 'PhoneAuthAccount';
       case _iu539ble.PhoneAuthResult():
         return 'PhoneAuthResult';
+      case _ituym4ed.PhoneLinkStatus():
+        return 'PhoneLinkStatus';
+      case _ispsuxb0.PhoneLinkVerificationResult():
+        return 'PhoneLinkVerificationResult';
       case _igfqb4xa.Product():
         return 'Product';
       case _i2cwna2j.ProductPage():
@@ -1827,6 +2153,12 @@ class Protocol extends _is.DatabaseSerializationManager {
     if (dataClassName == 'FavoriteProduct') {
       return deserialize<_i8l2y79r.FavoriteProduct>(data['data']);
     }
+    if (dataClassName == 'GoogleAccountMergeRequest') {
+      return deserialize<_i1987ehs.GoogleAccountMergeRequest>(data['data']);
+    }
+    if (dataClassName == 'GoogleAccountMergeRequestInfo') {
+      return deserialize<_idqy10te.GoogleAccountMergeRequestInfo>(data['data']);
+    }
     if (dataClassName == 'ImageUploadDescription') {
       return deserialize<_ir1pddjn.ImageUploadDescription>(data['data']);
     }
@@ -1863,11 +2195,23 @@ class Protocol extends _is.DatabaseSerializationManager {
     if (dataClassName == 'OtpAttempt') {
       return deserialize<_iqg2um0o.OtpAttempt>(data['data']);
     }
+    if (dataClassName == 'PhoneAccountMergeRequest') {
+      return deserialize<_i2xv71rz.PhoneAccountMergeRequest>(data['data']);
+    }
+    if (dataClassName == 'PhoneAccountMergeRequestInfo') {
+      return deserialize<_i5qy69x3.PhoneAccountMergeRequestInfo>(data['data']);
+    }
     if (dataClassName == 'PhoneAuthAccount') {
       return deserialize<_iv7s17wm.PhoneAuthAccount>(data['data']);
     }
     if (dataClassName == 'PhoneAuthResult') {
       return deserialize<_iu539ble.PhoneAuthResult>(data['data']);
+    }
+    if (dataClassName == 'PhoneLinkStatus') {
+      return deserialize<_ituym4ed.PhoneLinkStatus>(data['data']);
+    }
+    if (dataClassName == 'PhoneLinkVerificationResult') {
+      return deserialize<_ispsuxb0.PhoneLinkVerificationResult>(data['data']);
     }
     if (dataClassName == 'Product') {
       return deserialize<_igfqb4xa.Product>(data['data']);
@@ -1947,6 +2291,8 @@ class Protocol extends _is.DatabaseSerializationManager {
         return _im0hjx7i.ChatMessage.t;
       case _i8l2y79r.FavoriteProduct:
         return _i8l2y79r.FavoriteProduct.t;
+      case _i1987ehs.GoogleAccountMergeRequest:
+        return _i1987ehs.GoogleAccountMergeRequest.t;
       case _icptlhmq.NotificationOutbox:
         return _icptlhmq.NotificationOutbox.t;
       case _i4jr03bl.OrderConversation:
@@ -1957,6 +2303,8 @@ class Protocol extends _is.DatabaseSerializationManager {
         return _iae72vfi.OrderItem.t;
       case _iqg2um0o.OtpAttempt:
         return _iqg2um0o.OtpAttempt.t;
+      case _i2xv71rz.PhoneAccountMergeRequest:
+        return _i2xv71rz.PhoneAccountMergeRequest.t;
       case _iv7s17wm.PhoneAuthAccount:
         return _iv7s17wm.PhoneAuthAccount.t;
       case _igfqb4xa.Product:

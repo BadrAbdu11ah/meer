@@ -1,0 +1,5 @@
+class: PhoneLinkVerificationResult
+
+fields:
+  status: PhoneLinkStatus
+  mergeRequest: PhoneAccountMergeRequestInfo?

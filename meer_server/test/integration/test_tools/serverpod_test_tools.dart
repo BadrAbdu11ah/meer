@@ -26,6 +26,8 @@ import 'package:meer_server/src/generated/model/chat_stream_event.dart'
     as _iy3hlsk6;
 import 'package:meer_server/src/generated/model/conversation_presentation.dart'
     as _ilkgfc37;
+import 'package:meer_server/src/generated/model/google_account_merge_request_info.dart'
+    as _iktyez5u;
 import 'package:meer_server/src/generated/model/image_upload_description.dart'
     as _ipzrgtmi;
 import 'package:meer_server/src/generated/model/linked_auth_methods.dart'
@@ -42,6 +44,8 @@ import 'package:meer_server/src/generated/model/order_presentation.dart'
     as _is56wy8u;
 import 'package:meer_server/src/generated/model/order_stream_event.dart'
     as _ibxal1qk;
+import 'package:meer_server/src/generated/model/phone_link_verification_result.dart'
+    as _i6sm6wb1;
 import 'package:meer_server/src/generated/model/product.dart' as _iq8dxf2n;
 import 'package:meer_server/src/generated/model/product_page.dart' as _iswxqvvb;
 import 'package:meer_server/src/generated/model/product_presentation.dart'
@@ -535,6 +539,41 @@ class _AppAuthEndpoint {
     });
   }
 
+  _ida.Future<_i6sm6wb1.PhoneLinkVerificationResult> verifyPhoneLinkOtp(
+    _ist.TestSessionBuilder sessionBuilder,
+    String phone,
+    String code,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'appAuth',
+            method: 'verifyPhoneLinkOtp',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'appAuth',
+          methodName: 'verifyPhoneLinkOtp',
+          parameters: _ist.testObjectToJson({
+            'phone': phone,
+            'code': code,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i6sm6wb1.PhoneLinkVerificationResult>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Future<_iipoceo5.LinkedAuthMethods> linkGoogleAccount(
     _ist.TestSessionBuilder sessionBuilder,
     String idToken,
@@ -559,6 +598,104 @@ class _AppAuthEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_iipoceo5.LinkedAuthMethods>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iktyez5u.GoogleAccountMergeRequestInfo>
+  requestGoogleAccountMerge(
+    _ist.TestSessionBuilder sessionBuilder,
+    String idToken,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'appAuth',
+            method: 'requestGoogleAccountMerge',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'appAuth',
+          methodName: 'requestGoogleAccountMerge',
+          parameters: _ist.testObjectToJson({'idToken': idToken}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iktyez5u.GoogleAccountMergeRequestInfo>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<void> confirmGoogleAccountMerge(
+    _ist.TestSessionBuilder sessionBuilder,
+    String idToken,
+    String requestToken,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'appAuth',
+            method: 'confirmGoogleAccountMerge',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'appAuth',
+          methodName: 'confirmGoogleAccountMerge',
+          parameters: _ist.testObjectToJson({
+            'idToken': idToken,
+            'requestToken': requestToken,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<void>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<void> confirmPhoneAccountMerge(
+    _ist.TestSessionBuilder sessionBuilder,
+    String requestToken,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'appAuth',
+            method: 'confirmPhoneAccountMerge',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'appAuth',
+          methodName: 'confirmPhoneAccountMerge',
+          parameters: _ist.testObjectToJson({'requestToken': requestToken}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<void>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

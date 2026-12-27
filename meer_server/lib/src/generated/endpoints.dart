@@ -268,6 +268,31 @@ class Endpoints extends _is.EndpointDispatch {
                     params['code'],
                   ),
         ),
+        'verifyPhoneLinkOtp': _is.MethodConnector(
+          name: 'verifyPhoneLinkOtp',
+          params: {
+            'phone': _is.ParameterDescription(
+              name: 'phone',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['appAuth'] as _ifrhcmrx.AppAuthEndpoint)
+                  .verifyPhoneLinkOtp(
+                    session,
+                    params['phone'],
+                    params['code'],
+                  ),
+        ),
         'linkGoogleAccount': _is.MethodConnector(
           name: 'linkGoogleAccount',
           params: {
@@ -285,6 +310,69 @@ class Endpoints extends _is.EndpointDispatch {
                   .linkGoogleAccount(
                     session,
                     params['idToken'],
+                  ),
+        ),
+        'requestGoogleAccountMerge': _is.MethodConnector(
+          name: 'requestGoogleAccountMerge',
+          params: {
+            'idToken': _is.ParameterDescription(
+              name: 'idToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['appAuth'] as _ifrhcmrx.AppAuthEndpoint)
+                  .requestGoogleAccountMerge(
+                    session,
+                    params['idToken'],
+                  ),
+        ),
+        'confirmGoogleAccountMerge': _is.MethodConnector(
+          name: 'confirmGoogleAccountMerge',
+          params: {
+            'idToken': _is.ParameterDescription(
+              name: 'idToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'requestToken': _is.ParameterDescription(
+              name: 'requestToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['appAuth'] as _ifrhcmrx.AppAuthEndpoint)
+                  .confirmGoogleAccountMerge(
+                    session,
+                    params['idToken'],
+                    params['requestToken'],
+                  ),
+        ),
+        'confirmPhoneAccountMerge': _is.MethodConnector(
+          name: 'confirmPhoneAccountMerge',
+          params: {
+            'requestToken': _is.ParameterDescription(
+              name: 'requestToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['appAuth'] as _ifrhcmrx.AppAuthEndpoint)
+                  .confirmPhoneAccountMerge(
+                    session,
+                    params['requestToken'],
                   ),
         ),
         'checkPhoneAvailableForLink': _is.MethodConnector(

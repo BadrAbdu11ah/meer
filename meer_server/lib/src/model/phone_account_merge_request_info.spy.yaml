@@ -1,0 +1,7 @@
+class: PhoneAccountMergeRequestInfo
+
+fields:
+  requestToken: String
+  secondaryDisplayName: String
+  secondaryIsSeller: bool
+  expiresAt: DateTime

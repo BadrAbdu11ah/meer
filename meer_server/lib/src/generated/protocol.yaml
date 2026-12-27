@@ -8,7 +8,11 @@ appAuth:
   - hasAccount:
   - sendOtp:
   - linkVerifiedPhone:
+  - verifyPhoneLinkOtp:
   - linkGoogleAccount:
+  - requestGoogleAccountMerge:
+  - confirmGoogleAccountMerge:
+  - confirmPhoneAccountMerge:
   - checkPhoneAvailableForLink:
   - getLinkedAuthMethods:
   - verifyOtp:

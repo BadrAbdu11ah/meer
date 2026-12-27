@@ -115,7 +115,6 @@ void main() {
     const expectedMessages = {
       'INVALID_GOOGLE_TOKEN': 'تعذر التحقق من حساب Google. حاول مرة أخرى.',
       'PHONE_NOT_VERIFIED': 'يجب توثيق رقم الهاتف قبل ربط حساب Google.',
-      'GOOGLE_ACCOUNT_ALREADY_IN_USE': 'حساب Google مرتبط بمستخدم آخر.',
       'ACCOUNT_ALREADY_HAS_GOOGLE': 'هذا الحساب مرتبط بحساب Google آخر بالفعل.',
     };
 
@@ -137,6 +136,59 @@ void main() {
         expect(failure.code, code);
       });
     }
+
+    test(
+      'when Google identity belongs to another account '
+      'then merge confirmation is requested',
+      () async {
+        final provider = _FakeTokenProvider(token: 'google-id-token');
+
+        final linkedTokens = <String>[];
+        final requestedTokens = <String>[];
+
+        final repository = AuthRepository(
+          googleIdTokenProvider: provider,
+          googleAccountLinker: (idToken) async {
+            linkedTokens.add(idToken);
+
+            throw MeerException(
+              code: 'GOOGLE_ACCOUNT_ALREADY_IN_USE',
+              message: 'raw server text',
+            );
+          },
+          googleAccountMergeRequester: (idToken) async {
+            requestedTokens.add(idToken);
+
+            return GoogleAccountMergeRequestInfo(
+              requestToken: 'one-time-request-token',
+              primaryDisplayName: 'Primary Account',
+              primaryIsSeller: false,
+              expiresAt: DateTime.now().toUtc().add(
+                const Duration(minutes: 5),
+              ),
+            );
+          },
+        );
+
+        final result = await repository.linkGoogleAccount();
+
+        expect(provider.calls, 1);
+        expect(linkedTokens, ['google-id-token']);
+        expect(requestedTokens, ['google-id-token']);
+
+        expect(result, isA<GoogleLinkMergeConfirmationRequired>());
+
+        final confirmation =
+            (result as GoogleLinkMergeConfirmationRequired).details;
+
+        expect(confirmation.primaryDisplayName, 'Primary Account');
+        expect(confirmation.primaryIsSeller, isFalse);
+        expect(
+          confirmation.expiresAt.isAfter(DateTime.now().toUtc()),
+          isTrue,
+        );
+      },
+    );
 
     test('overlapping calls are rejected while one is in progress', () async {
       final gate = Completer<String>();

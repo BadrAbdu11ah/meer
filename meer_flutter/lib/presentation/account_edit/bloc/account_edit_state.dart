@@ -45,6 +45,59 @@ sealed class AccountEditState with _$AccountEditState {
   const factory AccountEditState.googleLinkCancelled() =
       _AccountEditGoogleLinkCancelled;
 
+  /// ينتظر موافقة المستخدم على دمج الحسابين.
+  const factory AccountEditState.googleMergeConfirmationRequired(
+    GoogleMergeConfirmationDetails details,
+  ) = _AccountEditGoogleMergeConfirmationRequired;
+
+  /// اكتمل الدمج وتم تنظيف الجلسة المحلية.
+  const factory AccountEditState.googleMergeCompleted() =
+      _AccountEditGoogleMergeCompleted;
+
   const factory AccountEditState.googleLinkError(String message) =
       _AccountEditGoogleLinkError;
+
+  /// جارٍ إرسال OTP لربط رقم الهاتف بالحساب الحالي.
+  const factory AccountEditState.sendingPhoneLinkOtp() =
+      _AccountEditSendingPhoneLinkOtp;
+
+  /// أُرسل OTP بنجاح؛ تعرض الشاشة حقل إدخال رمز التحقق.
+  const factory AccountEditState.phoneLinkOtpSent(String phone) =
+      _AccountEditPhoneLinkOtpSent;
+
+  /// جارٍ التحقق من رمز OTP وإتمام الربط أو طلب الدمج.
+  const factory AccountEditState.verifyingPhoneLink() =
+      _AccountEditVerifyingPhoneLink;
+
+  /// رُبط رقم الهاتف بالحساب الحالي مباشرة.
+  const factory AccountEditState.phoneLinkLinked(LinkedAuthMethods methods) =
+      _AccountEditPhoneLinkLinked;
+
+  /// رقم الهاتف مملوك لحساب هاتف مستقل؛ ينتظر موافقة المستخدم على الدمج.
+  const factory AccountEditState.phoneMergeConfirmationRequired(
+    PhoneMergeConfirmationDetails details,
+  ) = _AccountEditPhoneMergeConfirmationRequired;
+
+  /// اكتمل دمج حساب الهاتف في الحساب الحالي وبقيت الجلسة فعالة.
+  const factory AccountEditState.phoneMergeCompleted(
+    LinkedAuthMethods methods,
+  ) = _AccountEditPhoneMergeCompleted;
+
+  /// أكّد الخادم الدمج لكن تعذّر تحديث طرق المصادقة محليًا؛
+  /// تُعرض كنجاح لأن الدمج نفسه تم على الخادم.
+  const factory AccountEditState.phoneMergeCompletedUnverified() =
+      _AccountEditPhoneMergeCompletedUnverified;
+
+  /// تعذّر تحديد نتيجة تأكيد الدمج (انقطاع اتصال مع فشل الاستعلام)؛
+  /// ليست فشلًا مؤكدًا ولا نجاحًا مؤكدًا.
+  const factory AccountEditState.phoneLinkOutcomeUnknown() =
+      _AccountEditPhoneLinkOutcomeUnknown;
+
+  /// أُلغي طلب دمج حساب الهاتف.
+  const factory AccountEditState.phoneLinkCancelled() =
+      _AccountEditPhoneLinkCancelled;
+
+  /// فشل أي خطوة في تدفق ربط الهاتف.
+  const factory AccountEditState.phoneLinkError(String message) =
+      _AccountEditPhoneLinkError;
 }

@@ -22,6 +22,8 @@ import 'package:meer_client/src/protocol/model/chat_stream_event.dart'
     as _i4vr5gs5;
 import 'package:meer_client/src/protocol/model/conversation_presentation.dart'
     as _in1w08gq;
+import 'package:meer_client/src/protocol/model/google_account_merge_request_info.dart'
+    as _innzny90;
 import 'package:meer_client/src/protocol/model/image_upload_description.dart'
     as _i9nqlixc;
 import 'package:meer_client/src/protocol/model/linked_auth_methods.dart'
@@ -38,6 +40,8 @@ import 'package:meer_client/src/protocol/model/order_presentation.dart'
     as _izvi99z2;
 import 'package:meer_client/src/protocol/model/order_stream_event.dart'
     as _i0bmm5rq;
+import 'package:meer_client/src/protocol/model/phone_link_verification_result.dart'
+    as _ivqb908m;
 import 'package:meer_client/src/protocol/model/product.dart' as _i90cwas4;
 import 'package:meer_client/src/protocol/model/product_page.dart' as _ihxijtql;
 import 'package:meer_client/src/protocol/model/product_presentation.dart'
@@ -183,6 +187,34 @@ class EndpointAppAuth extends _isc.EndpointRef {
     },
   );
 
+  /// يثبت ملكية رقم هاتف عبر OTP لحساب Google الحالي ويصنّف نتيجة الربط.
+  ///
+  /// هذه العملية لا تنشئ AuthUser ولا تصدر جلسة جديدة ولا تغيّر الجلسة
+  /// الحالية: هوية المستخدم تؤخذ حصرًا من `session.authenticated`، ولا
+  /// يُستدعى `PhoneOtpIdp.login` أو أي Token Issuer. فحص ملكية الرقم
+  /// لا يبدأ إلا بعد نجاح التحقق من OTP، حتى لا يكشفEndpoint ما إذا كان
+  /// الرقم مستخدمًا قبل إثبات الملكية.
+  ///
+  /// النتائج:
+  /// - `alreadyLinkedToCurrentAccount`: الرقم مملوك للحساب الحالي، مع
+  ///   إصلاح سجلات الربط القديمة الناقصة داخل المعاملة نفسها.
+  /// - `linked`: الرقم متاح ورُبط بالحساب الحالي مباشرة.
+  /// - `phoneAccountMergeRequired`: الرقم مملوك لحساب هاتف فقط، وأُنشئ
+  ///   طلب دمج قصير العمر يُعاد رمزه للعميل مرة واحدة فقط.
+  /// - `googleAccountConflict`: مالك الرقم لديه هوية Google أخرى.
+  /// - `otherConflict`: بيانات متعارضة أو قديمة لا يمكن إثباتها بأمان.
+  _ida.Future<_ivqb908m.PhoneLinkVerificationResult> verifyPhoneLinkOtp(
+    String phone,
+    String code,
+  ) => caller.callServerEndpoint<_ivqb908m.PhoneLinkVerificationResult>(
+    'appAuth',
+    'verifyPhoneLinkOtp',
+    {
+      'phone': phone,
+      'code': code,
+    },
+  );
+
   /// يربط حساب Google الموثّق بالحساب الحالي.
   ///
   /// هذه عملية ربط فقط: لا تنشئ AuthUser جديدًا ولا تصدر جلسة
@@ -197,6 +229,50 @@ class EndpointAppAuth extends _isc.EndpointRef {
         'appAuth',
         'linkGoogleAccount',
         {'idToken': idToken},
+      );
+
+  _ida.Future<_innzny90.GoogleAccountMergeRequestInfo>
+  requestGoogleAccountMerge(String idToken) =>
+      caller.callServerEndpoint<_innzny90.GoogleAccountMergeRequestInfo>(
+        'appAuth',
+        'requestGoogleAccountMerge',
+        {'idToken': idToken},
+      );
+
+  /// Confirms merging the currently authenticated phone account
+  /// into the exact Google account recorded in the user's merge request.
+  ///
+  /// The request token is one-time and expires after five minutes.
+  _ida.Future<void> confirmGoogleAccountMerge(
+    String idToken,
+    String requestToken,
+  ) => caller.callServerEndpoint<void>(
+    'appAuth',
+    'confirmGoogleAccountMerge',
+    {
+      'idToken': idToken,
+      'requestToken': requestToken,
+    },
+  );
+
+  /// يؤكد دمج حساب الهاتف الثانوي في حساب Google الحالي.
+  ///
+  /// على عكس [confirmGoogleAccountMerge]، الحساب الأساسي هو دائمًا
+  /// المستخدم المصادق عليه حاليًا (`userToKeepId` في الطلب يجب أن
+  /// يطابقه)، والحساب الثانوي هو مالك هوية الهاتف الموثّقة عبر OTP.
+  ///
+  /// لا تُصدر هذه العملية جلسة جديدة ولا تغيّر جلسة Google الحالية:
+  /// `AccountMerger` ينقل الهوية والحساب الثانوي فقط، وإبطال الجلسات
+  /// يقتصر على الحساب المحذوف بعد نجاح المعاملة.
+  ///
+  /// استهلاك الطلب والدمج ذريان داخل معاملة واحدة: إما ينجح الدمج
+  /// كاملًا أو تتراجع كل التغييرات بما فيها حذف الطلب، لذا لا يمكن
+  /// تنفيذ الطلب نفسه مرتين حتى مع تأكيدين متزامنين.
+  _ida.Future<void> confirmPhoneAccountMerge(String requestToken) =>
+      caller.callServerEndpoint<void>(
+        'appAuth',
+        'confirmPhoneAccountMerge',
+        {'requestToken': requestToken},
       );
 
   /// فحص توفر رقم الهاتف للربط بالحساب الحالي قبل إرسال OTP.
