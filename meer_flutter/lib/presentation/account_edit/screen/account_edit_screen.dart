@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meer_client/meer_client.dart';
 import 'package:meer_flutter/presentation/account_edit/bloc/account_edit_bloc.dart';
 import 'package:meer_flutter/presentation/account_edit/view/account_edit_view.dart';
+import 'package:meer_flutter/presentation/shared/phone_link/bloc/phone_link_bloc.dart';
 import 'package:meer_flutter/repository/auth_repository.dart';
 
 /// شاشة تعديل معلومات الحساب — تملك الحقول النصية وربطها بحالة [AccountEditBloc].
@@ -17,8 +18,6 @@ class _AccountEditScreenState extends State<AccountEditScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _addressController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _phoneLinkCodeController = TextEditingController();
 
   MeerUserProfile? _profile;
   LinkedAuthMethods? _authMethods;
@@ -27,16 +26,11 @@ class _AccountEditScreenState extends State<AccountEditScreen> {
   var _hydrated = false;
 
   GoogleMergeConfirmationDetails? _pendingGoogleMergeDetails;
-  PhoneMergeConfirmationDetails? _pendingPhoneMergeDetails;
-  var _showPhoneLinkForm = false;
-  var _phoneLinkCodeSent = false;
 
   @override
   void dispose() {
     _nameController.dispose();
     _addressController.dispose();
-    _phoneController.dispose();
-    _phoneLinkCodeController.dispose();
     super.dispose();
   }
 
@@ -84,50 +78,6 @@ class _AccountEditScreenState extends State<AccountEditScreen> {
   void _linkGoogle() {
     context.read<AccountEditBloc>().add(
       const AccountEditEvent.googleLinkRequested(),
-    );
-  }
-
-  void _startPhoneLink() {
-    setState(() => _showPhoneLinkForm = true);
-  }
-
-  void _resetPhoneLinkForm() {
-    _showPhoneLinkForm = false;
-    _phoneLinkCodeSent = false;
-    _phoneController.clear();
-    _phoneLinkCodeController.clear();
-  }
-
-  void _cancelPhoneLinkForm() {
-    // الإلغاء قبل إتمام التحقق لا ينشئ طلب دمج على الخادم،
-    // فلا حاجة لإرسال حدث إلى الـ Bloc.
-    setState(_resetPhoneLinkForm);
-  }
-
-  void _sendPhoneLinkOtp() {
-    final phone = _phoneController.text.trim();
-
-    if (phone.isEmpty) {
-      _showSnackBar('أدخل رقم الهاتف.');
-      return;
-    }
-
-    context.read<AccountEditBloc>().add(
-      AccountEditEvent.phoneLinkOtpRequested(phone: phone),
-    );
-  }
-
-  void _verifyPhoneLink() {
-    final phone = _phoneController.text.trim();
-    final code = _phoneLinkCodeController.text.trim();
-
-    if (code.isEmpty) {
-      _showSnackBar('أدخل رمز التحقق.');
-      return;
-    }
-
-    context.read<AccountEditBloc>().add(
-      AccountEditEvent.phoneLinkVerifyRequested(phone: phone, code: code),
     );
   }
 
@@ -241,166 +191,6 @@ class _AccountEditScreenState extends State<AccountEditScreen> {
     );
   }
 
-  Future<void> _confirmPhoneAccountMerge(
-    BuildContext screenContext,
-    PhoneMergeConfirmationDetails details,
-  ) async {
-    final confirmed = await showDialog<bool>(
-      context: screenContext,
-      barrierDismissible: true,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('تأكيد دمج الحسابين'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'رقم الهاتف الذي أدخلته مملوك لحساب آخر. '
-                'سيتم دمج الحساب التالي في حسابك الحالي:',
-              ),
-              const SizedBox(height: 12),
-              Text(
-                details.secondaryDisplayName,
-                style:
-                    Theme.of(
-                      dialogContext,
-                    ).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                details.secondaryIsSeller ? 'حساب بائع' : 'حساب مستخدم',
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'ما الذي سيحدث بعد الدمج؟',
-                style:
-                    Theme.of(
-                      dialogContext,
-                    ).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                '• سيُربط رقم الهاتف بحسابك الحالي (Google).',
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                '• ستُدمج بيانات الحساب الثانوي المتاحة في حسابك '
-                'وفق سياسة الدمج.',
-              ),
-              const SizedBox(height: 8),
-              const Text('• سيُحذف الحساب الثانوي نهائيًا.'),
-              const SizedBox(height: 16),
-              Text(
-                'ستبقى جلستك الحالية فعالة، ولن تحتاج إلى '
-                'تسجيل الدخول مجددًا.',
-                style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(dialogContext).colorScheme.error,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'طلب الدمج صالح لمدة خمس دقائق من وقت إنشائه.',
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('موافقة ودمج الحسابين'),
-          ),
-        ],
-      ),
-    );
-
-    if (!screenContext.mounted) return;
-
-    setState(() {
-      _pendingPhoneMergeDetails = null;
-    });
-
-    screenContext.read<AccountEditBloc>().add(
-      confirmed == true
-          ? const AccountEditEvent.phoneMergeConfirmationAccepted()
-          : const AccountEditEvent.phoneMergeConfirmationCancelled(),
-    );
-  }
-
-  Widget _buildPhoneMergeConfirmationPrompt(
-    BuildContext context,
-    PhoneMergeConfirmationDetails details,
-  ) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.phone_iphone_outlined,
-                    size: 48,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'رقم الهاتف مرتبط بحساب آخر.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    details.secondaryDisplayName,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  Text(
-                    details.secondaryIsSeller ? 'حساب بائع' : 'حساب مستخدم',
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => _confirmPhoneAccountMerge(
-                        context,
-                        details,
-                      ),
-                      child: const Text('مراجعة دمج الحسابين'),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      setState(() {
-                        _pendingPhoneMergeDetails = null;
-                      });
-
-                      context.read<AccountEditBloc>().add(
-                        const AccountEditEvent.phoneMergeConfirmationCancelled(),
-                      );
-                    },
-                    child: const Text('إلغاء'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildGoogleMergeConfirmationPrompt(
     BuildContext context,
     GoogleMergeConfirmationDetails details,
@@ -505,66 +295,12 @@ class _AccountEditScreenState extends State<AccountEditScreen> {
                 _pendingGoogleMergeDetails = details;
               });
             },
-            phoneLinkOtpSent: (phone) {
-              setState(() {
-                _showPhoneLinkForm = true;
-                _phoneLinkCodeSent = true;
-                _phoneController.text = phone;
-              });
-            },
-            phoneLinkLinked: (methods) {
-              setState(() {
-                _authMethods = methods;
-                _resetPhoneLinkForm();
-              });
-              _showSnackBar('تم ربط رقم الهاتف بنجاح.');
-            },
-            phoneMergeConfirmationRequired: (details) {
-              setState(() {
-                _pendingPhoneMergeDetails = details;
-                _resetPhoneLinkForm();
-              });
-            },
-            phoneMergeCompleted: (methods) {
-              setState(() {
-                _pendingPhoneMergeDetails = null;
-                _authMethods = methods;
-                _resetPhoneLinkForm();
-              });
-              _showSnackBar('تم دمج الحساب وربط رقم الهاتف بنجاح.');
-            },
-            phoneMergeCompletedUnverified: () {
-              // الدمج تم على الخادم؛ طرق المصادقة ستُحدَّث في
-              // التحميل التالي إن تعذّر جلبها الآن.
-              setState(() {
-                _pendingPhoneMergeDetails = null;
-                _resetPhoneLinkForm();
-              });
-              _showSnackBar('تم دمج الحساب وربط رقم الهاتف بنجاح.');
-            },
-            phoneLinkOutcomeUnknown: () {
-              _showSnackBar(
-                'تعذر التأكد من نتيجة الدمج. أعد المحاولة لاحقًا.',
-              );
-            },
-            phoneLinkCancelled: () {
-              setState(() {
-                _pendingPhoneMergeDetails = null;
-              });
-              _showSnackBar('تم إلغاء دمج الحساب.');
-            },
-            phoneLinkError: _showSnackBar,
           );
         },
         child: _pendingGoogleMergeDetails != null
             ? _buildGoogleMergeConfirmationPrompt(
                 context,
                 _pendingGoogleMergeDetails!,
-              )
-            : _pendingPhoneMergeDetails != null
-            ? _buildPhoneMergeConfirmationPrompt(
-                context,
-                _pendingPhoneMergeDetails!,
               )
             : BlocBuilder<AccountEditBloc, AccountEditState>(
                 bloc: accountEditBloc,
@@ -622,18 +358,11 @@ class _AccountEditScreenState extends State<AccountEditScreen> {
                     ),
                   );
 
-                  final phoneLinkBusy = state.maybeWhen(
-                    sendingPhoneLinkOtp: () => true,
-                    phoneLinkOtpSent: (_) => true,
-                    verifyingPhoneLink: () => true,
-                    phoneLinkLinked: (_) => true,
-                    phoneMergeCompleted: (_) => true,
-                    phoneMergeCompletedUnverified: () => true,
-                    phoneLinkOutcomeUnknown: () => true,
-                    phoneLinkCancelled: () => true,
-                    phoneLinkError: (_) => true,
-                    orElse: () => false,
-                  );
+                  // حالة الهاتف تُقرأ من PhoneLinkBloc حتى لا تعتمد
+                  // واجهة Google على phoneLinked قديم في AccountEditBloc.
+                  final phoneLinkState = context.watch<PhoneLinkBloc>().state;
+                  final phoneLinked = phoneLinkState.isPhoneLinked;
+                  final phoneLinkReady = phoneLinkState.methods != null;
 
                   return state.maybeWhen(
                     loading: () => const Center(
@@ -662,12 +391,15 @@ class _AccountEditScreenState extends State<AccountEditScreen> {
                       if (readyData != null) {
                         _authMethods = readyData.methods;
 
-                        if (!_hydrated) {
-                          final profile = readyData.profile;
+                        // الملف الشخصي يُحدَّث دائمًا بأحدث بيانات
+                        // واصلة من الـ BLoC؛ تعبئة الحقول تبقى مرة
+                        // واحدة فقط حتى لا تضيع تعديلات المستخدم.
+                        _profile = readyData.profile;
 
+                        if (!_hydrated) {
                           WidgetsBinding.instance.addPostFrameCallback((_) {
                             if (mounted && !_hydrated) {
-                              setState(() => _hydrate(profile));
+                              setState(() => _hydrate(readyData.profile));
                             }
                           });
                         }
@@ -692,19 +424,12 @@ class _AccountEditScreenState extends State<AccountEditScreen> {
                         isSaving: flags.saving,
                         isLocating: flags.locating,
                         isLinkingGoogle: flags.linking,
-                        showPhoneLinkForm: _showPhoneLinkForm,
-                        phoneLinkCodeSent: _phoneLinkCodeSent,
-                        phoneController: _phoneController,
-                        phoneLinkCodeController: _phoneLinkCodeController,
-                        isPhoneLinkBusy: phoneLinkBusy,
+                        phoneLinked: phoneLinked,
+                        phoneLinkReady: phoneLinkReady,
                         onSave: _submit,
                         onUseCurrentLocation: _useCurrentLocation,
                         onClearLocation: _clearLocation,
                         onLinkGoogle: _linkGoogle,
-                        onStartPhoneLink: _startPhoneLink,
-                        onSendPhoneLinkOtp: _sendPhoneLinkOtp,
-                        onVerifyPhoneLink: _verifyPhoneLink,
-                        onCancelPhoneLinkForm: _cancelPhoneLinkForm,
                       );
                     },
                   );

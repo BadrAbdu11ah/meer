@@ -10,6 +10,8 @@ import 'package:meer_flutter/core/services/current_user_profile_store.dart';
 import 'package:meer_flutter/core/services/location_service.dart';
 import 'package:meer_flutter/presentation/account_edit/bloc/account_edit_bloc.dart';
 import 'package:meer_flutter/presentation/account_edit/screen/account_edit_screen.dart';
+import 'package:meer_flutter/presentation/shared/phone_link/bloc/phone_link_bloc.dart';
+import 'package:meer_flutter/presentation/shared/phone_link/widgets/phone_link_section.dart';
 import 'package:meer_flutter/repository/auth_repository.dart';
 import 'package:meer_flutter/repository/seller_repository.dart';
 
@@ -257,6 +259,7 @@ void main() {
   late _FakeProfileStore profileStore;
   late _RecordingNavigatorObserver navigatorObserver;
   late AccountEditBloc bloc;
+  late PhoneLinkBloc phoneBloc;
 
   setUp(() {
     sellerRepository = _FakeSellerRepository();
@@ -271,9 +274,18 @@ void main() {
       locationService,
       profileStore,
     );
+
+    phoneBloc = PhoneLinkBloc(
+      authRepository,
+      profileStore,
+      now: () => DateTime.now(),
+    );
   });
 
-  tearDown(() => bloc.close());
+  tearDown(() async {
+    await bloc.close();
+    await phoneBloc.close();
+  });
 
   // الشاشة تحتوي على حقل الاسم ثم حقل العنوان.
   Finder nameField() => find.byType(TextFormField).at(0);
@@ -373,6 +385,25 @@ void main() {
     await tester.pump();
   }
 
+  /// نفس نمط pumpUntilBlocState لكن لحالات PhoneLinkBloc.
+  Future<PhoneLinkState> pumpUntilPhoneState(
+    WidgetTester tester,
+    Future<PhoneLinkState> stateFuture, {
+    required String reason,
+  }) async {
+    final state = await tester.runAsync(() => stateFuture);
+
+    expect(
+      state,
+      isNotNull,
+      reason: reason,
+    );
+
+    await tester.pump();
+
+    return state!;
+  }
+
   /// يفتح الشاشة كمسار ثانٍ حتى يعمل زر الرجوع بعد الحفظ.
   Future<void> pumpScreen(WidgetTester tester) async {
     await tester.pumpWidget(
@@ -384,8 +415,11 @@ void main() {
               child: TextButton(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => BlocProvider.value(
-                      value: bloc,
+                    builder: (_) => MultiBlocProvider(
+                      providers: [
+                        BlocProvider.value(value: bloc),
+                        BlocProvider.value(value: phoneBloc),
+                      ],
                       child: const AccountEditScreen(),
                     ),
                   ),
@@ -413,12 +447,23 @@ void main() {
       ),
     );
 
+    final phoneReadyFuture = phoneBloc.stream.firstWhere(
+      (state) => state.phase == PhoneLinkPhase.ready,
+    );
+
     bloc.add(const AccountEditEvent.started());
+    phoneBloc.add(const PhoneLinkStarted());
 
     final loadedState = await pumpUntilBlocState(
       tester,
       loadedStateFuture,
       reason: 'AccountEditBloc did not finish loading.',
+    );
+
+    await pumpUntilPhoneState(
+      tester,
+      phoneReadyFuture,
+      reason: 'PhoneLinkBloc did not finish loading.',
     );
 
     expect(
@@ -472,7 +517,9 @@ void main() {
       'حي النرجس، الرياض',
     );
 
-    expect(find.text('رقم الهاتف'), findsOneWidget);
+    // حالة الهاتف تأتي من PhoneLinkBloc: الرقم الموحد وحالة التوثيق.
+    expect(find.text('966500000001'), findsOneWidget);
+    expect(find.text('تم توثيق رقم هاتفك بنجاح.'), findsOneWidget);
     expect(find.text('حساب Google'), findsOneWidget);
     expect(find.text('ربط حساب Google'), findsOneWidget);
 
@@ -617,6 +664,38 @@ void main() {
 
     expect(sellerRepository.updateCalls.single.latitude, isNull);
     expect(sellerRepository.updateCalls.single.longitude, isNull);
+  });
+
+  testWidgets('unsaved edits survive transient ready rebuilds', (
+    tester,
+  ) async {
+    locationService.coordinates = (
+      latitude: 21.4,
+      longitude: 39.8,
+    );
+
+    await pumpScreen(tester);
+
+    await tester.enterText(nameField(), 'اسم قيد التعديل');
+    await tester.enterText(addressField(), 'عنوان قيد التعديل');
+
+    // locationFound يعيد البلوك إلى ready فيمر تحديث _profile
+    // من جديد؛ يجب ألا تمسح التعبئة حقول المستخدم.
+    await tapButton(
+      tester,
+      label: 'استخدام موقعي الحالي',
+    );
+
+    await pumpAction(tester);
+
+    expect(
+      tester.widget<TextFormField>(nameField()).controller!.text,
+      'اسم قيد التعديل',
+    );
+    expect(
+      tester.widget<TextFormField>(addressField()).controller!.text,
+      'عنوان قيد التعديل',
+    );
   });
 
   testWidgets('tapping link Google calls the repository once and updates', (
@@ -980,6 +1059,14 @@ void main() {
       addTearDown(tester.view.reset);
     }
 
+    /// حقول PhoneLinkSection فقط (هاتف ثم رمز) داخل القائمة الرئيسية.
+    Finder phoneFields() {
+      return find.descendant(
+        of: find.byType(PhoneLinkSection),
+        matching: find.byType(TextField),
+      );
+    }
+
     /// يفتح نموذج ربط الهاتف: يضغط الزر ثم يدخل الرقم ويرسل OTP.
     Future<void> openPhoneLinkFormAndSendOtp(WidgetTester tester) async {
       await tapButton(tester, label: 'ربط رقم هاتف');
@@ -987,77 +1074,87 @@ void main() {
 
       expect(find.text('إرسال رمز التحقق'), findsOneWidget);
 
-      // حقل الهاتف هو TextFormField الثالث (الاسم، العنوان، الهاتف).
-      await tester.scrollUntilVisible(
-        find.text('رقم سعودي يبدأ بـ 05'),
-        180,
-        scrollable: accountScrollable(),
-        maxScrolls: 40,
-      );
-      await tester.pump();
-
       await tester.enterText(
-        find.byType(TextFormField).at(2),
+        phoneFields().first,
         '0500000001',
       );
 
-      final otpSentFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          phoneLinkOtpSent: (_) => true,
-          orElse: () => false,
-        ),
-      );
-
-      final readyFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          ready: (_, _) => true,
-          orElse: () => false,
-        ),
+      final codeSentFuture = phoneBloc.stream.firstWhere(
+        (state) => state.isCodeSent,
       );
 
       await tapButton(tester, label: 'إرسال رمز التحقق');
 
-      await pumpUntilBlocState(
+      await pumpUntilPhoneState(
         tester,
-        otpSentFuture,
-        reason: 'BLoC did not emit phoneLinkOtpSent.',
-      );
-
-      // انتظار عودة الحالة العابرة إلى ready قبل فحص الواجهة.
-      await pumpUntilBlocState(
-        tester,
-        readyFuture,
-        reason: 'BLoC did not return to ready after sending OTP.',
+        codeSentFuture,
+        reason: 'PhoneLinkBloc did not confirm the OTP send.',
       );
 
       await pumpAction(tester);
 
       expect(find.text('رمز التحقق'), findsWidgets);
-      expect(find.text('تأكيد الربط'), findsOneWidget);
+      expect(find.text('تأكيد ربط رقم الهاتف'), findsOneWidget);
     }
 
-    /// يُكمل إدخال الرمز ويضغط «تأكيد الربط».
+    /// يُكمل إدخال الرمز ويضغط «تأكيد ربط رقم الهاتف».
     Future<void> enterCodeAndConfirm(WidgetTester tester) async {
-      // حقل الرمز هو TextFormField الرابع بعد ظهوره؛ قد يحتاج
-      // التمرير لأن القائمة تبني العناصر الكسول.
-      await tester.scrollUntilVisible(
-        find.text('رمز OTP المرسل إلى جوالك'),
-        180,
-        scrollable: accountScrollable(),
-        maxScrolls: 40,
-      );
-      await tester.pump();
-
       await tester.enterText(
-        find.byType(TextFormField).at(3),
-        '123456',
+        phoneFields().last,
+        '1234',
       );
 
-      await tapButton(tester, label: 'تأكيد الربط');
+      await tapButton(tester, label: 'تأكيد ربط رقم الهاتف');
+    }
+
+    /// ينفذ طلب الدمج حتى تظهر نافذة التأكيد.
+    Future<void> requestPhoneMerge(WidgetTester tester) async {
+      authRepository.verifyResult = PhoneLinkMergeConfirmationRequired(
+        _phoneMergeDetails(),
+      );
+
+      await openPhoneLinkFormAndSendOtp(tester);
+
+      final awaitingFuture = phoneBloc.stream.firstWhere(
+        (state) => state.phase == PhoneLinkPhase.awaitingMergeConfirmation,
+      );
+
+      await enterCodeAndConfirm(tester);
+
+      await pumpUntilPhoneState(
+        tester,
+        awaitingFuture,
+        reason: 'PhoneLinkBloc did not request merge confirmation.',
+      );
+
+      await pumpAction(tester);
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('تأكيد دمج الحسابين'), findsOneWidget);
+      expect(find.text('حساب هاتف قديم'), findsOneWidget);
+      expect(find.text('حساب بائع'), findsOneWidget);
+      expect(authRepository.phoneConfirmCalls, 0);
     }
 
     testWidgets(
-      'shows the phone link button only for Google-linked accounts',
+      'shows linked phone status from PhoneLinkBloc for linked accounts',
+      (tester) async {
+        useTallSurface(tester);
+        authRepository.methodsResult = Right(
+          _methods(phoneLinked: true, googleLinked: true),
+        );
+
+        await pumpScreen(tester);
+
+        // الرقم الموحد وحالة التوثيق من PhoneLinkSection.
+        expect(find.text('966500000001'), findsOneWidget);
+        expect(find.text('تم توثيق رقم هاتفك بنجاح.'), findsOneWidget);
+        expect(find.text('ربط رقم هاتف'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'shows the phone link button for Google-linked accounts without phone',
       (tester) async {
         useTallSurface(tester);
         authRepository.methodsResult = Right(
@@ -1067,36 +1164,47 @@ void main() {
         await pumpScreen(tester);
 
         expect(find.text('ربط رقم هاتف'), findsOneWidget);
-        expect(find.text('غير مرتبط'), findsWidgets);
       },
     );
 
-    testWidgets('hides the phone link button when phone is linked', (
-      tester,
-    ) async {
-      useTallSurface(tester);
-      authRepository.methodsResult = Right(
-        _methods(phoneLinked: true, googleLinked: true),
-      );
+    testWidgets(
+      'hides the phone link section when neither method is linked',
+      (tester) async {
+        useTallSurface(tester);
+        // حالة اصطناعية: كل جلسة حقيقية تصدر من تسجيل هاتف أو Google
+        // فـ LinkedAuthMethods لا يمكن أن يحمل false/false في الإنتاج،
+        // لكن الواجهة تبقى دفاعية إن وصلت الاستجابة بهذه الحالة.
+        authRepository.methodsResult = Right(
+          _methods(phoneLinked: false, googleLinked: false),
+        );
 
-      await pumpScreen(tester);
+        await pumpScreen(tester);
 
-      expect(find.text('ربط رقم هاتف'), findsNothing);
-    });
+        expect(find.text('ربط رقم هاتف'), findsNothing);
+        expect(find.text('ربط حساب Google'), findsNothing);
+        expect(
+          find.text('يجب توثيق رقم الهاتف أولاً قبل ربط حساب Google.'),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('hides the phone link button when Google is not linked', (
-      tester,
-    ) async {
-      useTallSurface(tester);
-      authRepository.methodsResult = Right(
-        _methods(phoneLinked: false, googleLinked: false),
-      );
+    testWidgets(
+      'phone-linked account without Google shows the Google link action',
+      (tester) async {
+        useTallSurface(tester);
+        authRepository.methodsResult = Right(
+          _methods(phoneLinked: true, googleLinked: false),
+        );
 
-      await pumpScreen(tester);
+        await pumpScreen(tester);
 
-      expect(find.text('ربط رقم هاتف'), findsNothing);
-      expect(find.text('ربط حساب Google'), findsNothing);
-    });
+        // phoneLinked مقروء من PhoneLinkBloc؛ googleLinked من
+        // AccountEditBloc — الحساب المؤهل يظهر زر ربط Google.
+        expect(find.text('ربط حساب Google'), findsOneWidget);
+        expect(find.text('غير مرتبط'), findsWidgets);
+      },
+    );
 
     testWidgets('send OTP then verify links the phone directly', (
       tester,
@@ -1105,6 +1213,9 @@ void main() {
       authRepository.methodsResult = Right(
         _methods(phoneLinked: false, googleLinked: true),
       );
+      authRepository.verifyResult = PhoneLinkLinked(
+        _methods(phoneLinked: true, googleLinked: true),
+      );
 
       await pumpScreen(tester);
 
@@ -1112,234 +1223,30 @@ void main() {
 
       expect(authRepository.sendOtpPhones, ['0500000001']);
 
-      final linkedFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          phoneLinkLinked: (_) => true,
-          orElse: () => false,
-        ),
-      );
-
-      final readyFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          ready: (_, _) => true,
-          orElse: () => false,
-        ),
+      final linkedFuture = phoneBloc.stream.firstWhere(
+        (state) => state.isPhoneLinked,
       );
 
       await enterCodeAndConfirm(tester);
 
-      await pumpUntilBlocState(
+      await pumpUntilPhoneState(
         tester,
         linkedFuture,
-        reason: 'BLoC did not emit phoneLinkLinked.',
+        reason: 'PhoneLinkBloc did not link the phone.',
       );
-
-      await pumpUntilBlocState(
-        tester,
-        readyFuture,
-        reason: 'BLoC did not return to ready after linking.',
-      );
-
-      expect(authRepository.verifyCalls, [
-        (phone: '0500000001', code: '123456'),
-      ]);
-      expect(authRepository.phoneConfirmCalls, 0);
 
       await pumpAction(tester);
 
+      expect(authRepository.verifyCalls, hasLength(1));
+      expect(authRepository.verifyCalls.single.phone, '0500000001');
+      expect(authRepository.verifyCalls.single.code, '1234');
+      expect(authRepository.phoneConfirmCalls, 0);
       expect(find.text('تم ربط رقم الهاتف بنجاح.'), findsOneWidget);
       expect(find.text('ربط رقم هاتف'), findsNothing);
-      expect(find.text('مرتبط'), findsWidgets);
+      expect(find.text('966500000001'), findsWidgets);
     });
 
-    testWidgets('merge required shows confirmation card and approve merges', (
-      tester,
-    ) async {
-      useTallSurface(tester);
-      authRepository.methodsResult = Right(
-        _methods(phoneLinked: false, googleLinked: true),
-      );
-      authRepository.verifyResult = PhoneLinkMergeConfirmationRequired(
-        _phoneMergeDetails(),
-      );
-
-      await pumpScreen(tester);
-
-      await openPhoneLinkFormAndSendOtp(tester);
-
-      final mergeStateFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          phoneMergeConfirmationRequired: (_) => true,
-          orElse: () => false,
-        ),
-      );
-
-      await enterCodeAndConfirm(tester);
-
-      await pumpUntilBlocState(
-        tester,
-        mergeStateFuture,
-        reason: 'BLoC did not emit phoneMergeConfirmationRequired.',
-      );
-
-      await pumpAction(tester);
-
-      // بطاقة المراجعة بدل النموذج.
-      expect(find.text('رقم الهاتف مرتبط بحساب آخر.'), findsOneWidget);
-      expect(find.text('حساب هاتف قديم'), findsOneWidget);
-      expect(find.text('حساب بائع'), findsOneWidget);
-      expect(find.text('مراجعة دمج الحسابين'), findsOneWidget);
-      expect(authRepository.phoneConfirmCalls, 0);
-
-      // فتح نافذة التأكيد والضغط على الموافقة.
-      await tester.tap(buttonForLabel('مراجعة دمج الحسابين'));
-
-      for (var i = 0; i < 20; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-
-        if (find.byType(AlertDialog).evaluate().isNotEmpty) break;
-      }
-
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.text('تأكيد دمج الحسابين'), findsOneWidget);
-
-      final completedFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          ready: (_, _) => true,
-          orElse: () => false,
-        ),
-      );
-
-      await tester.tap(buttonForLabel('موافقة ودمج الحسابين'));
-
-      await pumpUntilBlocState(
-        tester,
-        completedFuture,
-        reason: 'BLoC did not return to ready after merge.',
-      );
-
-      await pumpAction(tester);
-
-      expect(authRepository.phoneConfirmCalls, 1);
-      expect(find.text('تم دمج الحساب وربط رقم الهاتف بنجاح.'), findsOneWidget);
-    });
-
-    testWidgets('declining the merge card cancels without confirming', (
-      tester,
-    ) async {
-      useTallSurface(tester);
-      authRepository.methodsResult = Right(
-        _methods(phoneLinked: false, googleLinked: true),
-      );
-      authRepository.verifyResult = PhoneLinkMergeConfirmationRequired(
-        _phoneMergeDetails(),
-      );
-
-      await pumpScreen(tester);
-
-      await openPhoneLinkFormAndSendOtp(tester);
-
-      final mergeStateFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          phoneMergeConfirmationRequired: (_) => true,
-          orElse: () => false,
-        ),
-      );
-
-      await enterCodeAndConfirm(tester);
-
-      await pumpUntilBlocState(
-        tester,
-        mergeStateFuture,
-        reason: 'BLoC did not emit phoneMergeConfirmationRequired.',
-      );
-
-      await pumpAction(tester);
-
-      // زر «إلغاء» في بطاقة المراجعة (النموذج أُخفي).
-      final readyFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          ready: (_, _) => true,
-          orElse: () => false,
-        ),
-      );
-
-      await tester.tap(buttonForLabel('إلغاء'));
-
-      await pumpUntilBlocState(
-        tester,
-        readyFuture,
-        reason: 'BLoC did not return to ready after cancelling.',
-      );
-
-      await pumpAction(tester);
-
-      expect(authRepository.phoneCancelCalls, 1);
-      expect(authRepository.phoneConfirmCalls, 0);
-      expect(find.text('تم إلغاء دمج الحساب.'), findsOneWidget);
-
-      // عادت الواجهة إلى النموذج العادي.
-      expect(find.text('رقم الهاتف مرتبط بحساب آخر.'), findsNothing);
-    });
-
-    testWidgets('declining inside the merge dialog cancels the request', (
-      tester,
-    ) async {
-      useTallSurface(tester);
-      authRepository.methodsResult = Right(
-        _methods(phoneLinked: false, googleLinked: true),
-      );
-      authRepository.verifyResult = PhoneLinkMergeConfirmationRequired(
-        _phoneMergeDetails(),
-      );
-
-      await pumpScreen(tester);
-
-      await openPhoneLinkFormAndSendOtp(tester);
-
-      final mergeStateFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          phoneMergeConfirmationRequired: (_) => true,
-          orElse: () => false,
-        ),
-      );
-
-      await enterCodeAndConfirm(tester);
-
-      await pumpUntilBlocState(
-        tester,
-        mergeStateFuture,
-        reason: 'BLoC did not emit phoneMergeConfirmationRequired.',
-      );
-
-      await pumpAction(tester);
-
-      await tester.tap(buttonForLabel('مراجعة دمج الحسابين'));
-
-      for (var i = 0; i < 20; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-
-        if (find.byType(AlertDialog).evaluate().isNotEmpty) break;
-      }
-
-      expect(find.byType(AlertDialog), findsOneWidget);
-
-      // «إلغاء» موجود أيضًا في البطاقة خلف النافذة؛ نحصر الضغط
-      // داخل الـ AlertDialog.
-      await tester.tap(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.text('إلغاء'),
-        ),
-      );
-      await pumpAction(tester);
-
-      expect(authRepository.phoneCancelCalls, 1);
-      expect(authRepository.phoneConfirmCalls, 0);
-      expect(find.byType(AlertDialog), findsNothing);
-    });
-
-    testWidgets('googleAccountConflict shows a safe error message', (
+    testWidgets('verification failure keeps the OTP form available', (
       tester,
     ) async {
       useTallSurface(tester);
@@ -1347,55 +1254,36 @@ void main() {
         _methods(phoneLinked: false, googleLinked: true),
       );
       authRepository.verifyResult = const PhoneLinkFailed(
-        AuthFailure(
-          'رقم الهاتف مرتبط بحساب Google آخر، ولا يمكن دمجه مع حسابك.',
-        ),
+        ServerFailure('رمز التحقق غير صحيح'),
       );
 
       await pumpScreen(tester);
 
       await openPhoneLinkFormAndSendOtp(tester);
 
-      final errorFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          phoneLinkError: (_) => true,
-          orElse: () => false,
-        ),
-      );
-
-      final readyFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          ready: (_, _) => true,
-          orElse: () => false,
-        ),
+      final errorFuture = phoneBloc.stream.firstWhere(
+        (state) => state.notice?.type == PhoneLinkNoticeType.error,
       );
 
       await enterCodeAndConfirm(tester);
 
-      await pumpUntilBlocState(
+      await pumpUntilPhoneState(
         tester,
         errorFuture,
-        reason: 'BLoC did not emit phoneLinkError.',
-      );
-
-      await pumpUntilBlocState(
-        tester,
-        readyFuture,
-        reason: 'BLoC did not return to ready after the error.',
+        reason: 'PhoneLinkBloc did not emit an error notice.',
       );
 
       await pumpAction(tester);
 
-      expect(
-        find.text('رقم الهاتف مرتبط بحساب Google آخر، ولا يمكن دمجه مع حسابك.'),
-        findsOneWidget,
-      );
-
-      // النموذج يبقى مفتوحًا لإعادة المحاولة.
-      expect(find.text('تأكيد الربط'), findsOneWidget);
+      expect(find.text('رمز التحقق غير صحيح'), findsOneWidget);
+      expect(phoneBloc.state.isPhoneLinked, isFalse);
+      expect(phoneBloc.state.isCodeSent, isTrue);
+      // حقل الرمز ما زال ظاهرًا لإعادة المحاولة.
+      expect(phoneFields(), findsNWidgets(2));
+      expect(find.text('تأكيد ربط رقم الهاتف'), findsOneWidget);
     });
 
-    testWidgets('sendOtp failure shows an error and keeps the form', (
+    testWidgets('send OTP failure shows an error and keeps the form', (
       tester,
     ) async {
       useTallSurface(tester);
@@ -1412,27 +1300,25 @@ void main() {
       await pumpAction(tester);
 
       await tester.enterText(
-        find.byType(TextFormField).at(2),
+        phoneFields().first,
         '0500000001',
       );
 
-      final errorFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          phoneLinkError: (_) => true,
-          orElse: () => false,
-        ),
+      final errorFuture = phoneBloc.stream.firstWhere(
+        (state) => state.notice?.type == PhoneLinkNoticeType.error,
       );
 
       await tapButton(tester, label: 'إرسال رمز التحقق');
 
-      await pumpUntilBlocState(
+      await pumpUntilPhoneState(
         tester,
         errorFuture,
-        reason: 'BLoC did not emit phoneLinkError.',
+        reason: 'PhoneLinkBloc did not emit an error notice.',
       );
 
       await pumpAction(tester);
 
+      expect(authRepository.sendOtpPhones, ['0500000001']);
       expect(
         find.text('تعذر إرسال رمز التحقق حاليًا. يرجى المحاولة بعد قليل.'),
         findsOneWidget,
@@ -1441,142 +1327,131 @@ void main() {
       expect(authRepository.verifyCalls, isEmpty);
     });
 
-    testWidgets('verify button is disabled while verification is pending', (
-      tester,
-    ) async {
+    testWidgets('merge dialog approval completes the merge', (tester) async {
       useTallSurface(tester);
       authRepository.methodsResult = Right(
         _methods(phoneLinked: false, googleLinked: true),
       );
-      authRepository.verifyGate = Completer<PhoneLinkResult>();
+      authRepository.phoneConfirmResult = PhoneLinkMergeCompleted(
+        _methods(phoneLinked: true, googleLinked: true),
+      );
 
       await pumpScreen(tester);
 
-      await openPhoneLinkFormAndSendOtp(tester);
+      await requestPhoneMerge(tester);
 
-      final verifyingFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          verifyingPhoneLink: () => true,
-          orElse: () => false,
+      final mergedFuture = phoneBloc.stream.firstWhere(
+        (state) => state.isPhoneLinked,
+      );
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('موافقة ودمج الحسابين'),
         ),
       );
 
-      await enterCodeAndConfirm(tester);
-
-      await pumpUntilBlocState(
+      await pumpUntilPhoneState(
         tester,
-        verifyingFuture,
-        reason: 'BLoC did not enter verifyingPhoneLink.',
-      );
-
-      await tester.pump();
-
-      // أثناء التحقق يستبدل الزر نصه بمؤشر تحميل ويُعطَّل،
-      // فيمنع النقر المتكرر على «تأكيد الربط».
-      final busyButton = find.ancestor(
-        of: find.byType(CircularProgressIndicator),
-        matching: find.byType(FilledButton),
-      );
-
-      expect(busyButton, findsOneWidget);
-      expect(
-        tester.widget<FilledButton>(busyButton).onPressed,
-        isNull,
-      );
-      expect(find.text('تأكيد الربط'), findsNothing);
-
-      final readyFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          ready: (_, _) => true,
-          orElse: () => false,
-        ),
-      );
-
-      authRepository.verifyGate!.complete(
-        PhoneLinkLinked(_methods(phoneLinked: true, googleLinked: true)),
-      );
-
-      await pumpUntilBlocState(
-        tester,
-        readyFuture,
-        reason: 'BLoC did not return to ready.',
-      );
-
-      await pumpAction(tester);
-    });
-
-    testWidgets('unverified merge completion still shows success', (
-      tester,
-    ) async {
-      useTallSurface(tester);
-      authRepository.methodsResult = Right(
-        _methods(phoneLinked: false, googleLinked: true),
-      );
-      authRepository.verifyResult = PhoneLinkMergeConfirmationRequired(
-        _phoneMergeDetails(),
-      );
-      authRepository.phoneConfirmResult =
-          const PhoneLinkMergeCompletedUnverified();
-      // إعادة جلب الطرق المتحقق تفشل؛ الدمج مؤكد على الخادم.
-      authRepository.phoneMergeRefreshResult = null;
-
-      await pumpScreen(tester);
-
-      await openPhoneLinkFormAndSendOtp(tester);
-
-      final mergeStateFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          phoneMergeConfirmationRequired: (_) => true,
-          orElse: () => false,
-        ),
-      );
-
-      await enterCodeAndConfirm(tester);
-
-      await pumpUntilBlocState(
-        tester,
-        mergeStateFuture,
-        reason: 'BLoC did not emit phoneMergeConfirmationRequired.',
-      );
-
-      await pumpAction(tester);
-
-      await tester.tap(buttonForLabel('مراجعة دمج الحسابين'));
-
-      for (var i = 0; i < 20; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-
-        if (find.byType(AlertDialog).evaluate().isNotEmpty) break;
-      }
-
-      final readyFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          ready: (_, _) => true,
-          orElse: () => false,
-        ),
-      );
-
-      await tester.tap(buttonForLabel('موافقة ودمج الحسابين'));
-
-      await pumpUntilBlocState(
-        tester,
-        readyFuture,
-        reason: 'BLoC did not return to ready after merge.',
+        mergedFuture,
+        reason: 'PhoneLinkBloc did not complete the merge.',
       );
 
       await pumpAction(tester);
 
       expect(authRepository.phoneConfirmCalls, 1);
-      expect(authRepository.phoneMergeRefreshCalls, 1);
+      expect(find.byType(AlertDialog), findsNothing);
       expect(
         find.text('تم دمج الحساب وربط رقم الهاتف بنجاح.'),
         findsOneWidget,
       );
-
-      // الدمج مؤكد على الخادم؛ الحالة المحلية المتفائلة تُبقي
-      // الهاتف «مرتبطًا» فلا يعود زر الربط للظهور ببيانات قديمة.
       expect(find.text('ربط رقم هاتف'), findsNothing);
+      expect(find.text('966500000001'), findsWidgets);
     });
+
+    testWidgets('cancelling inside the merge dialog cancels the request', (
+      tester,
+    ) async {
+      useTallSurface(tester);
+      authRepository.methodsResult = Right(
+        _methods(phoneLinked: false, googleLinked: true),
+      );
+
+      await pumpScreen(tester);
+
+      await requestPhoneMerge(tester);
+
+      final readyFuture = phoneBloc.stream.firstWhere(
+        (state) =>
+            state.phase == PhoneLinkPhase.ready && state.mergeDetails == null,
+      );
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('إلغاء'),
+        ),
+      );
+
+      await pumpUntilPhoneState(
+        tester,
+        readyFuture,
+        reason: 'PhoneLinkBloc did not return to ready after cancel.',
+      );
+
+      await pumpAction(tester);
+
+      expect(authRepository.phoneCancelCalls, 1);
+      expect(authRepository.phoneConfirmCalls, 0);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('تم إلغاء دمج الحساب.'), findsOneWidget);
+      // النموذج أُعيد إلى زر الربط بعد مسح حالة الدمج.
+      expect(find.text('ربط رقم هاتف'), findsOneWidget);
+    });
+
+    testWidgets(
+      'unverified merge completion keeps the phone linked without remerging',
+      (tester) async {
+        useTallSurface(tester);
+        authRepository.methodsResult = Right(
+          _methods(phoneLinked: false, googleLinked: true),
+        );
+        authRepository.phoneConfirmResult =
+            const PhoneLinkMergeCompletedUnverified();
+        authRepository.phoneMergeRefreshResult = null;
+
+        await pumpScreen(tester);
+
+        await requestPhoneMerge(tester);
+
+        final unverifiedFuture = phoneBloc.stream.firstWhere(
+          (state) =>
+              state.notice?.type ==
+              PhoneLinkNoticeType.mergeCompletedUnverified,
+        );
+
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('موافقة ودمج الحسابين'),
+          ),
+        );
+
+        await pumpUntilPhoneState(
+          tester,
+          unverifiedFuture,
+          reason: 'PhoneLinkBloc did not report the unverified merge.',
+        );
+
+        await pumpAction(tester);
+
+        expect(authRepository.phoneConfirmCalls, 1);
+        expect(authRepository.phoneMergeRefreshCalls, 1);
+        // الدمج مؤكد على الخادم؛ لا إعادة تنفيذ ولا عرض كفشل.
+        expect(phoneBloc.state.isPhoneLinked, isTrue);
+        expect(find.text('ربط رقم هاتف'), findsNothing);
+      },
+    );
 
     testWidgets('unknown merge outcome shows a neutral message', (
       tester,
@@ -1585,64 +1460,38 @@ void main() {
       authRepository.methodsResult = Right(
         _methods(phoneLinked: false, googleLinked: true),
       );
-      authRepository.verifyResult = PhoneLinkMergeConfirmationRequired(
-        _phoneMergeDetails(),
-      );
       authRepository.phoneConfirmResult = const PhoneLinkOutcomeUnknown();
+      authRepository.phoneMergeRefreshResult = null;
 
       await pumpScreen(tester);
 
-      await openPhoneLinkFormAndSendOtp(tester);
+      await requestPhoneMerge(tester);
 
-      final mergeStateFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          phoneMergeConfirmationRequired: (_) => true,
-          orElse: () => false,
+      final unknownFuture = phoneBloc.stream.firstWhere(
+        (state) => state.notice?.type == PhoneLinkNoticeType.outcomeUnknown,
+      );
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('موافقة ودمج الحسابين'),
         ),
       );
 
-      await enterCodeAndConfirm(tester);
-
-      await pumpUntilBlocState(
+      await pumpUntilPhoneState(
         tester,
-        mergeStateFuture,
-        reason: 'BLoC did not emit phoneMergeConfirmationRequired.',
-      );
-
-      await pumpAction(tester);
-
-      await tester.tap(buttonForLabel('مراجعة دمج الحسابين'));
-
-      for (var i = 0; i < 20; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-
-        if (find.byType(AlertDialog).evaluate().isNotEmpty) break;
-      }
-
-      final readyFuture = bloc.stream.firstWhere(
-        (state) => state.maybeWhen(
-          ready: (_, _) => true,
-          orElse: () => false,
-        ),
-      );
-
-      await tester.tap(buttonForLabel('موافقة ودمج الحسابين'));
-
-      await pumpUntilBlocState(
-        tester,
-        readyFuture,
-        reason: 'BLoC did not return to ready after merge attempt.',
+        unknownFuture,
+        reason: 'PhoneLinkBloc did not report the unknown outcome.',
       );
 
       await pumpAction(tester);
 
       expect(authRepository.phoneConfirmCalls, 1);
-      expect(authRepository.phoneMergeRefreshCalls, 1);
+      expect(phoneBloc.state.isPhoneLinked, isFalse);
       expect(
-        find.text('تعذر التأكد من نتيجة الدمج. أعد المحاولة لاحقًا.'),
+        find.textContaining('تعذر التأكد من نتيجة الدمج'),
         findsOneWidget,
       );
-      // لا ادعاء بالنجاح أو الفشل.
       expect(
         find.text('تم دمج الحساب وربط رقم الهاتف بنجاح.'),
         findsNothing,

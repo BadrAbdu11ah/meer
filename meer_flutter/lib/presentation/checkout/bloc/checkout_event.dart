@@ -19,14 +19,14 @@ sealed class CheckoutEvent with _$CheckoutEvent {
     double? longitude,
   }) = CheckoutSubmitted;
 
-  const factory CheckoutEvent.phoneCodeRequested({
-    required String phone,
-  }) = CheckoutPhoneCodeRequested;
-
-  const factory CheckoutEvent.phoneVerificationSubmitted({
-    required String phone,
-    required String code,
-  }) = CheckoutPhoneVerificationSubmitted;
+  /// مزامنة حالة ربط الهاتف القادمة من PhoneLinkBloc.
+  ///
+  /// [ready] تعني أن PhoneLinkBloc حمّل LinkedAuthMethods بنجاح؛
+  /// أي قيمة أخرى تعتبر حالة التوثيق غير مؤكدة.
+  const factory CheckoutEvent.phoneLinkStatusChanged({
+    required bool ready,
+    required bool phoneLinked,
+  }) = CheckoutPhoneLinkStatusChanged;
 
   const factory CheckoutEvent.addressChanged({
     required String address,

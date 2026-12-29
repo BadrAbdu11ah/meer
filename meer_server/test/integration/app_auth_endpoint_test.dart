@@ -596,11 +596,20 @@ void main() {
         );
 
         test(
-          'when the account already has a different phone then linking is '
-          'rejected',
+          'when the account already has a different verified phone then '
+          'linking is rejected',
           () async {
             final session = await authenticatedSessionWithProfile(
               phone: '966500000601',
+            );
+
+            await PhoneAuthAccount.db.insertRow(
+              sessionBuilder.build(),
+              PhoneAuthAccount(
+                authUserId: session.authenticated!.authUserId,
+                phone: '966500000601',
+                createdAt: DateTime.now().toUtc(),
+              ),
             );
 
             await expectLater(
@@ -874,11 +883,20 @@ void main() {
         );
 
         test(
-          'when the current account already has a different phone then it '
-          'is rejected',
+          'when the current account already has a different verified phone '
+          'then it is rejected',
           () async {
             final session = await authenticatedSessionWithProfile(
               phone: '966500000705',
+            );
+
+            await PhoneAuthAccount.db.insertRow(
+              sessionBuilder.build(),
+              PhoneAuthAccount(
+                authUserId: session.authenticated!.authUserId,
+                phone: '966500000705',
+                createdAt: DateTime.now().toUtc(),
+              ),
             );
 
             await expectLater(
@@ -1070,8 +1088,8 @@ void main() {
         );
 
         test(
-          'when the profile has a legacy phone without a phone account row '
-          'then phoneLinked is still true',
+          'when the profile has a valid phone but no PhoneAuthAccount row '
+          'then phoneLinked is false',
           () async {
             const formattedPhone = '966501234582';
 
@@ -1079,7 +1097,8 @@ void main() {
               phone: formattedPhone,
             );
 
-            // لا يوجد سجل PhoneAuthAccount: بيانات قديمة قبل إنشاء الجدول.
+            // رقم الملف وحده لا يثبت التوثيق: PhoneAuthAccount هو
+            // مصدر الحقيقة الوحيد.
             final account = await PhoneAuthAccount.db.findFirstRow(
               sessionBuilder.build(),
               where: (t) =>
@@ -1090,8 +1109,82 @@ void main() {
 
             final result = await endpoint.getLinkedAuthMethods(session);
 
-            expect(result.phoneLinked, isTrue);
+            expect(result.phoneLinked, isFalse);
             expect(result.googleLinked, isFalse);
+          },
+        );
+
+        test(
+          'when a PhoneAuthAccount belongs to another user only then '
+          'phoneLinked is false',
+          () async {
+            const formattedPhone = '966501234583';
+
+            final session = await authenticatedSessionWithProfile(
+              phone: formattedPhone,
+            );
+
+            final setup = sessionBuilder.build();
+            final otherUser = await const AuthUsers().create(setup);
+
+            await PhoneAuthAccount.db.insertRow(
+              setup,
+              PhoneAuthAccount(
+                authUserId: otherUser.id,
+                phone: formattedPhone,
+                createdAt: DateTime.now().toUtc(),
+              ),
+            );
+
+            final result = await endpoint.getLinkedAuthMethods(session);
+
+            expect(result.phoneLinked, isFalse);
+          },
+        );
+
+        test(
+          'when the only PhoneAuthAccount has an invalid phone format then '
+          'phoneLinked is false',
+          () async {
+            final session = await authenticatedSessionWithProfile();
+
+            await PhoneAuthAccount.db.insertRow(
+              sessionBuilder.build(),
+              PhoneAuthAccount(
+                authUserId: session.authenticated!.authUserId,
+                phone: 'not-a-phone',
+                createdAt: DateTime.now().toUtc(),
+              ),
+            );
+
+            final result = await endpoint.getLinkedAuthMethods(session);
+
+            expect(result.phoneLinked, isFalse);
+          },
+        );
+
+        test(
+          'when the user has multiple valid PhoneAuthAccount rows then '
+          'phoneLinked is false because the identity is ambiguous',
+          () async {
+            final session = await authenticatedSessionWithProfile();
+            final authUserId = session.authenticated!.authUserId;
+            final now = DateTime.now().toUtc();
+
+            for (final phone in ['966501234584', '966501234585']) {
+              await PhoneAuthAccount.db.insertRow(
+                sessionBuilder.build(),
+                PhoneAuthAccount(
+                  authUserId: authUserId,
+                  phone: phone,
+                  createdAt: now,
+                ),
+              );
+            }
+
+            final result = await endpoint.getLinkedAuthMethods(session);
+
+            expect(result.phoneLinked, isFalse);
           },
         );
 
@@ -1103,6 +1196,48 @@ void main() {
             final result = await endpoint.getLinkedAuthMethods(session);
 
             expect(result.phoneLinked, isFalse);
+            expect(result.googleLinked, isFalse);
+          },
+        );
+
+        test(
+          'when the session comes from a real phone OTP login then '
+          'phoneLinked is true, so a genuine session never reports both '
+          'methods unlinked',
+          () async {
+            const phone = '0501234590';
+            const formattedPhone = '966501234590';
+
+            await endpoint.sendOtp(sessionBuilder.build(), phone);
+
+            final authSuccess = await endpoint.verifyOtp(
+              sessionBuilder.build(),
+              phone,
+              '123456',
+            );
+
+            expect(authSuccess, isA<AuthSuccess>());
+
+            // تسجيل الدخول يُصدر جلسة لهوية PhoneAuthAccount دائمًا.
+            final account = await PhoneAuthAccount.db.findFirstRow(
+              sessionBuilder.build(),
+              where: (t) => t.phone.equals(formattedPhone),
+            );
+
+            expect(account, isNotNull);
+
+            final session = sessionBuilder
+                .copyWith(
+                  authentication: AuthenticationOverride.authenticationInfo(
+                    account!.authUserId.toString(),
+                    {},
+                  ),
+                )
+                .build();
+
+            final result = await endpoint.getLinkedAuthMethods(session);
+
+            expect(result.phoneLinked, isTrue);
             expect(result.googleLinked, isFalse);
           },
         );
@@ -1313,6 +1448,7 @@ void main() {
       /// ينشئ ملف مِيْر برقم هاتف صالح وجهلسة مصادقة مقابلة.
       Future<(Session, MeerUserProfile)> createPhoneVerifiedUser({
         String phone = '966500000801',
+        bool withPhoneAccount = true,
       }) async {
         final session = sessionBuilder.build();
         final authUser = await const AuthUsers().create(session);
@@ -1332,7 +1468,7 @@ void main() {
         );
 
         // إنشاء هوية الهاتف الفعلية إذا كان الحساب يملك رقمًا موثقًا.
-        if (normalizedPhone.isNotEmpty) {
+        if (normalizedPhone.isNotEmpty && withPhoneAccount) {
           await PhoneAuthAccount.db.insertRow(
             session,
             PhoneAuthAccount(
@@ -1415,6 +1551,29 @@ void main() {
             );
 
             final (session, _) = await createPhoneVerifiedUser(phone: '');
+
+            await expectLater(
+              endpoint.linkGoogleAccount(session, 'google-id-token'),
+              throwsMeerException('PHONE_NOT_VERIFIED'),
+            );
+
+            expect(await GoogleAccount.db.count(sessionBuilder.build()), 0);
+          },
+        );
+
+        test(
+          'when the profile has a valid phone but no PhoneAuthAccount row '
+          'then linking is rejected',
+          () async {
+            verifier.resolver = (token) => googleDetails(
+              userIdentifier: 'google-sub-unverified-profile',
+            );
+
+            // رقم الملف وحده لا يثبت التوثيق؛ يلزم سجل
+            // PhoneAuthAccount صالح مرتبط بالحساب الحالي.
+            final (session, _) = await createPhoneVerifiedUser(
+              withPhoneAccount: false,
+            );
 
             await expectLater(
               endpoint.linkGoogleAccount(session, 'google-id-token'),
@@ -2866,7 +3025,9 @@ void main() {
         'when two accounts link the same Google identity concurrently then '
         'only one succeeds',
         () async {
-          Future<(Session, UuidValue)> createUser() async {
+          Future<(Session, UuidValue)> createUser({
+            String phone = '966500000901',
+          }) async {
             final setupSession = sessionBuilder.build();
             final authUser = await const AuthUsers().create(setupSession);
 
@@ -2875,9 +3036,18 @@ void main() {
               MeerUserProfile(
                 authUserId: authUser.id,
                 fullName: 'Race User',
-                phone: '966500000901',
+                phone: phone,
                 role: 'customer',
                 isSeller: false,
+                createdAt: DateTime.now().toUtc(),
+              ),
+            );
+
+            await PhoneAuthAccount.db.insertRow(
+              setupSession,
+              PhoneAuthAccount(
+                authUserId: authUser.id,
+                phone: phone,
                 createdAt: DateTime.now().toUtc(),
               ),
             );
@@ -2895,7 +3065,9 @@ void main() {
           }
 
           final (sessionA, authUserIdA) = await createUser();
-          final (sessionB, authUserIdB) = await createUser();
+          final (sessionB, authUserIdB) = await createUser(
+            phone: '966500000903',
+          );
 
           // حاجز لإطلاق الطلبين معًا بعد التحقق من الرمز.
           final startGate = Completer<void>();
@@ -2956,6 +3128,15 @@ void main() {
               phone: '966500000902',
               role: 'customer',
               isSeller: false,
+              createdAt: DateTime.now().toUtc(),
+            ),
+          );
+
+          await PhoneAuthAccount.db.insertRow(
+            setupSession,
+            PhoneAuthAccount(
+              authUserId: authUser.id,
+              phone: '966500000902',
               createdAt: DateTime.now().toUtc(),
             ),
           );

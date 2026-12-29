@@ -44,6 +44,15 @@ void main() {
         ),
       );
 
+      await PhoneAuthAccount.db.insertRow(
+        session,
+        PhoneAuthAccount(
+          authUserId: authUser.id,
+          phone: phone.trim(),
+          createdAt: DateTime.now().toUtc(),
+        ),
+      );
+
       final authenticated = sessionBuilder.copyWith(
         authentication: AuthenticationOverride.authenticationInfo(
           authUser.id.toString(),
@@ -80,19 +89,25 @@ void main() {
       }
     }
 
+    // الهاتف يجب أن يكون فريدًا لأن PhoneAuthAccount.phone قيد
+    // فريد، والـ setUp يعيد إنشاء المستخدمين قبل كل اختبار دون
+    // تراجع عن قاعدة البيانات.
+    var phoneSequence = 0;
+    String nextPhone() => '9665${(++phoneSequence).toString().padLeft(8, '0')}';
+
     setUp(() async {
       final createdSeller = await createUser(
-        phone: '966500000101',
+        phone: nextPhone(),
         isSeller: true,
       );
       seller = createdSeller.$1;
       sellerSession = createdSeller.$2;
 
-      final createdCustomer = await createUser(phone: '966500000102');
+      final createdCustomer = await createUser(phone: nextPhone());
       customer = createdCustomer.$1;
       customerSession = createdCustomer.$2;
 
-      final createdUnrelated = await createUser(phone: '966500000103');
+      final createdUnrelated = await createUser(phone: nextPhone());
       unrelated = createdUnrelated.$1;
       unrelatedSession = createdUnrelated.$2;
 

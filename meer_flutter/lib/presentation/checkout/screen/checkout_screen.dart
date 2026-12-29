@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:meer_flutter/core/constant/otp.dart';
-import 'package:meer_flutter/core/function/saudi_phone.dart';
 import 'package:meer_flutter/presentation/cart/bloc/cart_bloc.dart';
 import 'package:meer_flutter/presentation/checkout/bloc/checkout_bloc.dart';
 import 'package:meer_flutter/presentation/checkout/screen/widgets/checkout_empty_cart_view.dart';
@@ -10,6 +8,7 @@ import 'package:meer_flutter/presentation/checkout/screen/widgets/checkout_loadi
 import 'package:meer_flutter/presentation/checkout/screen/widgets/checkout_submit_bar.dart';
 import 'package:meer_flutter/presentation/checkout/screen/widgets/checkout_success_view.dart';
 import 'package:meer_flutter/presentation/checkout/view/checkout_view.dart';
+import 'package:meer_flutter/presentation/shared/phone_link/bloc/phone_link_bloc.dart';
 import 'package:meer_flutter/presentation/shared/widgets/app_page_header.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -22,8 +21,6 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final _formKey = GlobalKey<FormState>();
   final _addressController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _codeController = TextEditingController();
 
   CheckoutReady? _lastReadyState;
 
@@ -40,53 +37,29 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         CheckoutEvent.started(sellerId: sellerId),
       );
     }
+
+    // BlocListener لا يُستدعى للحالة الابتدائية، لذا نزامن
+    // حالة PhoneLinkBloc الحالية فور فتح الشاشة.
+    _syncPhoneLinkStatus();
   }
 
   @override
   void dispose() {
     _addressController.dispose();
-    _phoneController.dispose();
-    _codeController.dispose();
     super.dispose();
   }
 
-  // --------------------------------------------------
-  // Phone verification
-  // --------------------------------------------------
-
-  void _sendPhoneCode() {
-    final phone = _phoneController.text.trim();
-
-    if (!isValidSaudiPhone(phone)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('أدخل رقم جوال سعودي صحيحًا.'),
-        ),
-      );
-      return;
-    }
+  /// يمرر الحالة الحالية لـ PhoneLinkBloc إلى CheckoutBloc.
+  ///
+  /// ready=false يعني أن LinkedAuthMethods لم تُحمّل بعد أو فشل
+  /// تحميلها، وبالتالي حالة التوثيق غير مؤكدة.
+  void _syncPhoneLinkStatus() {
+    final phoneLinkState = context.read<PhoneLinkBloc>().state;
 
     context.read<CheckoutBloc>().add(
-      CheckoutEvent.phoneCodeRequested(phone: phone),
-    );
-  }
-
-  void _verifyPhone() {
-    final code = _codeController.text.trim();
-
-    if (!isValidOtpCode(code)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('أدخل رمز التحقق المكوّن من $otpCodeLength أرقام.'),
-        ),
-      );
-      return;
-    }
-
-    context.read<CheckoutBloc>().add(
-      CheckoutEvent.phoneVerificationSubmitted(
-        phone: _phoneController.text.trim(),
-        code: code,
+      CheckoutEvent.phoneLinkStatusChanged(
+        ready: phoneLinkState.methods != null,
+        phoneLinked: phoneLinkState.isPhoneLinked,
       ),
     );
   }
@@ -153,17 +126,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (state is CheckoutReady) {
       _lastReadyState = state;
 
+      // إذا وصلت مزامنة الهاتف قبل جاهزية Checkout (أو فشلت
+      // لأنها لم تكن ready بعد)، أعد إرسال الحالة الحالية الآن.
+      // CheckoutBloc يتجاهل القيم المكررة فلاเกิด حلقة.
+      _syncPhoneLinkStatus();
+
       if (state.address != null && _addressController.text.isEmpty) {
         _addressController.text = state.address!;
-      }
-
-      if (state.phone.isNotEmpty &&
-          (state.isPhoneVerified || _phoneController.text.isEmpty)) {
-        _phoneController.text = state.phone;
-      }
-
-      if (state.isPhoneVerified) {
-        _codeController.clear();
       }
 
       final message = state.errorMessage;
@@ -193,91 +162,93 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<CheckoutBloc, CheckoutState>(
-      listener: _onCheckoutStateChanged,
-      builder: (context, state) {
-        if (state is CheckoutSuccess) {
-          return CheckoutSuccessView(
-            order: state.order,
-            onBack: () => Navigator.of(context).pop(),
-          );
-        }
-
-        return BlocBuilder<CartBloc, CartState>(
-          builder: (context, cartState) {
-            if (cartState.isEmpty) {
-              return const CheckoutEmptyCartView();
-            }
-
-            if (state is CheckoutInitial) {
-              return const CheckoutLoadingView();
-            }
-
-            if (state is CheckoutFailure) {
-              return CheckoutFailureView(
-                message: state.message,
-                onBack: () => Navigator.of(context).pop(),
-              );
-            }
-
-            final readyState = state is CheckoutReady ? state : _lastReadyState;
-
-            if (readyState == null) {
-              return const CheckoutLoadingView();
-            }
-
-            final isSubmitting = state is CheckoutSubmitting;
-            final isLocating = state is CheckoutLocating;
-
-            return Scaffold(
-              body: Column(
-                children: [
-                  AppPageHeader(
-                    title: 'إتمام الطلب',
-                    subtitle: 'راجع التفاصيل وأكمل طلبك',
-                    showBackButton: Navigator.of(context).canPop(),
-                    onBack: () {
-                      Navigator.of(context).maybePop();
-                    },
-                  ),
-                  Expanded(
-                    child: CheckoutView(
-                      items: cartState.items,
-                      sellerName: cartState.items.first.sellerName,
-                      addressController: _addressController,
-                      phoneController: _phoneController,
-                      codeController: _codeController,
-                      formKey: _formKey,
-                      fulfillmentMethod: readyState.fulfillmentMethod,
-                      sellerOffersDelivery: readyState.sellerOffersDelivery,
-                      sellerDeliveryFee: readyState.sellerDeliveryFee,
-                      onFulfillmentMethodChanged: _changeFulfillmentMethod,
-                      hasLocation:
-                          readyState.latitude != null &&
-                          readyState.longitude != null,
-                      isLocating: isLocating,
-                      onUseCurrentLocation: _requestCurrentLocation,
-                      onAddressChanged: _onAddressChanged,
-                      isPhoneVerified: readyState.isPhoneVerified,
-                      isSendingPhoneCode: readyState.isSendingPhoneCode,
-                      isPhoneCodeSent: readyState.isPhoneCodeSent,
-                      codeSentAt: readyState.codeSentAt,
-                      isVerifyingPhone: readyState.isVerifyingPhone,
-                      isSubmitting: isSubmitting,
-                      onSendPhoneCode: _sendPhoneCode,
-                      onVerifyPhone: _verifyPhone,
-                    ),
-                  ),
-                ],
-              ),
-              bottomNavigationBar: CheckoutSubmitBar(
-                isSubmitting: isSubmitting,
-                onSubmit: _submitOrder,
-              ),
+    return BlocListener<PhoneLinkBloc, PhoneLinkState>(
+      // كل تغيير في PhoneLinkBloc (ربط ناجح، دمج، فشل تحميل)
+      // يُزامَن فورًا مع CheckoutBloc.
+      listener: (context, phoneLinkState) => _syncPhoneLinkStatus(),
+      child: BlocConsumer<CheckoutBloc, CheckoutState>(
+        listener: _onCheckoutStateChanged,
+        builder: (context, state) {
+          if (state is CheckoutSuccess) {
+            return CheckoutSuccessView(
+              order: state.order,
+              onBack: () => Navigator.of(context).pop(),
             );
-          },
-        );
-      },
+          }
+
+          return BlocBuilder<CartBloc, CartState>(
+            builder: (context, cartState) {
+              if (cartState.isEmpty) {
+                return const CheckoutEmptyCartView();
+              }
+
+              if (state is CheckoutInitial) {
+                return const CheckoutLoadingView();
+              }
+
+              if (state is CheckoutFailure) {
+                return CheckoutFailureView(
+                  message: state.message,
+                  onBack: () => Navigator.of(context).pop(),
+                );
+              }
+
+              final readyState = state is CheckoutReady
+                  ? state
+                  : _lastReadyState;
+
+              if (readyState == null) {
+                return const CheckoutLoadingView();
+              }
+
+              final isSubmitting = state is CheckoutSubmitting;
+              final isLocating = state is CheckoutLocating;
+
+              return Scaffold(
+                body: Column(
+                  children: [
+                    AppPageHeader(
+                      title: 'إتمام الطلب',
+                      subtitle: 'راجع التفاصيل وأكمل طلبك',
+                      showBackButton: Navigator.of(context).canPop(),
+                      onBack: () {
+                        Navigator.of(context).maybePop();
+                      },
+                    ),
+                    Expanded(
+                      child: CheckoutView(
+                        items: cartState.items,
+                        sellerName: cartState.items.first.sellerName,
+                        addressController: _addressController,
+                        formKey: _formKey,
+                        fulfillmentMethod: readyState.fulfillmentMethod,
+                        sellerOffersDelivery: readyState.sellerOffersDelivery,
+                        sellerDeliveryFee: readyState.sellerDeliveryFee,
+                        onFulfillmentMethodChanged: _changeFulfillmentMethod,
+                        hasLocation:
+                            readyState.latitude != null &&
+                            readyState.longitude != null,
+                        isLocating: isLocating,
+                        onUseCurrentLocation: _requestCurrentLocation,
+                        onAddressChanged: _onAddressChanged,
+                        isSubmitting: isSubmitting,
+                      ),
+                    ),
+                  ],
+                ),
+                bottomNavigationBar: CheckoutSubmitBar(
+                  isSubmitting: isSubmitting,
+                  // التأكيد ممنوع حتى تؤكد PhoneLinkBloc أن الهاتف
+                  // مرتبط فعلًا؛ الحماية نفسها مكررة داخل CheckoutBloc.
+                  isEnabled:
+                      readyState.phoneLinkReady && readyState.isPhoneLinked,
+                  onSubmit: _submitOrder,
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

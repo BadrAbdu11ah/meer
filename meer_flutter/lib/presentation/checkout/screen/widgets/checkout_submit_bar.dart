@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 
 class CheckoutSubmitBar extends StatelessWidget {
   final bool isSubmitting;
+
+  /// هل يمكن إرسال الطلب الآن (مثلًا بعد تأكيد ربط الهاتف)؟
+  final bool isEnabled;
   final VoidCallback onSubmit;
 
   const CheckoutSubmitBar({
     super.key,
     required this.isSubmitting,
+    required this.isEnabled,
     required this.onSubmit,
   });
 
@@ -17,7 +21,7 @@ class CheckoutSubmitBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: FilledButton.icon(
-          onPressed: isSubmitting ? null : onSubmit,
+          onPressed: isSubmitting || !isEnabled ? null : onSubmit,
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(54),
           ),

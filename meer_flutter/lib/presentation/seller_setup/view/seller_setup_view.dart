@@ -3,6 +3,8 @@ import 'package:meer_flutter/presentation/seller_setup/view/widgets/seller_deliv
 import 'package:meer_flutter/presentation/seller_setup/view/widgets/seller_location_section.dart';
 import 'package:meer_flutter/presentation/seller_setup/view/widgets/seller_profile_section.dart';
 import 'package:meer_flutter/presentation/seller_setup/view/widgets/seller_setup_header.dart';
+import 'package:meer_flutter/presentation/seller_setup/view/widgets/seller_setup_section.dart';
+import 'package:meer_flutter/presentation/shared/phone_link/widgets/phone_link_section.dart';
 
 class SellerSetupView extends StatelessWidget {
   final GlobalKey<FormState> formKey;
@@ -30,6 +32,11 @@ class SellerSetupView extends StatelessWidget {
   final bool isEditing;
   final bool isLocating;
 
+  /// هل تحقق شرط الهاتف للإرسال؟
+  /// true عند التعديل أو عند تأكيد PhoneLinkBloc للربط.
+  /// يساوي false أيضًا عندما تكون حالة الربط غير محمّلة بعد.
+  final bool phoneRequirementMet;
+
   final VoidCallback onUseCurrentLocation;
   final VoidCallback onSubmit;
 
@@ -50,6 +57,7 @@ class SellerSetupView extends StatelessWidget {
     required this.isSubmitting,
     required this.isEditing,
     required this.isLocating,
+    required this.phoneRequirementMet,
     required this.onUseCurrentLocation,
     required this.onSubmit,
   });
@@ -90,12 +98,28 @@ class SellerSetupView extends StatelessWidget {
             onOffersDeliveryChanged: onOffersDeliveryChanged,
             isSubmitting: isSubmitting,
           ),
+          const SizedBox(height: 16),
+
+          // ربط الهاتف يملكه PhoneLinkBloc وPhoneLinkSection،
+          // وحالة التوثيق تُقرأ منه مباشرة.
+          SellerSetupSection(
+            icon: Icons.phone_android_outlined,
+            title: 'رقم الهاتف',
+            description:
+                'مطلوب رقم هاتف موثق لتفعيل البيع والتواصل مع العملاء.',
+            child: PhoneLinkSection(
+              showTitle: false,
+              isDisabled: isSubmitting,
+            ),
+          ),
           const SizedBox(height: 24),
 
           SizedBox(
             height: 52,
             child: FilledButton(
-              onPressed: isSubmitting ? null : onSubmit,
+              // التفعيل ممنوع حتى تؤكد PhoneLinkBloc أن الهاتف
+              // مرتبط فعلًا؛ الحماية نفسها مكررة داخل SellerSetupBloc.
+              onPressed: isSubmitting || !phoneRequirementMet ? null : onSubmit,
               child: isSubmitting
                   ? const SizedBox(
                       width: 24,

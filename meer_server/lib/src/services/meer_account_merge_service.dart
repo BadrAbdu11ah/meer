@@ -84,17 +84,14 @@ class MeerAccountMergeService {
         primaryProfile.phone = identityPhone;
       }
     } else {
-      // لا نسمح بدمج ملفين يحملان رقمين مختلفين.
-      if (primaryPhone.isNotEmpty &&
-          secondaryPhone.isNotEmpty &&
-          primaryPhone != secondaryPhone) {
+      // لا توجد هوية PhoneAuthAccount لأي من الحسابين. رقم الملف
+      // وحده لا يثبت التوثيق، لذا أي رقم في ملف الثانوي يُعد
+      // ادعاءً لا يمكن إثباته: نعامله كبيانات غير متسقة ونرفض
+      // الدمج بأمان بدل نقل رقم غير موثق إلى الحساب الأساسي.
+      // رقم الملف الأساسي يبقى كما هو لأنه بيانات الحساب الناجي
+      // الأصلية وليس نقلًا جديدًا.
+      if (secondaryPhone.isNotEmpty) {
         throw AuthErrors.accountMergePhoneConflict();
-      }
-
-      // نحتفظ برقم الحساب الأساسي، ونأخذ رقم الثانوي فقط إن كان الأساسي
-      // لا يملك رقمًا.
-      if (primaryPhone.isEmpty && secondaryPhone.isNotEmpty) {
-        primaryProfile.phone = secondaryPhone;
       }
     }
 

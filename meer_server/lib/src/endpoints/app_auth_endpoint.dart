@@ -8,6 +8,7 @@ import 'package:meer_server/src/auth/phone_auth_account_lock.dart';
 import 'package:meer_server/src/auth/phone_otp_idp.dart';
 import 'package:meer_server/src/generated/protocol.dart';
 import 'package:meer_server/src/services/otp_rate_limit_service.dart';
+import 'package:meer_server/src/services/phone_identity_service.dart';
 import 'package:meer_server/src/services/sms_service.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
@@ -220,9 +221,22 @@ class AppAuthEndpoint extends Endpoint {
           throw AuthErrors.profileNotFound();
         }
 
-        // حساب يملك رقمًا مختلفًا لا يمكنه ربط رقم جديد.
-        if (profile.phone.trim().isNotEmpty &&
-            profile.phone.trim() != formattedPhone) {
+        // حساب يملك هوية هاتف موثقة برقم مختلف لا يمكنه ربط رقم
+        // جديد. رقم الملف وحده لا يثبت الملكية، فتُستبدل قيمته
+        // القديمة عند نجاح التحقق أدناه.
+        final userPhoneAccounts = await PhoneAuthAccount.db.find(
+          session,
+          where: (account) => account.authUserId.equals(authUserId),
+          transaction: transaction,
+        );
+
+        final hasDifferentVerifiedPhone = userPhoneAccounts.any(
+          (account) =>
+              _isValidSaudiPhone(account.phone.trim()) &&
+              account.phone.trim() != formattedPhone,
+        );
+
+        if (hasDifferentVerifiedPhone) {
           throw AuthErrors.accountAlreadyHasPhone();
         }
 
@@ -724,8 +738,17 @@ class AppAuthEndpoint extends Endpoint {
             throw AuthErrors.profileNotFound();
           }
 
-          // الربط متاح فقط للحسابات التي توثّق رقم هاتفها أولًا.
-          if (!_isValidSaudiPhone(profile.phone.trim())) {
+          // الربط متاح فقط للحسابات التي تملك هوية هاتف موثقة.
+          // PhoneAuthAccount هو مصدر الحقيقة؛ رقم الملف وحده
+          // لا يثبت التوثيق.
+          final phoneAccount = await PhoneIdentityService()
+              .findVerifiedPhoneAccount(
+                session,
+                authUserId: authUserId,
+                transaction: transaction,
+              );
+
+          if (phoneAccount == null) {
             throw AuthErrors.phoneNotVerified();
           }
 
@@ -1619,10 +1642,21 @@ class AppAuthEndpoint extends Endpoint {
       throw AuthErrors.profileNotFound();
     }
 
-    // الحساب الذي يملك رقمًا آخر لا يمكنه ربط رقم جديد.
-    // رقم الحساب نفسه يبقى متاحًا لأن إعادة الربط به آمنة.
-    if (profile.phone.trim().isNotEmpty &&
-        profile.phone.trim() != formattedPhone) {
+    // الحساب الذي يملك هوية هاتف موثقة برقم آخر لا يمكنه ربط
+    // رقم جديد. رقم الملف وحده لا يثبت ملكية، ورقم الحساب نفسه
+    // يبقى متاحًا لأن إعادة الربط به آمنة.
+    final userPhoneAccounts = await PhoneAuthAccount.db.find(
+      session,
+      where: (account) => account.authUserId.equals(authUserId),
+    );
+
+    final hasDifferentVerifiedPhone = userPhoneAccounts.any(
+      (account) =>
+          _isValidSaudiPhone(account.phone.trim()) &&
+          account.phone.trim() != formattedPhone,
+    );
+
+    if (hasDifferentVerifiedPhone) {
       throw AuthErrors.accountAlreadyHasPhone();
     }
 
@@ -1670,15 +1704,15 @@ class AppAuthEndpoint extends Endpoint {
       throw AuthErrors.profileNotFound();
     }
 
-    final phoneAccount = await PhoneAuthAccount.db.findFirstRow(
+    // PhoneAuthAccount هو مصدر الحقيقة الوحيد لربط الهاتف.
+    // رقم الملف الشخصي وحده — حتى لو طابق الصيغة — لا يثبت
+    // التوثيق، والسجلات غير الصالحة أو المتعددة لا تُحتسب.
+    final phoneAccount = await PhoneIdentityService().findVerifiedPhoneAccount(
       session,
-      where: (account) => account.authUserId.equals(authUserId),
+      authUserId: authUserId,
     );
 
-    // السجلات القديمة قد تحمل رقمًا في ملف المستخدم دون سجل
-    // PhoneAuthAccount، لذا يُحتسب الرقم الكنسي غير الفارغ أيضًا.
-    final phoneLinked =
-        phoneAccount != null || _isValidSaudiPhone(profile.phone.trim());
+    final phoneLinked = phoneAccount != null;
 
     final googleLinked = await AuthServices.instance.googleIdp.hasAccount(
       session,

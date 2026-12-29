@@ -9,7 +9,9 @@ extension CheckoutSubmissionHandlers on CheckoutBloc {
 
     if (readyState is! CheckoutReady) return;
 
-    if (!readyState.isPhoneVerified) {
+    // السماح يتطلب ready=true (اكتملت مزامنة PhoneLinkBloc) و
+    // phoneLinked=true؛ رقم الملف الشخصي وحده لا يثبت التوثيق.
+    if (!readyState.phoneLinkReady || !readyState.isPhoneLinked) {
       emit(
         readyState.copyWith(
           errorMessage: 'يجب توثيق رقم هاتفك قبل تأكيد الطلب.',

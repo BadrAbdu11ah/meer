@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:meer_client/meer_client.dart';
+import 'package:meer_flutter/presentation/shared/phone_link/widgets/phone_link_section.dart';
 
 /// شاشة تعديل معلومات الحساب: البيانات الشخصية وطرق تسجيل الدخول.
 ///
 /// العرض فقط — الحالة ومنطق الأحداث في [AccountEditBloc]، والحقول
-/// النصية يملكها [AccountEditScreen].
+/// النصية يملكها [AccountEditScreen]. حالة ربط الهاتف تأتي من
+/// `PhoneLinkBloc` عبر [phoneLinked] و[phoneLinkReady].
 class AccountEditView extends StatelessWidget {
   const AccountEditView({
     super.key,
@@ -13,32 +15,35 @@ class AccountEditView extends StatelessWidget {
     required this.addressController,
     required this.profile,
     required this.authMethods,
+    required this.phoneLinked,
+    required this.phoneLinkReady,
     required this.hasCoordinates,
     required this.isSaving,
     required this.isLocating,
     required this.isLinkingGoogle,
-    required this.showPhoneLinkForm,
-    required this.phoneLinkCodeSent,
-    required this.phoneController,
-    required this.phoneLinkCodeController,
-    required this.isPhoneLinkBusy,
     required this.onSave,
     required this.onUseCurrentLocation,
     required this.onClearLocation,
     required this.onLinkGoogle,
-    required this.onStartPhoneLink,
-    required this.onSendPhoneLinkOtp,
-    required this.onVerifyPhoneLink,
-    required this.onCancelPhoneLinkForm,
   });
 
   final GlobalKey<FormState> formKey;
   final TextEditingController nameController;
   final TextEditingController addressController;
 
-  /// الملف الحالي لعرض معلومات القراءة فقط (مثل رقم الهاتف).
+  /// الملف الحالي لعرض معلومات القراءة فقط (مثل البريد الإلكتروني).
   final MeerUserProfile profile;
+
+  /// طرق تسجيل الدخول كما يعرفها AccountEditBloc؛ يُستخدم
+  /// `googleLinked` فقط — حالة الهاتف تُقرأ من PhoneLinkBloc.
   final LinkedAuthMethods authMethods;
+
+  /// هل الهاتف مرتبط فعلًا؟ مصدرها PhoneLinkBloc لا AccountEditBloc.
+  final bool phoneLinked;
+
+  /// هل انتهى PhoneLinkBloc من التحميل؟ يمنع وميض حالة قديمة أثناء
+  /// عرض التلميحات المرتبطة بربط الهاتف.
+  final bool phoneLinkReady;
 
   /// هل تم تحديد إحداثيات الموقع (من الملف أو من «موقعي الحالي»)؟
   final bool hasCoordinates;
@@ -47,27 +52,10 @@ class AccountEditView extends StatelessWidget {
   final bool isLocating;
   final bool isLinkingGoogle;
 
-  /// هل نموذج ربط الهاتف ظاهر أسفل صف «رقم الهاتف»؟
-  final bool showPhoneLinkForm;
-
-  /// هل أُرسل OTP وبات حقل إدخال الرمز ظاهرًا؟
-  final bool phoneLinkCodeSent;
-
-  /// حقل رقم الهاتف وحقل رمز التحقق — يملكهما Screen.
-  final TextEditingController phoneController;
-  final TextEditingController phoneLinkCodeController;
-
-  /// أي خطوة في تدفق ربط الهاتف جارية (إرسال OTP أو تحقق أو دمج).
-  final bool isPhoneLinkBusy;
-
   final VoidCallback onSave;
   final VoidCallback onUseCurrentLocation;
   final VoidCallback onClearLocation;
   final VoidCallback onLinkGoogle;
-  final VoidCallback onStartPhoneLink;
-  final VoidCallback onSendPhoneLinkOtp;
-  final VoidCallback onVerifyPhoneLink;
-  final VoidCallback onCancelPhoneLinkForm;
 
   String? _validateName(String? value) {
     if (value == null || value.trim().isEmpty) {
@@ -79,7 +67,7 @@ class AccountEditView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isBusy = isSaving || isLocating || isLinkingGoogle || isPhoneLinkBusy;
+    final isBusy = isSaving || isLocating || isLinkingGoogle;
 
     return Form(
       key: formKey,
@@ -182,50 +170,13 @@ class AccountEditView extends StatelessWidget {
             description: 'الطرق المرتبطة بحسابك لتسجيل الدخول.',
             child: Column(
               children: [
-                _AuthMethodRow(
-                  icon: Icons.phone_outlined,
-                  title: 'رقم الهاتف',
-                  subtitle: authMethods.phoneLinked
-                      ? 'مرتبط${profile.phone.isEmpty ? '' : ' • ${profile.phone}+'}'
-                      : 'غير مرتبط',
-                  linked: authMethods.phoneLinked,
-                ),
-
-                if (!authMethods.phoneLinked && authMethods.googleLinked)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      start: 40,
-                      top: 12,
-                    ),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: isPhoneLinkBusy && !showPhoneLinkForm
-                          ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : FilledButton.tonal(
-                              onPressed: isBusy || showPhoneLinkForm
-                                  ? null
-                                  : onStartPhoneLink,
-                              child: const Text('ربط رقم هاتف'),
-                            ),
-                    ),
-                  ),
-
-                if (showPhoneLinkForm &&
-                    !authMethods.phoneLinked &&
-                    authMethods.googleLinked)
-                  _PhoneLinkForm(
-                    phoneController: phoneController,
-                    codeController: phoneLinkCodeController,
-                    codeSent: phoneLinkCodeSent,
-                    isBusy: isBusy,
-                    isPhoneLinkBusy: isPhoneLinkBusy,
-                    onSendOtp: onSendPhoneLinkOtp,
-                    onVerify: onVerifyPhoneLink,
-                    onCancel: onCancelPhoneLinkForm,
+                // ربط الهاتف يملكه PhoneLinkBloc/PhoneLinkSection؛
+                // يُعرض فقط للحسابات المرتبطة بـ Google أو المرتبط
+                // هاتفها، تمامًا كما كان الشرط السابق.
+                if (authMethods.googleLinked || phoneLinked)
+                  PhoneLinkSection(
+                    showTitle: false,
+                    isDisabled: isBusy,
                   ),
 
                 const Divider(height: 24),
@@ -239,7 +190,7 @@ class AccountEditView extends StatelessWidget {
                   trailing: _googleAction(context),
                 ),
 
-                if (!authMethods.googleLinked && authMethods.phoneLinked)
+                if (!authMethods.googleLinked && phoneLinked)
                   Padding(
                     padding: const EdgeInsetsDirectional.only(
                       start: 40,
@@ -259,7 +210,7 @@ class AccountEditView extends StatelessWidget {
                             ),
                     ),
                   ),
-                if (!authMethods.phoneLinked && !authMethods.googleLinked)
+                if (!authMethods.googleLinked && !phoneLinked && phoneLinkReady)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: Text(
@@ -295,7 +246,7 @@ class AccountEditView extends StatelessWidget {
   }
 
   Widget? _googleAction(BuildContext context) {
-    if (authMethods.googleLinked || authMethods.phoneLinked) {
+    if (authMethods.googleLinked || phoneLinked || !phoneLinkReady) {
       return null;
     }
 
@@ -403,96 +354,6 @@ class _AuthMethodRow extends StatelessWidget {
         ),
         ?trailing,
       ],
-    );
-  }
-}
-
-/// نموذج ربط رقم الهاتف: إدخال الرقم ثم رمز التحقق بعد إرسال OTP.
-class _PhoneLinkForm extends StatelessWidget {
-  const _PhoneLinkForm({
-    required this.phoneController,
-    required this.codeController,
-    required this.codeSent,
-    required this.isBusy,
-    required this.isPhoneLinkBusy,
-    required this.onSendOtp,
-    required this.onVerify,
-    required this.onCancel,
-  });
-
-  final TextEditingController phoneController;
-  final TextEditingController codeController;
-  final bool codeSent;
-  final bool isBusy;
-  final bool isPhoneLinkBusy;
-  final VoidCallback onSendOtp;
-  final VoidCallback onVerify;
-  final VoidCallback onCancel;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(start: 40, top: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextFormField(
-            controller: phoneController,
-            enabled: !isBusy && !codeSent,
-            keyboardType: TextInputType.phone,
-            textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
-              labelText: 'رقم الهاتف',
-              hintText: '05xxxxxxxx',
-              helperText: 'رقم سعودي يبدأ بـ 05',
-              prefixIcon: Icon(Icons.phone_outlined),
-              border: OutlineInputBorder(),
-              isDense: true,
-            ),
-          ),
-          if (codeSent) ...[
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: codeController,
-              enabled: !isBusy,
-              keyboardType: TextInputType.number,
-              textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                labelText: 'رمز التحقق',
-                hintText: 'رمز OTP المرسل إلى جوالك',
-                prefixIcon: Icon(Icons.sms_outlined),
-                border: OutlineInputBorder(),
-                isDense: true,
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              FilledButton.tonal(
-                onPressed: isBusy
-                    ? null
-                    : codeSent
-                    ? onVerify
-                    : onSendOtp,
-                child: isPhoneLinkBusy
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(codeSent ? 'تأكيد الربط' : 'إرسال رمز التحقق'),
-              ),
-              TextButton(
-                onPressed: isBusy ? null : onCancel,
-                child: const Text('إلغاء'),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }
