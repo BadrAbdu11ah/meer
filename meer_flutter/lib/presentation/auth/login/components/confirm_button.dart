@@ -21,7 +21,6 @@ class ConfirmButton extends StatelessWidget {
         onPressed: onConfirm,
         style: ElevatedButton.styleFrom(
           backgroundColor: colors.primary,
-          foregroundColor: colors.onPrimary,
           padding: const EdgeInsets.symmetric(vertical: 14),
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -33,6 +32,7 @@ class ConfirmButton extends StatelessWidget {
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             fontSize: 16,
             fontWeight: FontWeight.w600,
+            color: colors.onPrimary,
           ),
         ),
       ),
