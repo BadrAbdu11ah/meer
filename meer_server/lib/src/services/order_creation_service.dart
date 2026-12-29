@@ -4,14 +4,11 @@ import 'package:meer_server/src/errors/seller_errors.dart';
 import 'package:meer_server/src/services/order_access_service.dart';
 import 'package:meer_server/src/services/order_notification_service.dart';
 import 'package:meer_server/src/services/order_stream_service.dart';
+import 'package:meer_server/src/services/phone_identity_service.dart';
 import 'package:serverpod/serverpod.dart';
 
 class OrderCreationService {
   final OrderAccessService _accessService = OrderAccessService();
-
-  bool _isValidSaudiPhone(String phone) {
-    return RegExp(r'^9665\d{8}$').hasMatch(phone);
-  }
 
   Future<OrderInfo> createOrder(
     Session session,
@@ -23,7 +20,17 @@ class OrderCreationService {
   ) async {
     final customer = await _accessService.getCurrentProfile(session);
 
-    if (!_isValidSaudiPhone(customer.phone.trim())) {
+    // PhoneAuthAccount هو مصدر الحقيقة الوحيد لإثبات ربط الهاتف؛
+    // رقم الملف الشخصي وحده لا يكفي.
+    final authUserId = customer.authUserId;
+    final phoneAccount = authUserId == null
+        ? null
+        : await PhoneIdentityService().findVerifiedPhoneAccount(
+            session,
+            authUserId: authUserId,
+          );
+
+    if (phoneAccount == null) {
       throw OrderErrors.phoneNotVerified();
     }
 

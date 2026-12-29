@@ -3,9 +3,9 @@ import 'package:meer_flutter/presentation/cart/models/cart_item.dart';
 import 'package:meer_flutter/presentation/checkout/view/widgets/checkout_delivery_address_section.dart';
 import 'package:meer_flutter/presentation/checkout/view/widgets/checkout_fulfillment_section.dart';
 import 'package:meer_flutter/presentation/checkout/view/widgets/checkout_payment_notice.dart';
-import 'package:meer_flutter/presentation/checkout/view/widgets/checkout_phone_section.dart';
 import 'package:meer_flutter/presentation/checkout/view/widgets/checkout_products_section.dart';
 import 'package:meer_flutter/presentation/checkout/view/widgets/checkout_summary_section.dart';
+import 'package:meer_flutter/presentation/shared/phone_link/widgets/phone_link_section.dart';
 import 'package:meer_flutter/presentation/shared/widgets/seller_summary_card.dart';
 
 class CheckoutView extends StatelessWidget {
@@ -23,16 +23,7 @@ class CheckoutView extends StatelessWidget {
     required this.isLocating,
     required this.onUseCurrentLocation,
     required this.onAddressChanged,
-    required this.phoneController,
-    required this.codeController,
-    required this.isPhoneVerified,
-    required this.isSendingPhoneCode,
-    required this.isPhoneCodeSent,
-    required this.codeSentAt,
-    required this.isVerifyingPhone,
     required this.isSubmitting,
-    required this.onSendPhoneCode,
-    required this.onVerifyPhone,
   });
 
   final List<CartItem> items;
@@ -53,19 +44,7 @@ class CheckoutView extends StatelessWidget {
   final VoidCallback onUseCurrentLocation;
   final ValueChanged<String> onAddressChanged;
 
-  // الهاتف والتحقق.
-  final TextEditingController phoneController;
-  final TextEditingController codeController;
-
-  final bool isPhoneVerified;
-  final bool isSendingPhoneCode;
-  final bool isPhoneCodeSent;
-  final DateTime? codeSentAt;
-  final bool isVerifyingPhone;
   final bool isSubmitting;
-
-  final VoidCallback onSendPhoneCode;
-  final VoidCallback onVerifyPhone;
 
   bool get isDelivery => fulfillmentMethod == 'delivery';
 
@@ -135,19 +114,19 @@ class CheckoutView extends StatelessWidget {
               ),
             ],
 
-            // 3. رقم الهاتف والتحقق.
+            // 3. رقم التواصل: ربط الهاتف يملكه PhoneLinkBloc
+            // وPhoneLinkSection، وحالة التوثيق تُقرأ منه مباشرة.
             const SizedBox(height: 28),
-            CheckoutPhoneSection(
-              phoneController: phoneController,
-              codeController: codeController,
-              isPhoneVerified: isPhoneVerified,
-              isSendingPhoneCode: isSendingPhoneCode,
-              isPhoneCodeSent: isPhoneCodeSent,
-              codeSentAt: codeSentAt,
-              isVerifyingPhone: isVerifyingPhone,
-              isSubmitting: isSubmitting,
-              onSendPhoneCode: onSendPhoneCode,
-              onVerifyPhone: onVerifyPhone,
+            Text(
+              'رقم التواصل',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            PhoneLinkSection(
+              showTitle: false,
+              isDisabled: isSubmitting,
             ),
 
             // 4. مراجعة المنتجات.

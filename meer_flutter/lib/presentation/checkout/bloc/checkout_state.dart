@@ -18,16 +18,11 @@ sealed class CheckoutState with _$CheckoutState {
     // طريقة التنفيذ المختارة.
     @Default('pickup') String fulfillmentMethod,
 
-    // بيانات الهاتف.
-    @Default('') String phone,
-    @Default(false) bool isPhoneVerified,
-    @Default(false) bool isSendingPhoneCode,
-    @Default(false) bool isPhoneCodeSent,
-
-    // وقت آخر إرسال ناجح للرمز (UTC). يتغير مع كل إرسال ناجح حتى يعيد
-    // الزر بدء مهلة إعادة الإرسال. للعرض فقط، والحدود الفعلية في الخادم.
-    DateTime? codeSentAt,
-    @Default(false) bool isVerifyingPhone,
+    // بيانات الهاتف: مصدرها PhoneLinkBloc عبر حدث
+    // phoneLinkStatusChanged. phoneLinkReady=false يعني أن حالة
+    // التوثيق غير مؤكدة بعد، ولا يجوز إنشاء الطلب.
+    @Default(false) bool phoneLinkReady,
+    @Default(false) bool isPhoneLinked,
 
     String? errorMessage,
   }) = CheckoutReady;

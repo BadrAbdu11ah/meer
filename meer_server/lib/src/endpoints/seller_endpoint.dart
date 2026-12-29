@@ -1,6 +1,7 @@
 import 'package:meer_server/src/auth/auth_errors.dart';
 import 'package:meer_server/src/errors/seller_errors.dart';
 import 'package:meer_server/src/generated/protocol.dart';
+import 'package:meer_server/src/services/phone_identity_service.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 
@@ -87,8 +88,21 @@ class SellerEndpoint extends Endpoint {
       throw AuthErrors.profileRegistrationIncomplete();
     }
 
-    // لا يمكن تفعيل البيع بدون رقم هاتف موثّق بالصيغة القياسية.
-    if (!RegExp(r'^9665\d{8}$').hasMatch(profile.phone.trim())) {
+    // لا يمكن تفعيل البيع بدون هوية هاتف موثقة عبر PhoneAuthAccount.
+    // رقم الملف الشخصي وحده — حتى لو طابق الصيغة — لا يثبت
+    // التوثيق، ويجب أن يتسق مع رقم الهوية عند وجوده.
+    final phoneAccount = await PhoneIdentityService().findVerifiedPhoneAccount(
+      session,
+      authUserId: authUserId,
+    );
+
+    if (phoneAccount == null) {
+      throw SellerErrors.phoneNotVerified();
+    }
+
+    final profilePhone = profile.phone.trim();
+
+    if (profilePhone.isNotEmpty && profilePhone != phoneAccount.phone.trim()) {
       throw SellerErrors.phoneNotVerified();
     }
 

@@ -36,6 +36,7 @@ import 'package:meer_flutter/presentation/seller_products/bloc/seller_products_b
 import 'package:meer_flutter/presentation/seller_products/screen/seller_products_screen.dart';
 import 'package:meer_flutter/presentation/seller_setup/bloc/seller_setup_bloc.dart';
 import 'package:meer_flutter/presentation/seller_setup/screen/seller_setup_screen.dart';
+import 'package:meer_flutter/presentation/shared/phone_link/bloc/phone_link_bloc.dart';
 import 'package:meer_flutter/repository/image_repository.dart';
 import 'package:meer_flutter/repository/product_repository.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
@@ -124,8 +125,16 @@ class AppRouter {
 
         return MaterialPageRoute<bool?>(
           settings: settings,
-          builder: (_) => BlocProvider(
-            create: (_) => sl<SellerSetupBloc>(),
+          builder: (_) => MultiBlocProvider(
+            providers: [
+              BlocProvider(
+                create: (_) => sl<SellerSetupBloc>(),
+              ),
+              BlocProvider(
+                create: (_) =>
+                    sl<PhoneLinkBloc>()..add(const PhoneLinkStarted()),
+              ),
+            ],
             child: SellerSetupScreen(
               initialProfile: profileToEdit,
               initialCity: initialCity,
@@ -198,8 +207,16 @@ class AppRouter {
       case AppRoute.checkoutScreen:
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) => BlocProvider(
-            create: (_) => sl<CheckoutBloc>(),
+          builder: (_) => MultiBlocProvider(
+            providers: [
+              BlocProvider(
+                create: (_) => sl<CheckoutBloc>(),
+              ),
+              BlocProvider(
+                create: (_) =>
+                    sl<PhoneLinkBloc>()..add(const PhoneLinkStarted()),
+              ),
+            ],
             child: const CheckoutScreen(),
           ),
         );
@@ -265,9 +282,18 @@ class AppRouter {
       case AppRoute.accountEditScreen:
         return MaterialPageRoute<bool?>(
           settings: settings,
-          builder: (_) => BlocProvider(
-            create: (_) =>
-                sl<AccountEditBloc>()..add(const AccountEditEvent.started()),
+          builder: (_) => MultiBlocProvider(
+            providers: [
+              BlocProvider(
+                create: (_) =>
+                    sl<AccountEditBloc>()
+                      ..add(const AccountEditEvent.started()),
+              ),
+              BlocProvider(
+                create: (_) =>
+                    sl<PhoneLinkBloc>()..add(const PhoneLinkStarted()),
+              ),
+            ],
             child: const AccountEditScreen(),
           ),
         );

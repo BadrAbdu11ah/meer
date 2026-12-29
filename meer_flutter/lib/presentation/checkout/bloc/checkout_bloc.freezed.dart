@@ -55,16 +55,15 @@ extension CheckoutEventPatterns on CheckoutEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CheckoutStarted value)?  started,TResult Function( CheckoutLocationRequested value)?  locationRequested,TResult Function( CheckoutFulfillmentMethodChanged value)?  fulfillmentMethodChanged,TResult Function( CheckoutSubmitted value)?  submitted,TResult Function( CheckoutPhoneCodeRequested value)?  phoneCodeRequested,TResult Function( CheckoutPhoneVerificationSubmitted value)?  phoneVerificationSubmitted,TResult Function( CheckoutAddressChanged value)?  addressChanged,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CheckoutStarted value)?  started,TResult Function( CheckoutLocationRequested value)?  locationRequested,TResult Function( CheckoutFulfillmentMethodChanged value)?  fulfillmentMethodChanged,TResult Function( CheckoutSubmitted value)?  submitted,TResult Function( CheckoutPhoneLinkStatusChanged value)?  phoneLinkStatusChanged,TResult Function( CheckoutAddressChanged value)?  addressChanged,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case CheckoutStarted() when started != null:
 return started(_that);case CheckoutLocationRequested() when locationRequested != null:
 return locationRequested(_that);case CheckoutFulfillmentMethodChanged() when fulfillmentMethodChanged != null:
 return fulfillmentMethodChanged(_that);case CheckoutSubmitted() when submitted != null:
-return submitted(_that);case CheckoutPhoneCodeRequested() when phoneCodeRequested != null:
-return phoneCodeRequested(_that);case CheckoutPhoneVerificationSubmitted() when phoneVerificationSubmitted != null:
-return phoneVerificationSubmitted(_that);case CheckoutAddressChanged() when addressChanged != null:
+return submitted(_that);case CheckoutPhoneLinkStatusChanged() when phoneLinkStatusChanged != null:
+return phoneLinkStatusChanged(_that);case CheckoutAddressChanged() when addressChanged != null:
 return addressChanged(_that);case _:
   return orElse();
 
@@ -83,16 +82,15 @@ return addressChanged(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CheckoutStarted value)  started,required TResult Function( CheckoutLocationRequested value)  locationRequested,required TResult Function( CheckoutFulfillmentMethodChanged value)  fulfillmentMethodChanged,required TResult Function( CheckoutSubmitted value)  submitted,required TResult Function( CheckoutPhoneCodeRequested value)  phoneCodeRequested,required TResult Function( CheckoutPhoneVerificationSubmitted value)  phoneVerificationSubmitted,required TResult Function( CheckoutAddressChanged value)  addressChanged,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CheckoutStarted value)  started,required TResult Function( CheckoutLocationRequested value)  locationRequested,required TResult Function( CheckoutFulfillmentMethodChanged value)  fulfillmentMethodChanged,required TResult Function( CheckoutSubmitted value)  submitted,required TResult Function( CheckoutPhoneLinkStatusChanged value)  phoneLinkStatusChanged,required TResult Function( CheckoutAddressChanged value)  addressChanged,}){
 final _that = this;
 switch (_that) {
 case CheckoutStarted():
 return started(_that);case CheckoutLocationRequested():
 return locationRequested(_that);case CheckoutFulfillmentMethodChanged():
 return fulfillmentMethodChanged(_that);case CheckoutSubmitted():
-return submitted(_that);case CheckoutPhoneCodeRequested():
-return phoneCodeRequested(_that);case CheckoutPhoneVerificationSubmitted():
-return phoneVerificationSubmitted(_that);case CheckoutAddressChanged():
+return submitted(_that);case CheckoutPhoneLinkStatusChanged():
+return phoneLinkStatusChanged(_that);case CheckoutAddressChanged():
 return addressChanged(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -107,16 +105,15 @@ return addressChanged(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CheckoutStarted value)?  started,TResult? Function( CheckoutLocationRequested value)?  locationRequested,TResult? Function( CheckoutFulfillmentMethodChanged value)?  fulfillmentMethodChanged,TResult? Function( CheckoutSubmitted value)?  submitted,TResult? Function( CheckoutPhoneCodeRequested value)?  phoneCodeRequested,TResult? Function( CheckoutPhoneVerificationSubmitted value)?  phoneVerificationSubmitted,TResult? Function( CheckoutAddressChanged value)?  addressChanged,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CheckoutStarted value)?  started,TResult? Function( CheckoutLocationRequested value)?  locationRequested,TResult? Function( CheckoutFulfillmentMethodChanged value)?  fulfillmentMethodChanged,TResult? Function( CheckoutSubmitted value)?  submitted,TResult? Function( CheckoutPhoneLinkStatusChanged value)?  phoneLinkStatusChanged,TResult? Function( CheckoutAddressChanged value)?  addressChanged,}){
 final _that = this;
 switch (_that) {
 case CheckoutStarted() when started != null:
 return started(_that);case CheckoutLocationRequested() when locationRequested != null:
 return locationRequested(_that);case CheckoutFulfillmentMethodChanged() when fulfillmentMethodChanged != null:
 return fulfillmentMethodChanged(_that);case CheckoutSubmitted() when submitted != null:
-return submitted(_that);case CheckoutPhoneCodeRequested() when phoneCodeRequested != null:
-return phoneCodeRequested(_that);case CheckoutPhoneVerificationSubmitted() when phoneVerificationSubmitted != null:
-return phoneVerificationSubmitted(_that);case CheckoutAddressChanged() when addressChanged != null:
+return submitted(_that);case CheckoutPhoneLinkStatusChanged() when phoneLinkStatusChanged != null:
+return phoneLinkStatusChanged(_that);case CheckoutAddressChanged() when addressChanged != null:
 return addressChanged(_that);case _:
   return null;
 
@@ -134,15 +131,14 @@ return addressChanged(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int sellerId)?  started,TResult Function()?  locationRequested,TResult Function( String method)?  fulfillmentMethodChanged,TResult Function( List<CartItem> items,  String? deliveryAddress,  double? latitude,  double? longitude)?  submitted,TResult Function( String phone)?  phoneCodeRequested,TResult Function( String phone,  String code)?  phoneVerificationSubmitted,TResult Function( String address)?  addressChanged,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int sellerId)?  started,TResult Function()?  locationRequested,TResult Function( String method)?  fulfillmentMethodChanged,TResult Function( List<CartItem> items,  String? deliveryAddress,  double? latitude,  double? longitude)?  submitted,TResult Function( bool ready,  bool phoneLinked)?  phoneLinkStatusChanged,TResult Function( String address)?  addressChanged,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case CheckoutStarted() when started != null:
 return started(_that.sellerId);case CheckoutLocationRequested() when locationRequested != null:
 return locationRequested();case CheckoutFulfillmentMethodChanged() when fulfillmentMethodChanged != null:
 return fulfillmentMethodChanged(_that.method);case CheckoutSubmitted() when submitted != null:
-return submitted(_that.items,_that.deliveryAddress,_that.latitude,_that.longitude);case CheckoutPhoneCodeRequested() when phoneCodeRequested != null:
-return phoneCodeRequested(_that.phone);case CheckoutPhoneVerificationSubmitted() when phoneVerificationSubmitted != null:
-return phoneVerificationSubmitted(_that.phone,_that.code);case CheckoutAddressChanged() when addressChanged != null:
+return submitted(_that.items,_that.deliveryAddress,_that.latitude,_that.longitude);case CheckoutPhoneLinkStatusChanged() when phoneLinkStatusChanged != null:
+return phoneLinkStatusChanged(_that.ready,_that.phoneLinked);case CheckoutAddressChanged() when addressChanged != null:
 return addressChanged(_that.address);case _:
   return orElse();
 
@@ -161,15 +157,14 @@ return addressChanged(_that.address);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int sellerId)  started,required TResult Function()  locationRequested,required TResult Function( String method)  fulfillmentMethodChanged,required TResult Function( List<CartItem> items,  String? deliveryAddress,  double? latitude,  double? longitude)  submitted,required TResult Function( String phone)  phoneCodeRequested,required TResult Function( String phone,  String code)  phoneVerificationSubmitted,required TResult Function( String address)  addressChanged,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int sellerId)  started,required TResult Function()  locationRequested,required TResult Function( String method)  fulfillmentMethodChanged,required TResult Function( List<CartItem> items,  String? deliveryAddress,  double? latitude,  double? longitude)  submitted,required TResult Function( bool ready,  bool phoneLinked)  phoneLinkStatusChanged,required TResult Function( String address)  addressChanged,}) {final _that = this;
 switch (_that) {
 case CheckoutStarted():
 return started(_that.sellerId);case CheckoutLocationRequested():
 return locationRequested();case CheckoutFulfillmentMethodChanged():
 return fulfillmentMethodChanged(_that.method);case CheckoutSubmitted():
-return submitted(_that.items,_that.deliveryAddress,_that.latitude,_that.longitude);case CheckoutPhoneCodeRequested():
-return phoneCodeRequested(_that.phone);case CheckoutPhoneVerificationSubmitted():
-return phoneVerificationSubmitted(_that.phone,_that.code);case CheckoutAddressChanged():
+return submitted(_that.items,_that.deliveryAddress,_that.latitude,_that.longitude);case CheckoutPhoneLinkStatusChanged():
+return phoneLinkStatusChanged(_that.ready,_that.phoneLinked);case CheckoutAddressChanged():
 return addressChanged(_that.address);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -184,15 +179,14 @@ return addressChanged(_that.address);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int sellerId)?  started,TResult? Function()?  locationRequested,TResult? Function( String method)?  fulfillmentMethodChanged,TResult? Function( List<CartItem> items,  String? deliveryAddress,  double? latitude,  double? longitude)?  submitted,TResult? Function( String phone)?  phoneCodeRequested,TResult? Function( String phone,  String code)?  phoneVerificationSubmitted,TResult? Function( String address)?  addressChanged,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int sellerId)?  started,TResult? Function()?  locationRequested,TResult? Function( String method)?  fulfillmentMethodChanged,TResult? Function( List<CartItem> items,  String? deliveryAddress,  double? latitude,  double? longitude)?  submitted,TResult? Function( bool ready,  bool phoneLinked)?  phoneLinkStatusChanged,TResult? Function( String address)?  addressChanged,}) {final _that = this;
 switch (_that) {
 case CheckoutStarted() when started != null:
 return started(_that.sellerId);case CheckoutLocationRequested() when locationRequested != null:
 return locationRequested();case CheckoutFulfillmentMethodChanged() when fulfillmentMethodChanged != null:
 return fulfillmentMethodChanged(_that.method);case CheckoutSubmitted() when submitted != null:
-return submitted(_that.items,_that.deliveryAddress,_that.latitude,_that.longitude);case CheckoutPhoneCodeRequested() when phoneCodeRequested != null:
-return phoneCodeRequested(_that.phone);case CheckoutPhoneVerificationSubmitted() when phoneVerificationSubmitted != null:
-return phoneVerificationSubmitted(_that.phone,_that.code);case CheckoutAddressChanged() when addressChanged != null:
+return submitted(_that.items,_that.deliveryAddress,_that.latitude,_that.longitude);case CheckoutPhoneLinkStatusChanged() when phoneLinkStatusChanged != null:
+return phoneLinkStatusChanged(_that.ready,_that.phoneLinked);case CheckoutAddressChanged() when addressChanged != null:
 return addressChanged(_that.address);case _:
   return null;
 
@@ -446,43 +440,44 @@ as double?,
 /// @nodoc
 
 
-class CheckoutPhoneCodeRequested implements CheckoutEvent {
-  const CheckoutPhoneCodeRequested({required this.phone});
+class CheckoutPhoneLinkStatusChanged implements CheckoutEvent {
+  const CheckoutPhoneLinkStatusChanged({required this.ready, required this.phoneLinked});
   
 
- final  String phone;
+ final  bool ready;
+ final  bool phoneLinked;
 
 /// Create a copy of CheckoutEvent
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$CheckoutPhoneCodeRequestedCopyWith<CheckoutPhoneCodeRequested> get copyWith => _$CheckoutPhoneCodeRequestedCopyWithImpl<CheckoutPhoneCodeRequested>(this, _$identity);
+$CheckoutPhoneLinkStatusChangedCopyWith<CheckoutPhoneLinkStatusChanged> get copyWith => _$CheckoutPhoneLinkStatusChangedCopyWithImpl<CheckoutPhoneLinkStatusChanged>(this, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CheckoutPhoneCodeRequested&&(identical(other.phone, phone) || other.phone == phone));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CheckoutPhoneLinkStatusChanged&&(identical(other.ready, ready) || other.ready == ready)&&(identical(other.phoneLinked, phoneLinked) || other.phoneLinked == phoneLinked));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,phone);
+int get hashCode => Object.hash(runtimeType,ready,phoneLinked);
 
 @override
 String toString() {
-  return 'CheckoutEvent.phoneCodeRequested(phone: $phone)';
+  return 'CheckoutEvent.phoneLinkStatusChanged(ready: $ready, phoneLinked: $phoneLinked)';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $CheckoutPhoneCodeRequestedCopyWith<$Res> implements $CheckoutEventCopyWith<$Res> {
-  factory $CheckoutPhoneCodeRequestedCopyWith(CheckoutPhoneCodeRequested value, $Res Function(CheckoutPhoneCodeRequested) _then) = _$CheckoutPhoneCodeRequestedCopyWithImpl;
+abstract mixin class $CheckoutPhoneLinkStatusChangedCopyWith<$Res> implements $CheckoutEventCopyWith<$Res> {
+  factory $CheckoutPhoneLinkStatusChangedCopyWith(CheckoutPhoneLinkStatusChanged value, $Res Function(CheckoutPhoneLinkStatusChanged) _then) = _$CheckoutPhoneLinkStatusChangedCopyWithImpl;
 @useResult
 $Res call({
- String phone
+ bool ready, bool phoneLinked
 });
 
 
@@ -490,87 +485,20 @@ $Res call({
 
 }
 /// @nodoc
-class _$CheckoutPhoneCodeRequestedCopyWithImpl<$Res>
-    implements $CheckoutPhoneCodeRequestedCopyWith<$Res> {
-  _$CheckoutPhoneCodeRequestedCopyWithImpl(this._self, this._then);
+class _$CheckoutPhoneLinkStatusChangedCopyWithImpl<$Res>
+    implements $CheckoutPhoneLinkStatusChangedCopyWith<$Res> {
+  _$CheckoutPhoneLinkStatusChangedCopyWithImpl(this._self, this._then);
 
-  final CheckoutPhoneCodeRequested _self;
-  final $Res Function(CheckoutPhoneCodeRequested) _then;
-
-/// Create a copy of CheckoutEvent
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? phone = null,}) {
-  return _then(CheckoutPhoneCodeRequested(
-phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
-as String,
-  ));
-}
-
-
-}
-
-/// @nodoc
-
-
-class CheckoutPhoneVerificationSubmitted implements CheckoutEvent {
-  const CheckoutPhoneVerificationSubmitted({required this.phone, required this.code});
-  
-
- final  String phone;
- final  String code;
+  final CheckoutPhoneLinkStatusChanged _self;
+  final $Res Function(CheckoutPhoneLinkStatusChanged) _then;
 
 /// Create a copy of CheckoutEvent
 /// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$CheckoutPhoneVerificationSubmittedCopyWith<CheckoutPhoneVerificationSubmitted> get copyWith => _$CheckoutPhoneVerificationSubmittedCopyWithImpl<CheckoutPhoneVerificationSubmitted>(this, _$identity);
-
-
-
-@override
-bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CheckoutPhoneVerificationSubmitted&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.code, code) || other.code == code));
-}
-
-
-@override
-int get hashCode => Object.hash(runtimeType,phone,code);
-
-@override
-String toString() {
-  return 'CheckoutEvent.phoneVerificationSubmitted(phone: $phone, code: $code)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $CheckoutPhoneVerificationSubmittedCopyWith<$Res> implements $CheckoutEventCopyWith<$Res> {
-  factory $CheckoutPhoneVerificationSubmittedCopyWith(CheckoutPhoneVerificationSubmitted value, $Res Function(CheckoutPhoneVerificationSubmitted) _then) = _$CheckoutPhoneVerificationSubmittedCopyWithImpl;
-@useResult
-$Res call({
- String phone, String code
-});
-
-
-
-
-}
-/// @nodoc
-class _$CheckoutPhoneVerificationSubmittedCopyWithImpl<$Res>
-    implements $CheckoutPhoneVerificationSubmittedCopyWith<$Res> {
-  _$CheckoutPhoneVerificationSubmittedCopyWithImpl(this._self, this._then);
-
-  final CheckoutPhoneVerificationSubmitted _self;
-  final $Res Function(CheckoutPhoneVerificationSubmitted) _then;
-
-/// Create a copy of CheckoutEvent
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? phone = null,Object? code = null,}) {
-  return _then(CheckoutPhoneVerificationSubmitted(
-phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
-as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
-as String,
+@pragma('vm:prefer-inline') $Res call({Object? ready = null,Object? phoneLinked = null,}) {
+  return _then(CheckoutPhoneLinkStatusChanged(
+ready: null == ready ? _self.ready : ready // ignore: cast_nullable_to_non_nullable
+as bool,phoneLinked: null == phoneLinked ? _self.phoneLinked : phoneLinked // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -763,12 +691,12 @@ return failure(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  locating,TResult Function( String? address,  double? latitude,  double? longitude,  bool sellerOffersDelivery,  double sellerDeliveryFee,  String fulfillmentMethod,  String phone,  bool isPhoneVerified,  bool isSendingPhoneCode,  bool isPhoneCodeSent,  DateTime? codeSentAt,  bool isVerifyingPhone,  String? errorMessage)?  ready,TResult Function()?  submitting,TResult Function( OrderInfo order)?  success,TResult Function( String message)?  failure,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  locating,TResult Function( String? address,  double? latitude,  double? longitude,  bool sellerOffersDelivery,  double sellerDeliveryFee,  String fulfillmentMethod,  bool phoneLinkReady,  bool isPhoneLinked,  String? errorMessage)?  ready,TResult Function()?  submitting,TResult Function( OrderInfo order)?  success,TResult Function( String message)?  failure,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case CheckoutInitial() when initial != null:
 return initial();case CheckoutLocating() when locating != null:
 return locating();case CheckoutReady() when ready != null:
-return ready(_that.address,_that.latitude,_that.longitude,_that.sellerOffersDelivery,_that.sellerDeliveryFee,_that.fulfillmentMethod,_that.phone,_that.isPhoneVerified,_that.isSendingPhoneCode,_that.isPhoneCodeSent,_that.codeSentAt,_that.isVerifyingPhone,_that.errorMessage);case CheckoutSubmitting() when submitting != null:
+return ready(_that.address,_that.latitude,_that.longitude,_that.sellerOffersDelivery,_that.sellerDeliveryFee,_that.fulfillmentMethod,_that.phoneLinkReady,_that.isPhoneLinked,_that.errorMessage);case CheckoutSubmitting() when submitting != null:
 return submitting();case CheckoutSuccess() when success != null:
 return success(_that.order);case CheckoutFailure() when failure != null:
 return failure(_that.message);case _:
@@ -789,12 +717,12 @@ return failure(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  locating,required TResult Function( String? address,  double? latitude,  double? longitude,  bool sellerOffersDelivery,  double sellerDeliveryFee,  String fulfillmentMethod,  String phone,  bool isPhoneVerified,  bool isSendingPhoneCode,  bool isPhoneCodeSent,  DateTime? codeSentAt,  bool isVerifyingPhone,  String? errorMessage)  ready,required TResult Function()  submitting,required TResult Function( OrderInfo order)  success,required TResult Function( String message)  failure,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  locating,required TResult Function( String? address,  double? latitude,  double? longitude,  bool sellerOffersDelivery,  double sellerDeliveryFee,  String fulfillmentMethod,  bool phoneLinkReady,  bool isPhoneLinked,  String? errorMessage)  ready,required TResult Function()  submitting,required TResult Function( OrderInfo order)  success,required TResult Function( String message)  failure,}) {final _that = this;
 switch (_that) {
 case CheckoutInitial():
 return initial();case CheckoutLocating():
 return locating();case CheckoutReady():
-return ready(_that.address,_that.latitude,_that.longitude,_that.sellerOffersDelivery,_that.sellerDeliveryFee,_that.fulfillmentMethod,_that.phone,_that.isPhoneVerified,_that.isSendingPhoneCode,_that.isPhoneCodeSent,_that.codeSentAt,_that.isVerifyingPhone,_that.errorMessage);case CheckoutSubmitting():
+return ready(_that.address,_that.latitude,_that.longitude,_that.sellerOffersDelivery,_that.sellerDeliveryFee,_that.fulfillmentMethod,_that.phoneLinkReady,_that.isPhoneLinked,_that.errorMessage);case CheckoutSubmitting():
 return submitting();case CheckoutSuccess():
 return success(_that.order);case CheckoutFailure():
 return failure(_that.message);}
@@ -811,12 +739,12 @@ return failure(_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  locating,TResult? Function( String? address,  double? latitude,  double? longitude,  bool sellerOffersDelivery,  double sellerDeliveryFee,  String fulfillmentMethod,  String phone,  bool isPhoneVerified,  bool isSendingPhoneCode,  bool isPhoneCodeSent,  DateTime? codeSentAt,  bool isVerifyingPhone,  String? errorMessage)?  ready,TResult? Function()?  submitting,TResult? Function( OrderInfo order)?  success,TResult? Function( String message)?  failure,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  locating,TResult? Function( String? address,  double? latitude,  double? longitude,  bool sellerOffersDelivery,  double sellerDeliveryFee,  String fulfillmentMethod,  bool phoneLinkReady,  bool isPhoneLinked,  String? errorMessage)?  ready,TResult? Function()?  submitting,TResult? Function( OrderInfo order)?  success,TResult? Function( String message)?  failure,}) {final _that = this;
 switch (_that) {
 case CheckoutInitial() when initial != null:
 return initial();case CheckoutLocating() when locating != null:
 return locating();case CheckoutReady() when ready != null:
-return ready(_that.address,_that.latitude,_that.longitude,_that.sellerOffersDelivery,_that.sellerDeliveryFee,_that.fulfillmentMethod,_that.phone,_that.isPhoneVerified,_that.isSendingPhoneCode,_that.isPhoneCodeSent,_that.codeSentAt,_that.isVerifyingPhone,_that.errorMessage);case CheckoutSubmitting() when submitting != null:
+return ready(_that.address,_that.latitude,_that.longitude,_that.sellerOffersDelivery,_that.sellerDeliveryFee,_that.fulfillmentMethod,_that.phoneLinkReady,_that.isPhoneLinked,_that.errorMessage);case CheckoutSubmitting() when submitting != null:
 return submitting();case CheckoutSuccess() when success != null:
 return success(_that.order);case CheckoutFailure() when failure != null:
 return failure(_that.message);case _:
@@ -895,7 +823,7 @@ String toString() {
 
 
 class CheckoutReady implements CheckoutState {
-  const CheckoutReady({this.address, this.latitude, this.longitude, this.sellerOffersDelivery = false, this.sellerDeliveryFee = 0, this.fulfillmentMethod = 'pickup', this.phone = '', this.isPhoneVerified = false, this.isSendingPhoneCode = false, this.isPhoneCodeSent = false, this.codeSentAt, this.isVerifyingPhone = false, this.errorMessage});
+  const CheckoutReady({this.address, this.latitude, this.longitude, this.sellerOffersDelivery = false, this.sellerDeliveryFee = 0, this.fulfillmentMethod = 'pickup', this.phoneLinkReady = false, this.isPhoneLinked = false, this.errorMessage});
   
 
  final  String? address;
@@ -906,15 +834,11 @@ class CheckoutReady implements CheckoutState {
 @JsonKey() final  double sellerDeliveryFee;
 // طريقة التنفيذ المختارة.
 @JsonKey() final  String fulfillmentMethod;
-// بيانات الهاتف.
-@JsonKey() final  String phone;
-@JsonKey() final  bool isPhoneVerified;
-@JsonKey() final  bool isSendingPhoneCode;
-@JsonKey() final  bool isPhoneCodeSent;
-// وقت آخر إرسال ناجح للرمز (UTC). يتغير مع كل إرسال ناجح حتى يعيد
-// الزر بدء مهلة إعادة الإرسال. للعرض فقط، والحدود الفعلية في الخادم.
- final  DateTime? codeSentAt;
-@JsonKey() final  bool isVerifyingPhone;
+// بيانات الهاتف: مصدرها PhoneLinkBloc عبر حدث
+// phoneLinkStatusChanged. phoneLinkReady=false يعني أن حالة
+// التوثيق غير مؤكدة بعد، ولا يجوز إنشاء الطلب.
+@JsonKey() final  bool phoneLinkReady;
+@JsonKey() final  bool isPhoneLinked;
  final  String? errorMessage;
 
 /// Create a copy of CheckoutState
@@ -927,16 +851,16 @@ $CheckoutReadyCopyWith<CheckoutReady> get copyWith => _$CheckoutReadyCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CheckoutReady&&(identical(other.address, address) || other.address == address)&&(identical(other.latitude, latitude) || other.latitude == latitude)&&(identical(other.longitude, longitude) || other.longitude == longitude)&&(identical(other.sellerOffersDelivery, sellerOffersDelivery) || other.sellerOffersDelivery == sellerOffersDelivery)&&(identical(other.sellerDeliveryFee, sellerDeliveryFee) || other.sellerDeliveryFee == sellerDeliveryFee)&&(identical(other.fulfillmentMethod, fulfillmentMethod) || other.fulfillmentMethod == fulfillmentMethod)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.isPhoneVerified, isPhoneVerified) || other.isPhoneVerified == isPhoneVerified)&&(identical(other.isSendingPhoneCode, isSendingPhoneCode) || other.isSendingPhoneCode == isSendingPhoneCode)&&(identical(other.isPhoneCodeSent, isPhoneCodeSent) || other.isPhoneCodeSent == isPhoneCodeSent)&&(identical(other.codeSentAt, codeSentAt) || other.codeSentAt == codeSentAt)&&(identical(other.isVerifyingPhone, isVerifyingPhone) || other.isVerifyingPhone == isVerifyingPhone)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CheckoutReady&&(identical(other.address, address) || other.address == address)&&(identical(other.latitude, latitude) || other.latitude == latitude)&&(identical(other.longitude, longitude) || other.longitude == longitude)&&(identical(other.sellerOffersDelivery, sellerOffersDelivery) || other.sellerOffersDelivery == sellerOffersDelivery)&&(identical(other.sellerDeliveryFee, sellerDeliveryFee) || other.sellerDeliveryFee == sellerDeliveryFee)&&(identical(other.fulfillmentMethod, fulfillmentMethod) || other.fulfillmentMethod == fulfillmentMethod)&&(identical(other.phoneLinkReady, phoneLinkReady) || other.phoneLinkReady == phoneLinkReady)&&(identical(other.isPhoneLinked, isPhoneLinked) || other.isPhoneLinked == isPhoneLinked)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,address,latitude,longitude,sellerOffersDelivery,sellerDeliveryFee,fulfillmentMethod,phone,isPhoneVerified,isSendingPhoneCode,isPhoneCodeSent,codeSentAt,isVerifyingPhone,errorMessage);
+int get hashCode => Object.hash(runtimeType,address,latitude,longitude,sellerOffersDelivery,sellerDeliveryFee,fulfillmentMethod,phoneLinkReady,isPhoneLinked,errorMessage);
 
 @override
 String toString() {
-  return 'CheckoutState.ready(address: $address, latitude: $latitude, longitude: $longitude, sellerOffersDelivery: $sellerOffersDelivery, sellerDeliveryFee: $sellerDeliveryFee, fulfillmentMethod: $fulfillmentMethod, phone: $phone, isPhoneVerified: $isPhoneVerified, isSendingPhoneCode: $isSendingPhoneCode, isPhoneCodeSent: $isPhoneCodeSent, codeSentAt: $codeSentAt, isVerifyingPhone: $isVerifyingPhone, errorMessage: $errorMessage)';
+  return 'CheckoutState.ready(address: $address, latitude: $latitude, longitude: $longitude, sellerOffersDelivery: $sellerOffersDelivery, sellerDeliveryFee: $sellerDeliveryFee, fulfillmentMethod: $fulfillmentMethod, phoneLinkReady: $phoneLinkReady, isPhoneLinked: $isPhoneLinked, errorMessage: $errorMessage)';
 }
 
 
@@ -947,7 +871,7 @@ abstract mixin class $CheckoutReadyCopyWith<$Res> implements $CheckoutStateCopyW
   factory $CheckoutReadyCopyWith(CheckoutReady value, $Res Function(CheckoutReady) _then) = _$CheckoutReadyCopyWithImpl;
 @useResult
 $Res call({
- String? address, double? latitude, double? longitude, bool sellerOffersDelivery, double sellerDeliveryFee, String fulfillmentMethod, String phone, bool isPhoneVerified, bool isSendingPhoneCode, bool isPhoneCodeSent, DateTime? codeSentAt, bool isVerifyingPhone, String? errorMessage
+ String? address, double? latitude, double? longitude, bool sellerOffersDelivery, double sellerDeliveryFee, String fulfillmentMethod, bool phoneLinkReady, bool isPhoneLinked, String? errorMessage
 });
 
 
@@ -964,7 +888,7 @@ class _$CheckoutReadyCopyWithImpl<$Res>
 
 /// Create a copy of CheckoutState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? address = freezed,Object? latitude = freezed,Object? longitude = freezed,Object? sellerOffersDelivery = null,Object? sellerDeliveryFee = null,Object? fulfillmentMethod = null,Object? phone = null,Object? isPhoneVerified = null,Object? isSendingPhoneCode = null,Object? isPhoneCodeSent = null,Object? codeSentAt = freezed,Object? isVerifyingPhone = null,Object? errorMessage = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? address = freezed,Object? latitude = freezed,Object? longitude = freezed,Object? sellerOffersDelivery = null,Object? sellerDeliveryFee = null,Object? fulfillmentMethod = null,Object? phoneLinkReady = null,Object? isPhoneLinked = null,Object? errorMessage = freezed,}) {
   return _then(CheckoutReady(
 address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as String?,latitude: freezed == latitude ? _self.latitude : latitude // ignore: cast_nullable_to_non_nullable
@@ -972,12 +896,8 @@ as double?,longitude: freezed == longitude ? _self.longitude : longitude // igno
 as double?,sellerOffersDelivery: null == sellerOffersDelivery ? _self.sellerOffersDelivery : sellerOffersDelivery // ignore: cast_nullable_to_non_nullable
 as bool,sellerDeliveryFee: null == sellerDeliveryFee ? _self.sellerDeliveryFee : sellerDeliveryFee // ignore: cast_nullable_to_non_nullable
 as double,fulfillmentMethod: null == fulfillmentMethod ? _self.fulfillmentMethod : fulfillmentMethod // ignore: cast_nullable_to_non_nullable
-as String,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
-as String,isPhoneVerified: null == isPhoneVerified ? _self.isPhoneVerified : isPhoneVerified // ignore: cast_nullable_to_non_nullable
-as bool,isSendingPhoneCode: null == isSendingPhoneCode ? _self.isSendingPhoneCode : isSendingPhoneCode // ignore: cast_nullable_to_non_nullable
-as bool,isPhoneCodeSent: null == isPhoneCodeSent ? _self.isPhoneCodeSent : isPhoneCodeSent // ignore: cast_nullable_to_non_nullable
-as bool,codeSentAt: freezed == codeSentAt ? _self.codeSentAt : codeSentAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,isVerifyingPhone: null == isVerifyingPhone ? _self.isVerifyingPhone : isVerifyingPhone // ignore: cast_nullable_to_non_nullable
+as String,phoneLinkReady: null == phoneLinkReady ? _self.phoneLinkReady : phoneLinkReady // ignore: cast_nullable_to_non_nullable
+as bool,isPhoneLinked: null == isPhoneLinked ? _self.isPhoneLinked : isPhoneLinked // ignore: cast_nullable_to_non_nullable
 as bool,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,
   ));

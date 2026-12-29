@@ -9,13 +9,33 @@ part 'seller_setup_state.dart';
 part 'seller_setup_bloc.freezed.dart';
 
 class SellerSetupBloc extends Bloc<SellerSetupEvent, SellerSetupState> {
-  final SellerRepository _sellerRepository;
-  final LocationService _locationService;
-
   SellerSetupBloc(this._sellerRepository, this._locationService)
     : super(const SellerSetupState.initial()) {
     on<_SellerSetupSubmitted>(_onSubmitted);
     on<_SellerSetupLocationRequested>(_onLocationRequested);
+    on<_SellerSetupPhoneLinkStatusChanged>(_onPhoneLinkStatusChanged);
+  }
+
+  final SellerRepository _sellerRepository;
+  final LocationService _locationService;
+
+  /// آخر حالة ربط هاتف وُثّقت من PhoneLinkBloc.
+  ///
+  /// تُخزَّن في حقول لا في الحالة لأن SellerSetupState
+  /// لا يحمل بيانات مشتركة بين variants، والمعالج يقرأها
+  /// فقط كبوابة قبل استدعاء التفعيل.
+  bool _phoneLinkReady = false;
+  bool _isPhoneLinked = false;
+
+  void _onPhoneLinkStatusChanged(
+    _SellerSetupPhoneLinkStatusChanged event,
+    Emitter<SellerSetupState> emit,
+  ) {
+    // لا emit: الحالة تُستخدم فقط كبوابة داخل _onSubmitted،
+    // والواجهة تقرأ PhoneLinkBloc مباشرة. التخزين في حقول
+    // يعني أن التحديث لا يضيع مهما كانت حالة الـ bloc الحالية.
+    _phoneLinkReady = event.ready;
+    _isPhoneLinked = event.phoneLinked;
   }
 
   Future<void> _onLocationRequested(
@@ -56,6 +76,20 @@ class SellerSetupBloc extends Bloc<SellerSetupEvent, SellerSetupState> {
     _SellerSetupSubmitted event,
     Emitter<SellerSetupState> emit,
   ) async {
+    // التفعيل الأول للبائع يتطلب هاتفًا موثقًا مرتبطًا بطريقة
+    // مصادقة؛ التحويل من PhoneLinkBloc يمنع استدعاء
+    // SellerRepository قبل تأكيده. رقم الملف وحده لا يُثبت
+    // التوثيق. في وضع التعديل (بائع موجود) لا تُطبَّق البوابة:
+    // الخادم يتحقق من صيغة profile.phone فقط.
+    if (!event.isEditing && (!_phoneLinkReady || !_isPhoneLinked)) {
+      emit(
+        const SellerSetupState.failure(
+          'يجب ربط رقم هاتفك الموثق قبل تفعيل البيع.',
+        ),
+      );
+      return;
+    }
+
     emit(const SellerSetupState.submitting());
 
     try {

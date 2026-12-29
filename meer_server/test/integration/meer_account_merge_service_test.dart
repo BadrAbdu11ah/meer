@@ -68,6 +68,17 @@ void main() {
           ),
         );
 
+        // هوية الهاتف الموثقة تنتقل مع الدمج؛ رقم الملف وحده
+        // لا يكفي بموجب قاعدة PhoneAuthAccount كمصدر وحيد.
+        await PhoneAuthAccount.db.insertRow(
+          session,
+          PhoneAuthAccount(
+            authUserId: secondaryUser.id,
+            phone: '966500000701',
+            createdAt: now,
+          ),
+        );
+
         await session.db.transaction((transaction) async {
           await MeerAccountMergeService().mergeProfileAndProducts(
             session,
@@ -122,6 +133,69 @@ void main() {
 
         expect(storedSecondary, isNotNull);
         expect(storedSecondary!.authUserId, secondaryUser.id);
+      },
+    );
+
+    test(
+      'when the secondary profile has a phone but no PhoneAuthAccount '
+      'identity then the merge is rejected as inconsistent data',
+      () async {
+        final session = sessionBuilder.build();
+        final now = DateTime.now().toUtc();
+
+        final primaryUser = await const AuthUsers().create(session);
+        final secondaryUser = await const AuthUsers().create(session);
+
+        await MeerUserProfile.db.insertRow(
+          session,
+          MeerUserProfile(
+            authUserId: primaryUser.id,
+            fullName: 'Primary',
+            phone: '',
+            role: 'customer',
+            isSeller: false,
+            createdAt: now,
+          ),
+        );
+
+        // رقم ملف دون هوية هاتف موثقة: ادعاء لا يمكن إثباته.
+        await MeerUserProfile.db.insertRow(
+          session,
+          MeerUserProfile(
+            authUserId: secondaryUser.id,
+            fullName: 'Secondary',
+            phone: '966500000703',
+            role: 'customer',
+            isSeller: false,
+            createdAt: now,
+          ),
+        );
+
+        await expectLater(
+          session.db.transaction((transaction) async {
+            await MeerAccountMergeService().mergeProfileAndProducts(
+              session,
+              userToKeepId: primaryUser.id,
+              userToRemoveId: secondaryUser.id,
+              transaction: transaction,
+            );
+          }),
+          throwsA(
+            isA<MeerException>().having(
+              (error) => error.code,
+              'code',
+              'ACCOUNT_MERGE_PHONE_CONFLICT',
+            ),
+          ),
+        );
+
+        // لم ينتقل أي رقم إلى الملف الأساسي.
+        final storedPrimary = await MeerUserProfile.db.findFirstRow(
+          session,
+          where: (t) => t.authUserId.equals(primaryUser.id),
+        );
+
+        expect(storedPrimary!.phone, '');
       },
     );
 

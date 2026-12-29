@@ -31,11 +31,16 @@ void main() {
     late Product product;
 
     /// ينشئ مستخدم مصادقة وملفًا للتطبيق، ويرجع الملف وجلسته.
+    ///
+    /// عند تمرير رقم هاتف غير فارغ يُنشأ سجل PhoneAuthAccount مطابقًا
+    /// لأن PhoneAuthAccount هو مصدر الحقيقة الوحيد لتوثيق الهاتف.
+    /// مرّر [withPhoneAccount] = false لمحاكاة ملف يحمل رقمًا دون هوية.
     Future<(MeerUserProfile, TestSessionBuilder)> createUser({
       required String phone,
       bool isSeller = false,
       bool offersDelivery = false,
       double deliveryFee = 0,
+      bool withPhoneAccount = true,
     }) async {
       final session = sessionBuilder.build();
 
@@ -57,6 +62,17 @@ void main() {
           createdAt: DateTime.now().toUtc(),
         ),
       );
+
+      if (phone.trim().isNotEmpty && withPhoneAccount) {
+        await PhoneAuthAccount.db.insertRow(
+          session,
+          PhoneAuthAccount(
+            authUserId: authUser.id,
+            phone: phone.trim(),
+            createdAt: DateTime.now().toUtc(),
+          ),
+        );
+      }
 
       final authenticated = sessionBuilder.copyWith(
         authentication: AuthenticationOverride.authenticationInfo(
@@ -375,6 +391,114 @@ void main() {
       });
     });
 
+    group('and a user whose profile has a phone but no verified identity', () {
+      late TestSessionBuilder profileOnlySession;
+
+      setUp(() async {
+        await createSellerWithProduct(offersDelivery: true, deliveryFee: 10);
+
+        // رقم ملف صحيح الشكل دون سجل PhoneAuthAccount: لا يثبت
+        // التوثيق بموجب قاعدة PhoneAuthAccount كمصدر وحيد.
+        final created = await createUser(
+          phone: '966500000003',
+          withPhoneAccount: false,
+        );
+        profileOnlySession = created.$2;
+      });
+
+      test('when creating an order then it is rejected', () async {
+        await expectLater(
+          endpoints.order.createOrder(
+            profileOnlySession,
+            [OrderItemRequest(productId: product.id!, quantity: 1)],
+            'حي الاختبار، شارع 1',
+            null,
+            null,
+            'delivery',
+          ),
+          throwsMeerException('ORDER_PHONE_NOT_VERIFIED'),
+        );
+      });
+
+      test('when activating selling then it is rejected', () async {
+        await expectLater(
+          endpoints.seller.activateSeller(
+            profileOnlySession,
+            'أسرة الاختبار',
+            null,
+            _pickupAddress,
+            MeerCity.madinah,
+            null,
+            24.5,
+            39.6,
+            false,
+            0,
+          ),
+          throwsMeerException('SELLER_PHONE_NOT_VERIFIED'),
+        );
+      });
+    });
+
+    group('and a user whose phone identity belongs to another account', () {
+      late TestSessionBuilder otherIdentitySession;
+
+      setUp(() async {
+        await createSellerWithProduct(offersDelivery: true, deliveryFee: 10);
+
+        // سجل PhoneAuthAccount لمستخدم آخر فقط؛ المستخدم الحالي
+        // لا يملك أي هوية هاتف.
+        final created = await createUser(
+          phone: '966500000004',
+          withPhoneAccount: false,
+        );
+        otherIdentitySession = created.$2;
+
+        final setup = sessionBuilder.build();
+        final otherUser = await const AuthUsers().create(setup);
+
+        await PhoneAuthAccount.db.insertRow(
+          setup,
+          PhoneAuthAccount(
+            authUserId: otherUser.id,
+            phone: '966500000099',
+            createdAt: DateTime.now().toUtc(),
+          ),
+        );
+      });
+
+      test('when creating an order then it is rejected', () async {
+        await expectLater(
+          endpoints.order.createOrder(
+            otherIdentitySession,
+            [OrderItemRequest(productId: product.id!, quantity: 1)],
+            'حي الاختبار، شارع 1',
+            null,
+            null,
+            'delivery',
+          ),
+          throwsMeerException('ORDER_PHONE_NOT_VERIFIED'),
+        );
+      });
+
+      test('when activating selling then it is rejected', () async {
+        await expectLater(
+          endpoints.seller.activateSeller(
+            otherIdentitySession,
+            'أسرة الاختبار',
+            null,
+            _pickupAddress,
+            MeerCity.madinah,
+            null,
+            24.5,
+            39.6,
+            false,
+            0,
+          ),
+          throwsMeerException('SELLER_PHONE_NOT_VERIFIED'),
+        );
+      });
+    });
+
     group('and a user without a verified phone', () {
       late TestSessionBuilder unverifiedSession;
 
@@ -493,11 +617,21 @@ void main() {
 
       test('when the customer has a verified phone then the same account can '
           'create an order', () async {
-        // نحاكي الحالة التي يعتمد عليها إنشاء الطلب: وجود رقم موثق في ملف مِيْر.
-        googleCustomer.phone = '966500000099';
-        await MeerUserProfile.db.updateRow(
-          sessionBuilder.build(),
-          googleCustomer,
+        // توثيق الهاتف يتم بإنشاء سجل PhoneAuthAccount؛ رقم الملف
+        // وحده لم يعد كافيًا بموجب قاعدة PhoneAuthAccount كمصدر وحيد.
+        const verifiedPhone = '966500000099';
+        final setup = sessionBuilder.build();
+
+        googleCustomer.phone = verifiedPhone;
+        await MeerUserProfile.db.updateRow(setup, googleCustomer);
+
+        await PhoneAuthAccount.db.insertRow(
+          setup,
+          PhoneAuthAccount(
+            authUserId: googleCustomer.authUserId!,
+            phone: verifiedPhone,
+            createdAt: DateTime.now().toUtc(),
+          ),
         );
 
         final order = await endpoints.order.createOrder(

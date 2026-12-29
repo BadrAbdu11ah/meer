@@ -49,6 +49,15 @@ void main() {
         ),
       );
 
+      await PhoneAuthAccount.db.insertRow(
+        session,
+        PhoneAuthAccount(
+          authUserId: authUser.id,
+          phone: phone.trim(),
+          createdAt: DateTime.now().toUtc(),
+        ),
+      );
+
       final authenticated = sessionBuilder.copyWith(
         authentication: AuthenticationOverride.authenticationInfo(
           authUser.id.toString(),

@@ -7,7 +7,6 @@ import 'package:meer_flutter/core/class/failure.dart';
 import 'package:meer_flutter/core/services/location_service.dart';
 import 'package:meer_flutter/presentation/cart/models/cart_item.dart';
 import 'package:meer_flutter/presentation/checkout/bloc/checkout_bloc.dart';
-import 'package:meer_flutter/repository/auth_repository.dart';
 import 'package:meer_flutter/repository/order_repository.dart';
 import 'package:meer_flutter/repository/seller_repository.dart';
 
@@ -57,8 +56,6 @@ class _FakeSellerRepository extends Fake implements SellerRepository {
 }
 
 class _FakeLocationService extends Fake implements LocationService {}
-
-class _FakeAuthRepository extends Fake implements AuthRepository {}
 
 void main() {
   late _FakeSellerRepository sellerRepository;
@@ -117,7 +114,6 @@ void main() {
       orderRepository,
       sellerRepository,
       _FakeLocationService(),
-      _FakeAuthRepository(),
     );
   });
 
@@ -131,6 +127,20 @@ void main() {
     bloc.add(const CheckoutEvent.started(sellerId: 9));
 
     return await readyFuture as CheckoutReady;
+  }
+
+  /// يزامن حالة ربط الهاتف كما تفعل الشاشة من PhoneLinkBloc.
+  Future<void> syncPhoneLink({
+    required bool ready,
+    required bool phoneLinked,
+  }) async {
+    bloc.add(
+      CheckoutEvent.phoneLinkStatusChanged(
+        ready: ready,
+        phoneLinked: phoneLinked,
+      ),
+    );
+    await pumpEventQueue();
   }
 
   Future<CheckoutState> submit({
@@ -157,10 +167,12 @@ void main() {
     return resultFuture;
   }
 
-  test('unverified phone prevents order creation', () async {
-    sellerRepository.profile = _profile(phone: '0501234567');
-
+  test('unlinked phone prevents order creation', () async {
     await startCheckout();
+
+    // الملف الشخصي يحمل رقمًا بصيغة صحيحة، لكن PhoneLinkBloc
+    // لم يزامن بعد أي حالة ربط — الطلب مرفوض.
+    await syncPhoneLink(ready: true, phoneLinked: false);
 
     final state = await submit(items: [_cartItem()]);
 
@@ -174,6 +186,7 @@ void main() {
 
   test('pickup order succeeds without saving delivery location', () async {
     await startCheckout();
+    await syncPhoneLink(ready: true, phoneLinked: true);
 
     final state = await submit(items: [_cartItem()]);
 
@@ -193,6 +206,7 @@ void main() {
     'delivery remains successful when saving location returns failure',
     () async {
       await startCheckout();
+      await syncPhoneLink(ready: true, phoneLinked: true);
 
       final methodFuture = bloc.stream.firstWhere(
         (state) =>
@@ -226,6 +240,7 @@ void main() {
 
   test('delivery without address prevents order creation', () async {
     await startCheckout();
+    await syncPhoneLink(ready: true, phoneLinked: true);
 
     final methodFuture = bloc.stream.firstWhere(
       (state) =>
@@ -252,6 +267,7 @@ void main() {
     failOrderCreation = true;
 
     await startCheckout();
+    await syncPhoneLink(ready: true, phoneLinked: true);
 
     final state = await submit(items: [_cartItem()]);
 
@@ -265,6 +281,7 @@ void main() {
     'delivery remains successful when saving location throws exception',
     () async {
       await startCheckout();
+      await syncPhoneLink(ready: true, phoneLinked: true);
 
       final methodFuture = bloc.stream.firstWhere(
         (state) =>

@@ -55,12 +55,13 @@ extension SellerSetupEventPatterns on SellerSetupEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( _SellerSetupSubmitted value)?  submitted,TResult Function( _SellerSetupLocationRequested value)?  locationRequested,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( _SellerSetupSubmitted value)?  submitted,TResult Function( _SellerSetupLocationRequested value)?  locationRequested,TResult Function( _SellerSetupPhoneLinkStatusChanged value)?  phoneLinkStatusChanged,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case _SellerSetupSubmitted() when submitted != null:
 return submitted(_that);case _SellerSetupLocationRequested() when locationRequested != null:
-return locationRequested(_that);case _:
+return locationRequested(_that);case _SellerSetupPhoneLinkStatusChanged() when phoneLinkStatusChanged != null:
+return phoneLinkStatusChanged(_that);case _:
   return orElse();
 
 }
@@ -78,12 +79,13 @@ return locationRequested(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( _SellerSetupSubmitted value)  submitted,required TResult Function( _SellerSetupLocationRequested value)  locationRequested,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( _SellerSetupSubmitted value)  submitted,required TResult Function( _SellerSetupLocationRequested value)  locationRequested,required TResult Function( _SellerSetupPhoneLinkStatusChanged value)  phoneLinkStatusChanged,}){
 final _that = this;
 switch (_that) {
 case _SellerSetupSubmitted():
 return submitted(_that);case _SellerSetupLocationRequested():
-return locationRequested(_that);}
+return locationRequested(_that);case _SellerSetupPhoneLinkStatusChanged():
+return phoneLinkStatusChanged(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -97,12 +99,13 @@ return locationRequested(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( _SellerSetupSubmitted value)?  submitted,TResult? Function( _SellerSetupLocationRequested value)?  locationRequested,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( _SellerSetupSubmitted value)?  submitted,TResult? Function( _SellerSetupLocationRequested value)?  locationRequested,TResult? Function( _SellerSetupPhoneLinkStatusChanged value)?  phoneLinkStatusChanged,}){
 final _that = this;
 switch (_that) {
 case _SellerSetupSubmitted() when submitted != null:
 return submitted(_that);case _SellerSetupLocationRequested() when locationRequested != null:
-return locationRequested(_that);case _:
+return locationRequested(_that);case _SellerSetupPhoneLinkStatusChanged() when phoneLinkStatusChanged != null:
+return phoneLinkStatusChanged(_that);case _:
   return null;
 
 }
@@ -119,11 +122,12 @@ return locationRequested(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String storeName,  String? storeDescription,  String storeAddress,  MeerCity city,  String? district,  double latitude,  double longitude,  bool offersDelivery,  double deliveryFee)?  submitted,TResult Function()?  locationRequested,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String storeName,  String? storeDescription,  String storeAddress,  MeerCity city,  String? district,  double latitude,  double longitude,  bool offersDelivery,  double deliveryFee,  bool isEditing)?  submitted,TResult Function()?  locationRequested,TResult Function( bool ready,  bool phoneLinked)?  phoneLinkStatusChanged,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SellerSetupSubmitted() when submitted != null:
-return submitted(_that.storeName,_that.storeDescription,_that.storeAddress,_that.city,_that.district,_that.latitude,_that.longitude,_that.offersDelivery,_that.deliveryFee);case _SellerSetupLocationRequested() when locationRequested != null:
-return locationRequested();case _:
+return submitted(_that.storeName,_that.storeDescription,_that.storeAddress,_that.city,_that.district,_that.latitude,_that.longitude,_that.offersDelivery,_that.deliveryFee,_that.isEditing);case _SellerSetupLocationRequested() when locationRequested != null:
+return locationRequested();case _SellerSetupPhoneLinkStatusChanged() when phoneLinkStatusChanged != null:
+return phoneLinkStatusChanged(_that.ready,_that.phoneLinked);case _:
   return orElse();
 
 }
@@ -141,11 +145,12 @@ return locationRequested();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String storeName,  String? storeDescription,  String storeAddress,  MeerCity city,  String? district,  double latitude,  double longitude,  bool offersDelivery,  double deliveryFee)  submitted,required TResult Function()  locationRequested,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String storeName,  String? storeDescription,  String storeAddress,  MeerCity city,  String? district,  double latitude,  double longitude,  bool offersDelivery,  double deliveryFee,  bool isEditing)  submitted,required TResult Function()  locationRequested,required TResult Function( bool ready,  bool phoneLinked)  phoneLinkStatusChanged,}) {final _that = this;
 switch (_that) {
 case _SellerSetupSubmitted():
-return submitted(_that.storeName,_that.storeDescription,_that.storeAddress,_that.city,_that.district,_that.latitude,_that.longitude,_that.offersDelivery,_that.deliveryFee);case _SellerSetupLocationRequested():
-return locationRequested();}
+return submitted(_that.storeName,_that.storeDescription,_that.storeAddress,_that.city,_that.district,_that.latitude,_that.longitude,_that.offersDelivery,_that.deliveryFee,_that.isEditing);case _SellerSetupLocationRequested():
+return locationRequested();case _SellerSetupPhoneLinkStatusChanged():
+return phoneLinkStatusChanged(_that.ready,_that.phoneLinked);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -159,11 +164,12 @@ return locationRequested();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String storeName,  String? storeDescription,  String storeAddress,  MeerCity city,  String? district,  double latitude,  double longitude,  bool offersDelivery,  double deliveryFee)?  submitted,TResult? Function()?  locationRequested,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String storeName,  String? storeDescription,  String storeAddress,  MeerCity city,  String? district,  double latitude,  double longitude,  bool offersDelivery,  double deliveryFee,  bool isEditing)?  submitted,TResult? Function()?  locationRequested,TResult? Function( bool ready,  bool phoneLinked)?  phoneLinkStatusChanged,}) {final _that = this;
 switch (_that) {
 case _SellerSetupSubmitted() when submitted != null:
-return submitted(_that.storeName,_that.storeDescription,_that.storeAddress,_that.city,_that.district,_that.latitude,_that.longitude,_that.offersDelivery,_that.deliveryFee);case _SellerSetupLocationRequested() when locationRequested != null:
-return locationRequested();case _:
+return submitted(_that.storeName,_that.storeDescription,_that.storeAddress,_that.city,_that.district,_that.latitude,_that.longitude,_that.offersDelivery,_that.deliveryFee,_that.isEditing);case _SellerSetupLocationRequested() when locationRequested != null:
+return locationRequested();case _SellerSetupPhoneLinkStatusChanged() when phoneLinkStatusChanged != null:
+return phoneLinkStatusChanged(_that.ready,_that.phoneLinked);case _:
   return null;
 
 }
@@ -175,8 +181,8 @@ return locationRequested();case _:
 
 
 class _SellerSetupSubmitted implements SellerSetupEvent {
-  const _SellerSetupSubmitted({required this.storeName, required this.storeDescription, required this.storeAddress, required this.city, required this.district, required this.latitude, required this.longitude, required this.offersDelivery, required this.deliveryFee});
-  
+  const _SellerSetupSubmitted({required this.storeName, required this.storeDescription, required this.storeAddress, required this.city, required this.district, required this.latitude, required this.longitude, required this.offersDelivery, required this.deliveryFee, required this.isEditing});
+
 
  final  String storeName;
  final  String? storeDescription;
@@ -187,6 +193,9 @@ class _SellerSetupSubmitted implements SellerSetupEvent {
  final  double longitude;
  final  bool offersDelivery;
  final  double deliveryFee;
+/// true عند تعديل بيانات بائع موجود؛ في هذه الحالة لا تُطبَّق
+/// بوابة ربط الهاتف لأن الخادم يقبل الحفظ بصيغة profile.phone.
+ final  bool isEditing;
 
 /// Create a copy of SellerSetupEvent
 /// with the given fields replaced by the non-null parameter values.
@@ -198,16 +207,16 @@ _$SellerSetupSubmittedCopyWith<_SellerSetupSubmitted> get copyWith => __$SellerS
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SellerSetupSubmitted&&(identical(other.storeName, storeName) || other.storeName == storeName)&&(identical(other.storeDescription, storeDescription) || other.storeDescription == storeDescription)&&(identical(other.storeAddress, storeAddress) || other.storeAddress == storeAddress)&&(identical(other.city, city) || other.city == city)&&(identical(other.district, district) || other.district == district)&&(identical(other.latitude, latitude) || other.latitude == latitude)&&(identical(other.longitude, longitude) || other.longitude == longitude)&&(identical(other.offersDelivery, offersDelivery) || other.offersDelivery == offersDelivery)&&(identical(other.deliveryFee, deliveryFee) || other.deliveryFee == deliveryFee));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SellerSetupSubmitted&&(identical(other.storeName, storeName) || other.storeName == storeName)&&(identical(other.storeDescription, storeDescription) || other.storeDescription == storeDescription)&&(identical(other.storeAddress, storeAddress) || other.storeAddress == storeAddress)&&(identical(other.city, city) || other.city == city)&&(identical(other.district, district) || other.district == district)&&(identical(other.latitude, latitude) || other.latitude == latitude)&&(identical(other.longitude, longitude) || other.longitude == longitude)&&(identical(other.offersDelivery, offersDelivery) || other.offersDelivery == offersDelivery)&&(identical(other.deliveryFee, deliveryFee) || other.deliveryFee == deliveryFee)&&(identical(other.isEditing, isEditing) || other.isEditing == isEditing));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,storeName,storeDescription,storeAddress,city,district,latitude,longitude,offersDelivery,deliveryFee);
+int get hashCode => Object.hash(runtimeType,storeName,storeDescription,storeAddress,city,district,latitude,longitude,offersDelivery,deliveryFee,isEditing);
 
 @override
 String toString() {
-  return 'SellerSetupEvent.submitted(storeName: $storeName, storeDescription: $storeDescription, storeAddress: $storeAddress, city: $city, district: $district, latitude: $latitude, longitude: $longitude, offersDelivery: $offersDelivery, deliveryFee: $deliveryFee)';
+  return 'SellerSetupEvent.submitted(storeName: $storeName, storeDescription: $storeDescription, storeAddress: $storeAddress, city: $city, district: $district, latitude: $latitude, longitude: $longitude, offersDelivery: $offersDelivery, deliveryFee: $deliveryFee, isEditing: $isEditing)';
 }
 
 
@@ -218,7 +227,7 @@ abstract mixin class _$SellerSetupSubmittedCopyWith<$Res> implements $SellerSetu
   factory _$SellerSetupSubmittedCopyWith(_SellerSetupSubmitted value, $Res Function(_SellerSetupSubmitted) _then) = __$SellerSetupSubmittedCopyWithImpl;
 @useResult
 $Res call({
- String storeName, String? storeDescription, String storeAddress, MeerCity city, String? district, double latitude, double longitude, bool offersDelivery, double deliveryFee
+ String storeName, String? storeDescription, String storeAddress, MeerCity city, String? district, double latitude, double longitude, bool offersDelivery, double deliveryFee, bool isEditing
 });
 
 
@@ -235,7 +244,7 @@ class __$SellerSetupSubmittedCopyWithImpl<$Res>
 
 /// Create a copy of SellerSetupEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? storeName = null,Object? storeDescription = freezed,Object? storeAddress = null,Object? city = null,Object? district = freezed,Object? latitude = null,Object? longitude = null,Object? offersDelivery = null,Object? deliveryFee = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? storeName = null,Object? storeDescription = freezed,Object? storeAddress = null,Object? city = null,Object? district = freezed,Object? latitude = null,Object? longitude = null,Object? offersDelivery = null,Object? deliveryFee = null,Object? isEditing = null,}) {
   return _then(_SellerSetupSubmitted(
 storeName: null == storeName ? _self.storeName : storeName // ignore: cast_nullable_to_non_nullable
 as String,storeDescription: freezed == storeDescription ? _self.storeDescription : storeDescription // ignore: cast_nullable_to_non_nullable
@@ -246,7 +255,8 @@ as String?,latitude: null == latitude ? _self.latitude : latitude // ignore: cas
 as double,longitude: null == longitude ? _self.longitude : longitude // ignore: cast_nullable_to_non_nullable
 as double,offersDelivery: null == offersDelivery ? _self.offersDelivery : offersDelivery // ignore: cast_nullable_to_non_nullable
 as bool,deliveryFee: null == deliveryFee ? _self.deliveryFee : deliveryFee // ignore: cast_nullable_to_non_nullable
-as double,
+as double,isEditing: null == isEditing ? _self.isEditing : isEditing // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -258,7 +268,7 @@ as double,
 
 class _SellerSetupLocationRequested implements SellerSetupEvent {
   const _SellerSetupLocationRequested();
-  
+
 
 
 
@@ -284,6 +294,74 @@ String toString() {
 
 
 
+
+/// @nodoc
+
+
+class _SellerSetupPhoneLinkStatusChanged implements SellerSetupEvent {
+  const _SellerSetupPhoneLinkStatusChanged({required this.ready, required this.phoneLinked});
+
+
+ final  bool ready;
+ final  bool phoneLinked;
+
+/// Create a copy of SellerSetupEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$SellerSetupPhoneLinkStatusChangedCopyWith<_SellerSetupPhoneLinkStatusChanged> get copyWith => __$SellerSetupPhoneLinkStatusChangedCopyWithImpl<_SellerSetupPhoneLinkStatusChanged>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SellerSetupPhoneLinkStatusChanged&&(identical(other.ready, ready) || other.ready == ready)&&(identical(other.phoneLinked, phoneLinked) || other.phoneLinked == phoneLinked));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,ready,phoneLinked);
+
+@override
+String toString() {
+  return 'SellerSetupEvent.phoneLinkStatusChanged(ready: $ready, phoneLinked: $phoneLinked)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$SellerSetupPhoneLinkStatusChangedCopyWith<$Res> implements $SellerSetupEventCopyWith<$Res> {
+  factory _$SellerSetupPhoneLinkStatusChangedCopyWith(_SellerSetupPhoneLinkStatusChanged value, $Res Function(_SellerSetupPhoneLinkStatusChanged) _then) = __$SellerSetupPhoneLinkStatusChangedCopyWithImpl;
+@useResult
+$Res call({
+ bool ready, bool phoneLinked
+});
+
+
+
+
+}
+/// @nodoc
+class __$SellerSetupPhoneLinkStatusChangedCopyWithImpl<$Res>
+    implements _$SellerSetupPhoneLinkStatusChangedCopyWith<$Res> {
+  __$SellerSetupPhoneLinkStatusChangedCopyWithImpl(this._self, this._then);
+
+  final _SellerSetupPhoneLinkStatusChanged _self;
+  final $Res Function(_SellerSetupPhoneLinkStatusChanged) _then;
+
+/// Create a copy of SellerSetupEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? ready = null,Object? phoneLinked = null,}) {
+  return _then(_SellerSetupPhoneLinkStatusChanged(
+ready: null == ready ? _self.ready : ready // ignore: cast_nullable_to_non_nullable
+as bool,phoneLinked: null == phoneLinked ? _self.phoneLinked : phoneLinked // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
 
 /// @nodoc
 mixin _$SellerSetupState {
@@ -474,7 +552,7 @@ return failure(_that.message);case _:
 
 class _SellerSetupInitial implements SellerSetupState {
   const _SellerSetupInitial();
-  
+
 
 
 
@@ -506,7 +584,7 @@ String toString() {
 
 class _SellerSetupSubmitting implements SellerSetupState {
   const _SellerSetupSubmitting();
-  
+
 
 
 
@@ -538,7 +616,7 @@ String toString() {
 
 class _SellerSetupLocating implements SellerSetupState {
   const _SellerSetupLocating();
-  
+
 
 
 
@@ -570,7 +648,7 @@ String toString() {
 
 class _SellerSetupLocationFound implements SellerSetupState {
   const _SellerSetupLocationFound({required this.latitude, required this.longitude});
-  
+
 
  final  double latitude;
  final  double longitude;
@@ -638,7 +716,7 @@ as double,
 
 class _SellerSetupSuccess implements SellerSetupState {
   const _SellerSetupSuccess({required this.profile});
-  
+
 
  final  MeerUserProfile profile;
 
@@ -704,7 +782,7 @@ as MeerUserProfile,
 
 class _SellerSetupFailure implements SellerSetupState {
   const _SellerSetupFailure(this.message);
-  
+
 
  final  String message;
 

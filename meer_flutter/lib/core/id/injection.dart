@@ -27,6 +27,7 @@ import 'package:meer_flutter/presentation/seller_details/bloc/seller_details_blo
 import 'package:meer_flutter/presentation/seller_orders/bloc/seller_orders_bloc.dart';
 import 'package:meer_flutter/presentation/seller_products/bloc/seller_products_bloc.dart';
 import 'package:meer_flutter/presentation/seller_setup/bloc/seller_setup_bloc.dart';
+import 'package:meer_flutter/presentation/shared/phone_link/bloc/phone_link_bloc.dart';
 import 'package:meer_flutter/repository/auth_repository.dart';
 import 'package:meer_flutter/repository/cart_repository.dart';
 import 'package:meer_flutter/repository/chat_repository.dart';
@@ -190,7 +191,6 @@ Future<void> initGetIt() async {
       sl<OrderRepository>(),
       sl<SellerRepository>(),
       sl<LocationService>(),
-      sl<AuthRepository>(),
     ),
   );
 
@@ -239,6 +239,14 @@ Future<void> initGetIt() async {
       sl<SellerRepository>(),
       sl<AuthRepository>(),
       sl<LocationService>(),
+      sl<CurrentUserProfileStore>(),
+    ),
+  );
+
+  // Shared Phone Link BLoC
+  sl.registerFactory(
+    () => PhoneLinkBloc(
+      sl<AuthRepository>(),
       sl<CurrentUserProfileStore>(),
     ),
   );

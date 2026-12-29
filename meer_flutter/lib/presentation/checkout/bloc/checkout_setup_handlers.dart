@@ -35,7 +35,6 @@ extension CheckoutSetupHandlers on CheckoutBloc {
             String? address,
             double? latitude,
             double? longitude,
-            String phone,
           })?
         >(
           (_) => null,
@@ -43,7 +42,6 @@ extension CheckoutSetupHandlers on CheckoutBloc {
             address: profile.address,
             latitude: profile.latitude,
             longitude: profile.longitude,
-            phone: profile.phone,
           ),
         );
 
@@ -52,18 +50,39 @@ extension CheckoutSetupHandlers on CheckoutBloc {
     final latitude = saved?.latitude;
     final longitude = saved?.longitude;
 
-    final phone = saved?.phone ?? '';
-
     emit(
       CheckoutState.ready(
         address: saved?.address,
         latitude: latitude,
         longitude: longitude,
-        phone: phone,
-        isPhoneVerified: _isVerifiedSaudiPhone(phone),
         sellerOffersDelivery: seller.offersDelivery,
         sellerDeliveryFee: seller.deliveryFee,
         fulfillmentMethod: 'pickup',
+      ),
+    );
+  }
+
+  /// تحديث حالة ربط الهاتف القادمة من PhoneLinkBloc.
+  ///
+  /// يُحفظ داخل CheckoutReady فقط؛ حالات التنفيذ العابرة
+  /// (submitting/success/failure) لا تُمسّ.
+  void _onPhoneLinkStatusChanged(
+    CheckoutPhoneLinkStatusChanged event,
+    Emitter<CheckoutState> emit,
+  ) {
+    final current = state;
+
+    if (current is! CheckoutReady) return;
+
+    if (current.phoneLinkReady == event.ready &&
+        current.isPhoneLinked == event.phoneLinked) {
+      return;
+    }
+
+    emit(
+      current.copyWith(
+        phoneLinkReady: event.ready,
+        isPhoneLinked: event.phoneLinked,
       ),
     );
   }
