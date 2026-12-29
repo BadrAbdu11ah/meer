@@ -18,9 +18,10 @@ class ProductCardPrice extends StatelessWidget {
       width: double.infinity,
       child: Row(
         children: [
-          Expanded(
+          Flexible(
+            fit: FlexFit.loose,
             child: Text(
-              '${price.toStringAsFixed(2)} ',
+              price.toStringAsFixed(2),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -29,6 +30,7 @@ class ProductCardPrice extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(width: 4),
           SvgPicture.asset(
             AppSvgAsset.riyal,
             height: 20,
